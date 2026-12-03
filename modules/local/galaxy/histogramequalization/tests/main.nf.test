@@ -1,0 +1,47 @@
+nextflow_process {
+
+    name "Test Process GALAXY_HISTOGRAMEQUALIZATION"
+    script "../main.nf"
+    process "GALAXY_HISTOGRAMEQUALIZATION"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/histogramequalization"
+
+    // The expected TIFFs were made by the Galaxy tool's own script (tests/data/make_expected.sh) in an
+    // environment locked from the same pins. The same script, tifffile version and input give the same bytes,
+    // so the md5 of the file is compared.
+    test("fixture TMR z=10 plane - tif") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_z10' ], file("${projectDir}/tests/data/expected/fixture_TMR_z10_raw.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.tif[0][1]).md5 == path("${projectDir}/tests/data/expected/fixture_TMR_z10_clahe.tif").md5
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("fixture TMR max projection plane - tif") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_max' ], file("${projectDir}/tests/data/expected/fixture_TMR_max_raw.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.tif[0][1]).md5 == path("${projectDir}/tests/data/expected/fixture_TMR_max_clahe.tif").md5
+        }
+    }
+}
