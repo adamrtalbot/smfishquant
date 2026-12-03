@@ -1,0 +1,42 @@
+nextflow_process {
+
+    name "Test Process GALAXY_OVERLAYIMAGES"
+    script "../main.nf"
+    process "GALAXY_OVERLAYIMAGES"
+
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/overlayimages"
+
+    // The expected PNG was made by the Galaxy tool's own script (tests/data/make_expected.sh) from the same
+    // CLAHE and label TIFFs. Decoded pixels are compared, so PNG encoder metadata cannot matter.
+    test("fixture TMR z=10 workflow labels - png") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'fixture_TMR_z10' ],
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_clahe.tif", checkIfExists: true),
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_labels_workflow.tif", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def read = { f ->
+                def img = javax.imageio.ImageIO.read(new File(f.toString()))
+                [img.width, img.height, (0..<img.height).collect { y -> (0..<img.width).collect { x -> img.getRGB(x, y) } }]
+            }
+            def actual = read(process.out.png[0][1])
+            def expected = read("${projectDir}/tests/data/expected/fixture_TMR_z10_overlay_workflow.png")
+            assert actual == expected
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+}
