@@ -1,0 +1,12 @@
+# Seqera Platform runs
+
+Workspace `scidev/testing` (162690105070735). Compute environment `smfishquant-london-fusion` (ID `4ZrSry6rREqzrBNbCstz6d`): AWS Batch, eu-west-2, Fusion v2 + Wave + NVMe, EC2 on-demand `c6id`/`m6id`/`r6id`, 0–500 CPUs, allowed buckets `s3://scidev-playground-eu-west-2` and `s3://scidev-playground-permanent`, work dir `s3://scidev-playground-eu-west-2/smfishquant/work`, workspace AWS credential `aws_scidev_playground_feb26` (modelled on `kinnex-london-fusion`; created 2026-12-03). Launched through the Platform API (`POST /workflow/launch` with `mainScript`, because `tw launch` 0.43 has no main-script option), Nextflow 26.04.0.
+
+Cost is Platform's estimate. "Data read" is what the task read from EBI, from its own report; "Fusion read/write" is Platform's I/O figure.
+
+| Run | URL | Script, commit | Status | Duration | Cost (USD) | Data read | Output size | Purpose |
+|---|---|---|---|---|---|---|---|---|
+| `smfishquant-fixtures-1` | <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/5ZTCuVmNZsTDxD> | `tests/data/make_fixtures/main.nf`, `2e70e94` | succeeded | 5 min 43 s | 0.0045 | 1,943,010,157 B from EBI (264 MB zarr chunks and metadata, 2 × 839 MB raw TIFFs); Fusion read 1.14 GB | 9,973,306 B in `s3://scidev-playground-eu-west-2/smfishquant/fixtures/smfishquant-fixtures-1/` | **Produced the committed fixtures**: `fixture.ome.zarr`, `4496770_TMR_z10.tif`, `fixture_check.json` |
+| `smfishquant-fixtures-2` | <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/4wRQTjwkqkWoiW> | same, `d3efb0b` (crop chooser min(z10, max)) | succeeded | 3 min 43 s | 0.0045 | 1,943,010,157 B from EBI | 10,320,817 B in `.../fixtures/smfishquant-fixtures-2/` | Showed that no crop has max-projection spots with the tutorial values; outputs not used |
+| `smfishquant-fetchraw-1` | <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/2M0kWMEiQablWX> | `tests/data/make_fixtures/fetch_raw.nf`, `0cefe7f` | failed | 32 s | 0.0003 | 0 | 0 | `ftp.ebi.ac.uk:443` refused the connection (`Errno 111`); fixed by falling back to http |
+| `smfishquant-fetchraw-2` | <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/24DcTHS9z5bqu8> | same, `839cf20` | succeeded | 1 min 1 s | 0.0010 | 839,285,510 B (4496770 raw TIFF) | 839,285,568 B in `.../fixtures/smfishquant-fetchraw-2/raw/` | Raw TIFF of 4496770 for the 1649 investigation (`docs/verification.md`); not committed |
