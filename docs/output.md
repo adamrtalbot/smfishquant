@@ -21,6 +21,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/). For each sampl
 Then:
 
 - [Per-image results](#per-image-results) - spot table, label image, overlay and reader I/O record, in one folder per image
+- [Ingest mode](#ingest-mode) - Raw image copy, OME-Zarr conversion and samplesheet (`--mode ingest`)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -54,6 +55,18 @@ The label is a standalone image, not a group under the source's `labels/`. The s
 - `smfishquant:source`: custom block that links the label to its source: `url` (source OME-Zarr), `image_id` (the samplesheet `image_id`), `channel` (the `--channel` value, e.g. `TMR`; the matched label, e.g. `5-TMR`, is in `<image_id>.io.json`) and `z` (0-based z index, or `max` for the maximum projection).
 
 The module validates its own output on every run: after writing, the script reads the OME-Zarr back with `ome-zarr` 0.9.0 (`ome_zarr.reader.Reader`) and fails unless the node has the `Label` and `Multiscales` specs and level 0 has the input plane's shape. The module's nf-test additionally checks that level 0 equals the Galaxy label TIFF pixel for pixel, the `smfishquant:source` block, the scale transformation (a source pixel size of `0.1,0.1` in the meta gives `[0.1, 0.1]`) and the versions of the tool, `zarr` and `ome-zarr`, which the script reads from the container at runtime. The `z: max` value is passed through as text like any other `z` and is not tested separately.
+
+### Ingest mode
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
+- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
+- `samplesheet.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
+- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
+
+</details>
 
 ### MultiQC
 

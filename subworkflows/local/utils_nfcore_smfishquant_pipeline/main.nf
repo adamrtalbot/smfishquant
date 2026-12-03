@@ -35,6 +35,8 @@ workflow PIPELINE_INITIALISATION {
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
+    mode              //  string: 'analysis' or 'ingest'
+    ingest_manifest   //  string: Path to the ingest manifest (TSV), read in ingest mode only
 
     main:
 
@@ -110,12 +112,20 @@ workflow PIPELINE_INITIALISATION {
 
     // One row per image: [ meta, zarr ]. The zarr location is a string and is never staged.
     // A relative zarr path is resolved against the samplesheet's directory.
-    def samplesheet_dir = file(input).parent
-    def ch_samplesheet = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, zarr -> [ meta, resolveZarrLocation(zarr, samplesheet_dir) ] }
+    def ch_samplesheet = mode == 'analysis'
+        ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+            .map { meta, zarr -> [ meta, resolveZarrLocation(zarr, file(input).parent) ] }
+        : channel.empty()
+
+    // Ingest mode: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
+    def ch_ingest_manifest = mode == 'ingest'
+        ? channel.fromList(samplesheetToList(ingest_manifest, "${projectDir}/assets/schema_ingest_manifest.json"))
+            .map { meta, companion -> [ meta + [ id: meta.id.toString() ], companion ] }
+        : channel.empty()
 
     emit:
-    samplesheet = ch_samplesheet
+    samplesheet     = ch_samplesheet
+    ingest_manifest = ch_ingest_manifest
     versions    = ch_versions
 }
 
@@ -182,6 +192,9 @@ def resolveZarrLocation(zarr, samplesheet_dir) {
 //
 def validateInputParameters() {
     genomeExistsError()
+    if (params.mode == 'analysis' && !params.input) {
+        error("The analysis mode needs a samplesheet: set --input (see docs/usage.md).")
+    }
 }
 
 //

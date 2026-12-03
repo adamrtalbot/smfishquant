@@ -16,6 +16,7 @@
 */
 
 include { SMFISHQUANT  } from './workflows/smfishquant'
+include { INGEST       } from './workflows/ingest'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
@@ -89,15 +90,41 @@ workflow {
         params.input,
         params.help,
         params.help_full,
-        params.show_hidden
+        params.show_hidden,
+        params.mode,
+        params.ingest_manifest ?: "${projectDir}/assets/idr0047_manifest.tsv"
     )
 
-    //
-    // WORKFLOW: Run main workflow
-    //
-    NFCORE_SMFISHQUANT (
-        PIPELINE_INITIALISATION.out.samplesheet
-    )
+    def ch_io          = channel.empty()
+    def ch_spots       = channel.empty()
+    def ch_labels_tif  = channel.empty()
+    def ch_labels_zarr = channel.empty()
+    def ch_overlay     = channel.empty()
+    def multiqc_report = channel.empty()
+    if (params.mode == 'ingest') {
+        //
+        // WORKFLOW: Copy raw images, convert them to OME-Zarr and write a samplesheet
+        //
+        INGEST (
+            PIPELINE_INITIALISATION.out.ingest_manifest,
+            params.ingest_source,
+            params.ingest_images,
+            params.outdir
+        )
+    } else {
+        //
+        // WORKFLOW: Run main workflow
+        //
+        NFCORE_SMFISHQUANT (
+            PIPELINE_INITIALISATION.out.samplesheet
+        )
+        ch_io          = NFCORE_SMFISHQUANT.out.io
+        ch_spots       = NFCORE_SMFISHQUANT.out.spots
+        ch_labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
+        ch_labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
+        ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
+        multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
+    }
     //
     // SUBWORKFLOW: Run completion tasks
     //
@@ -107,15 +134,15 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NFCORE_SMFISHQUANT.out.multiqc_report
+        multiqc_report
     )
 
     publish:
-    io          = NFCORE_SMFISHQUANT.out.io
-    spots       = NFCORE_SMFISHQUANT.out.spots
-    labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
-    labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
-    overlay     = NFCORE_SMFISHQUANT.out.overlay
+    io          = ch_io
+    spots       = ch_spots
+    labels_tif  = ch_labels_tif
+    labels_zarr = ch_labels_zarr
+    overlay     = ch_overlay
 }
 
 /*

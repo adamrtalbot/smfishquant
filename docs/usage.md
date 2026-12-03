@@ -55,6 +55,35 @@ For example, to use the workflow file set: `--spot_abs_threshold 0.05 --spot_bou
 
 A plane with no detected spots gets an empty spot table and no label image or overlay (Galaxy `points2labelimage` rejects an empty table). This happens, for example, for the test fixture's TMR maximum projection with the tutorial values.
 
+## Ingest mode
+
+`--mode ingest` builds the OME-Zarr input of the analysis mode from raw images. It copies the raw files, converts each image to OME-Zarr with [bioformats2raw](https://github.com/glencoesoftware/bioformats2raw) (nf-core module `bioformats2raw`), and writes a samplesheet that the analysis mode accepts as `--input`. The default `--mode analysis` is the spot detection.
+
+```bash
+nextflow run nf-core/smfishquant -profile docker --mode ingest --outdir s3://scidev-playground-permanent/smfishquant/idr0047/
+# a small run: two images
+nextflow run nf-core/smfishquant -profile docker --mode ingest --ingest_images 4496763,4496770 --outdir ./ingest
+```
+
+The ingest is a mode of the main pipeline, not a separate main script, because:
+
+- Seqera Platform has one pipeline entry and one launch path for both, and Platform and nf-schema work on the root `main.nf`.
+- One parameter schema, one set of lint and CI checks, one test setup and one container policy cover both.
+
+`--input` is required in the analysis mode only. The ingest manifest is checked against `assets/schema_ingest_manifest.json` in the ingest mode only.
+
+| Parameter           | Default                                                                        | Description                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--ingest_manifest` | `assets/idr0047_manifest.tsv`                                                  | TSV, one row per image: `image_id`, `image_name`, `dataset`, `timepoint`, `replicate`, `companion`.                                                                                              |
+| `--ingest_source`   | `http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp` | Base of the manifest's `companion` paths. `http(s)://` or `ftp://`: each file is copied by a task (nf-core `aria2`, with retries). A local path or `s3://`: files are used in place, not copied. |
+| `--ingest_images`   | all rows                                                                       | Comma-separated image IDs to ingest, for a small run.                                                                                                                                            |
+
+`companion` is the file that bioformats2raw opens, relative to `--ingest_source`. If it is a `.companion.ome` file, the files its `TiffData`/`UUID FileName` elements name are fetched from the same folder and staged beside it (`tests/data/make_synthetic_companion.py` writes such an image). The idr0047 raw images are single Micro-Manager OME-TIFFs, so for them `companion` is the raw `.tif` itself: the study's companion `.ome` files describe only the processed images (see `docs/data_facts.md`).
+
+The default manifest lists the 337 raw idr0047 images in 5 datasets. `bin/make_idr0047_manifest.py` writes it from IDR's public JSON API (image IDs, which IDR's OMERO assigned on import) and checks it against the study annotations at a pinned commit of [IDR/idr0047-neuert-yeastmRNA](https://github.com/IDR/idr0047-neuert-yeastmRNA). Runs read the committed manifest and do not call the IDR API. `timepoint` and `replicate` come from the image and dataset names (`Exp2_rep3_10min_im1` → `10min`, `3`).
+
+The samplesheet's `zarr` column points at `<outdir>/zarr/<image_id>.ome.zarr/0`: bioformats2raw writes its `bioformats2raw.layout` root group with the image (series 0) in `0/`. That image is NGFF 0.4 with axes `t, c, z, y, x`, channel names in `omero.channels[].label`, and physical sizes in the level scales where the source has them (idr0047 has a z step of 0.2 µm and no x/y pixel size). `--outdir` must be absolute or a URL; a relative path is made absolute.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:

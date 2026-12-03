@@ -8,7 +8,7 @@
         "type": "object",
         "properties": {
             "image_id": {
-                "type": "string",
+                "type": ["string", "integer"],
                 "pattern": "^\\S+$",
                 "unique": true,
                 "errorMessage": "Column 'image_id' must be provided, unique, and cannot contain spaces",
