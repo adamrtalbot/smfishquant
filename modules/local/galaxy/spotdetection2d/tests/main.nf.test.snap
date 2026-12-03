@@ -1,0 +1,27 @@
+{
+    "fixture TMR z=10 CLAHE plane - tutorial values - tsv": {
+        "content": [
+            {
+                "versions_galaxy": [
+                    [
+                        "GALAXY_SPOTDETECTION2D",
+                        "galaxy spot_detection_2d",
+                        "0.1+galaxy0"
+                    ]
+                ],
+                "versions_skimage": [
+                    [
+                        "GALAXY_SPOTDETECTION2D",
+                        "scikit-image",
+                        "0.21.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:13:32.320424933",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

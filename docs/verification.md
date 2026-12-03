@@ -18,11 +18,12 @@ With the tutorial values the max projection gives no spots, and Galaxy's `points
 
 ## IDR 4496770, TMR z=10, tutorial values: 3 spots, against the tutorial's 1649
 
-|                                                                                                                              | Spots |
-| ---------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Tutorial text (_"The TSV output will have 1649 lines, meaning 1649 spots detected!"_)                                        | 1649  |
-| Galaxy tools at the pinned versions, absolute threshold 0.25, boundary 10 (`tests/data/expected/4496770_spots_tutorial.tsv`) | **3** |
-| Same, workflow-file values: absolute threshold 0.05, boundary 5 (`4496770_spots_workflow.tsv`)                               | 1,076 |
+|                                                                                                                                               | Spots |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Tutorial text (_"The TSV output will have 1649 lines, meaning 1649 spots detected!"_)                                                         | 1649  |
+| Galaxy tools at the pinned versions, absolute threshold 0.25, boundary 10 (`tests/data/expected/4496770_spots_tutorial.tsv`)                  | **3** |
+| Same, workflow-file values: absolute threshold 0.05, boundary 5 (`4496770_spots_workflow.tsv`)                                                | 1,076 |
+| `GALAXY_SPOTDETECTION2D` module on the CLAHE plane made by `GALAXY_HISTOGRAMEQUALIZATION`, tutorial values (byte-identical to the Galaxy TSV) | **3** |
 
 The tutorial's count cannot be reproduced with the parameters it states. The evidence below rules out the input plane, the z-index base, the channel, CLAHE and the scikit-image version, and puts the difference in the spot-detection settings of the tutorial author's run.
 
