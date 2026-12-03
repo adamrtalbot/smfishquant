@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_histogramequalization"
+description: CLAHE contrast normalisation of a 2D TIFF plane, running the Galaxy tool 2d_histogram_equalization 0.18.1+galaxy0 script with h_type=clahe
+keywords:
+  - clahe
+  - histogram equalization
+  - image
+  - galaxy
+tools:
+  - "histogram_equalization":
+      description: "Galaxy image analysis tool 2d_histogram_equalization (scikit-image equalize_adapthist, output converted to uint16)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://scikit-image.org/docs/0.18.x/api/skimage.exposure.html#skimage.exposure.equalize_adapthist"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis/tree/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/2d_histogram_equalization"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - plane:
+        type: file
+        description: 2D image plane
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  tif:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.tif":
+          type: file
+          description: CLAHE-normalised uint16 plane
+          pattern: "*.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  versions_galaxy:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "galaxy 2d_histogram_equalization":
+          type: string
+          description: The name of the tool
+      - "0.18.1+galaxy0":
+          type: string
+          description: The Galaxy tool version
+  versions_skimage:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "scikit-image":
+          type: string
+          description: The name of the tool
+      - "python -c 'import skimage; print(skimage.__version__)'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"

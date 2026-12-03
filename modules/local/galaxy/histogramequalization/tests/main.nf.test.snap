@@ -1,0 +1,27 @@
+{
+    "fixture TMR z=10 plane - tif": {
+        "content": [
+            {
+                "versions_galaxy": [
+                    [
+                        "GALAXY_HISTOGRAMEQUALIZATION",
+                        "galaxy 2d_histogram_equalization",
+                        "0.18.1+galaxy0"
+                    ]
+                ],
+                "versions_skimage": [
+                    [
+                        "GALAXY_HISTOGRAMEQUALIZATION",
+                        "scikit-image",
+                        "0.18.1"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:05:53.078153172",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}
