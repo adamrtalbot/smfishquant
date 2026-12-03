@@ -6,20 +6,20 @@ Checked on 2026-12-03. Metadata reads (`.zattrs`, `.zarray`, IDR JSON API, IDR G
 
 URL: `https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr` (= `s3://idr/zarr/v0.4/idr0047A/4496763.zarr`, anonymous, path-style). IDR image 4496763 = `Exp1_rep1_0min_im1.tif`, dataset Exp1_rep1.
 
-| Fact | Value |
-|---|---|
-| Format | Zarr v2 (`.zgroup` `zarr_format: 2`), NGFF `multiscales[0].version` **0.4**, written by `omero-zarr` 0.4.0 |
-| Axes | `c` (channel), `z` (space, `micrometer`), `y` (space, no unit), `x` (space, no unit) |
-| Levels | 6 (`0`–`5`), 2× downsampling in y/x only |
-| Level 0 shape | `[4, 25, 2048, 2048]` (c, z, y, x) |
-| Level 0 chunks | `[1, 1, 2048, 2048]`: one chunk per (c, z) plane; reading one plane reads one chunk (≈ 5.2–5.8 MB compressed) |
-| Level 1–4 shapes | `[4,25,1024,1024]`, `[4,25,512,512]`, `[4,25,256,256]`, `[4,25,128,128]`, chunks one plane each |
-| dtype | `<u2` (uint16) |
-| Compressor | Blosc lz4, clevel 5, byte shuffle; `dimension_separator` `/`; `fill_value` 0 |
-| Channel labels (`omero.channels[].label`), in index order | `3-CY5`, **`5-TMR`**, `1-DAPI`, `7-TRANS` |
-| Physical sizes | level 0 `scale` `[1.0, 0.20000000000000018, 1.0, 1.0]`: z step 0.2 µm. x/y have no unit and scale 1.0: **no physical pixel size**. The raw TIFF's Micro-Manager metadata also has `PixelSize_um: 0`. |
-| `omero.rdefs` | `defaultZ` 12, `defaultT` 0 |
-| `0/.zattrs`, `OME/METADATA.ome.xml` | not present (HTTP 404) |
+| Fact                                                      | Value                                                                                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format                                                    | Zarr v2 (`.zgroup` `zarr_format: 2`), NGFF `multiscales[0].version` **0.4**, written by `omero-zarr` 0.4.0                                                                                           |
+| Axes                                                      | `c` (channel), `z` (space, `micrometer`), `y` (space, no unit), `x` (space, no unit)                                                                                                                 |
+| Levels                                                    | 6 (`0`–`5`), 2× downsampling in y/x only                                                                                                                                                             |
+| Level 0 shape                                             | `[4, 25, 2048, 2048]` (c, z, y, x)                                                                                                                                                                   |
+| Level 0 chunks                                            | `[1, 1, 2048, 2048]`: one chunk per (c, z) plane; reading one plane reads one chunk (≈ 5.2–5.8 MB compressed)                                                                                        |
+| Level 1–4 shapes                                          | `[4,25,1024,1024]`, `[4,25,512,512]`, `[4,25,256,256]`, `[4,25,128,128]`, chunks one plane each                                                                                                      |
+| dtype                                                     | `<u2` (uint16)                                                                                                                                                                                       |
+| Compressor                                                | Blosc lz4, clevel 5, byte shuffle; `dimension_separator` `/`; `fill_value` 0                                                                                                                         |
+| Channel labels (`omero.channels[].label`), in index order | `3-CY5`, **`5-TMR`**, `1-DAPI`, `7-TRANS`                                                                                                                                                            |
+| Physical sizes                                            | level 0 `scale` `[1.0, 0.20000000000000018, 1.0, 1.0]`: z step 0.2 µm. x/y have no unit and scale 1.0: **no physical pixel size**. The raw TIFF's Micro-Manager metadata also has `PixelSize_um: 0`. |
+| `omero.rdefs`                                             | `defaultZ` 12, `defaultT` 0                                                                                                                                                                          |
+| `0/.zattrs`, `OME/METADATA.ome.xml`                       | not present (HTTP 404)                                                                                                                                                                               |
 
 The TMR channel label is **`5-TMR`**, not `TMR`. The labels come from the acquisition software (Micro-Manager `ChNames` `["3-CY5","5-TMR","1-DAPI","7-TRANS"]`; the prefix is the filter-block position). The study annotation calls the channels TRANS, DAPI, TMR and CY5.
 
@@ -44,11 +44,11 @@ The TMR channel label is **`5-TMR`**, not `TMR`. The labels come from the acquis
 
 All committed fixtures were produced by Seqera Platform run **`smfishquant-fixtures-1`**, <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/5ZTCuVmNZsTDxD>, from `tests/data/make_fixtures/main.nf` at commit `2e70e94134b2011d2c8ac5417cf165efa98b33ee` (`make_fixtures.py` is unchanged at HEAD), container `community.wave.seqera.io/library/python_numpy_zarr_numcodecs_pruned:9f807e124c32d066`. The run published to `s3://scidev-playground-eu-west-2/smfishquant/fixtures/smfishquant-fixtures-1/`, and only those files were downloaded.
 
-| File | Source | Plane / offset | md5 |
-|---|---|---|---|
-| `tests/data/fixture.ome.zarr` | `https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr`, level `0` | channels 0 (`3-CY5`) and 1 (`5-TMR`) in that order, all z 0–24, crop y 768–1023, x 1792–2047 (`crop_yx_offset [768, 1792]`, also in the group's `smfishquant_fixture` attribute) | md5 of `find . -type f \| sort \| xargs md5sum` inside the folder: `7a87d195b0211ea06d3eec94cb2b7a6d` |
-| `tests/data/4496770_TMR_z10.tif` | `https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif` (file md5 `a66ac77bc1d0a18df7a3bdc6016a0c45`) | page 41 = c 1 (`5-TMR`), z 10 (0-based); zlib-compressed TIFF, pixel values unchanged; md5 of the C-order array bytes `fixture_check.json`: `raw_4496770.plane_md5_c_order` | `42d4d7d5bbd41f2fe56d222a56a5b9b2` |
-| `tests/data/fixture_check.json` | the run's own report | | `d873e8d1c503420a2e7a856eb1bd0fd7` |
+| File                             | Source                                                                                                                                                                          | Plane / offset                                                                                                                                                                   | md5                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tests/data/fixture.ome.zarr`    | `https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr`, level `0`                                                                                                | channels 0 (`3-CY5`) and 1 (`5-TMR`) in that order, all z 0–24, crop y 768–1023, x 1792–2047 (`crop_yx_offset [768, 1792]`, also in the group's `smfishquant_fixture` attribute) | md5 of `find . -type f \| sort \| xargs md5sum` inside the folder: `7a87d195b0211ea06d3eec94cb2b7a6d` |
+| `tests/data/4496770_TMR_z10.tif` | `https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif` (file md5 `a66ac77bc1d0a18df7a3bdc6016a0c45`) | page 41 = c 1 (`5-TMR`), z 10 (0-based); zlib-compressed TIFF, pixel values unchanged; md5 of the C-order array bytes `fixture_check.json`: `raw_4496770.plane_md5_c_order`      | `42d4d7d5bbd41f2fe56d222a56a5b9b2`                                                                    |
+| `tests/data/fixture_check.json`  | the run's own report                                                                                                                                                            |                                                                                                                                                                                  | `d873e8d1c503420a2e7a856eb1bd0fd7`                                                                    |
 
 `fixture.ome.zarr`: NGFF 0.4, one level (`0`), shape `[2, 25, 256, 256]`, chunks `[1, 1, 256, 256]` (one chunk per (c, z) plane), uint16, Blosc lz4 clevel 5 shuffle as in the source, axes and level-0 scale copied from the source, `omero.channels` = the source entries for `3-CY5` and `5-TMR`. `ome_zarr info tests/data/fixture.ome.zarr` (ome-zarr 0.9.0) lists Multiscales + OMERO metadata and data `(2, 25, 256, 256)`.
 
