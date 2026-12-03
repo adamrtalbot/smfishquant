@@ -20,7 +20,7 @@ process GALAXY_HISTOGRAMEQUALIZATION {
     def prefix = task.ext.prefix ?: "${meta.id}"
     // The Galaxy tool's own script, run as in the tool XML with h_type=clahe (the GTN workflow's only setting).
     """
-    python ${moduleDir}/templates/histogram_equalization.py ${plane} ${prefix}.tif clahe
+    histogram_equalization.py ${plane} ${prefix}.tif clahe
     """
 
     stub:

@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 """
 Copyright 2022-2023 Biomedical Computer Vision Group, Heidelberg University.
 

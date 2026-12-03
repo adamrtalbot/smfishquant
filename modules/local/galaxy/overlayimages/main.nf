@@ -20,7 +20,7 @@ process GALAXY_OVERLAYIMAGES {
     def prefix = task.ext.prefix ?: "${meta.id}"
     // The Galaxy tool's own script with the GTN workflow's settings: contours, thickness 2, red, no labels.
     """
-    python ${moduleDir}/templates/overlay_images.py ${clahe} ${labels} ${prefix}.png \\
+    overlay_images.py ${clahe} ${labels} ${prefix}.png \\
         --method seg_contour --thickness 2 --color '#ff0000' --label_color '#ffff00'
     """
 

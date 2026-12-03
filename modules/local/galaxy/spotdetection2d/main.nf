@@ -24,7 +24,7 @@ process GALAXY_SPOTDETECTION2D {
     def boundary = task.ext.spot_boundary != null ? task.ext.spot_boundary : 10
     // The Galaxy tool's own script, called as in the tool XML: all frames (1, 0), then filter, scales, thresholds, boundary.
     """
-    python ${moduleDir}/templates/spot_detection_2d.py \\
+    spot_detection_2d.py \\
         ${plane} ${prefix}.tsv 1 0 \\
         ${filter_type} ${scale_min} ${scale_max} ${abs_threshold} ${rel_threshold} ${boundary}
     """

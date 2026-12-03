@@ -49,8 +49,6 @@ nextflow_process {
 
     test("4496770 TMR z=10 full plane - CLAHE from setup - tutorial values - tsv") {
 
-        config "./setup_chain.config"
-
         setup {
             run("GALAXY_HISTOGRAMEQUALIZATION") {
                 script "../../histogramequalization/main.nf"

@@ -12,8 +12,11 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 - `OMEZARR_READPLANE` local module: reads one channel of an OME-Zarr (s3, https or local) as one z-plane or a max projection over z, fetching only the needed chunks and logging bytes read; `tests/remote/main.nf` remote check
 - Create verification fixtures and Galaxy-tool expected outputs for idr0047 planes ([#2](https://github.com/adamrtalbot/smfishquant/pull/2))
 - Samplesheet schema (`image_id`, `zarr`, `dataset`, `timepoint`, `replicate`), image and spot detection parameters, a placeholder workflow, test profiles, CI and nf-test tests
+- `DETECT_SPOTS` subworkflow (plane reader, CLAHE, LoG spot detection, label image, overlay) called from the main workflow; per-image outputs published under `<outdir>/<image_id>/` through the workflow `output` block; `test` profile runs on `tests/data/fixture.ome.zarr`; relative `zarr` paths resolve against the samplesheet directory
 
 ### `Fixed`
+
+- Galaxy CLAHE, spot detection and overlay modules ship their vendored scripts as module binaries (`resources/usr/bin`, `nextflow.enable.moduleBinaries`) instead of running them from `moduleDir/templates`, which a container or cloud worker cannot see
 
 ### `Dependencies`
 

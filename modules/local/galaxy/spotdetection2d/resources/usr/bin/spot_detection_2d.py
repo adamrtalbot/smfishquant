@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 # Vendored from the Galaxy tool spot_detection_2d 0.1+galaxy0
 # Source: https://github.com/BMCV/galaxy-image-analysis/blob/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/spot_detection_2d/spot_detection_2d.py
 # Licence: MIT, Copyright (c) 2016-2022 Biomedical Computer Vision Group, Heidelberg University

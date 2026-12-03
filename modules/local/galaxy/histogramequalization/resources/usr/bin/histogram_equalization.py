@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 # Vendored from the Galaxy tool 2d_histogram_equalization 0.18.1+galaxy0
 # Source: https://github.com/BMCV/galaxy-image-analysis/blob/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/2d_histogram_equalization/histogram_equalization.py
 # Licence: MIT, Copyright (c) 2016-2022 Biomedical Computer Vision Group, Heidelberg University
