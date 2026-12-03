@@ -1,0 +1,16 @@
+{
+    "source_url": "https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr",
+    "channel_label": "5-TMR",
+    "z": 10,
+    "crop_yx_offset": [768, 1792],
+    "plane_shape": [2048, 2048],
+    "plane_dtype": "uint16",
+    "pixel_equal": true,
+    "n_pixels_compared": 65536,
+    "n_pixels_different": 0,
+    "chunk_keys": ["0/1/10/0/0"],
+    "bytes_read": 5775788,
+    "total_stored_bytes": 739547806,
+    "bytes_read_fraction": 0.007809891332434025,
+    "bytes_read_below_2pct": true
+}

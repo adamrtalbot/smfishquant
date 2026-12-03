@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # pins copied from the Galaxy tool XML (overlay_images 0.0.4+galaxy4); python is not pinned by the XML
+  - conda-forge::python=3.9
+  - conda-forge::scikit-image=0.18.1
+  - conda-forge::matplotlib=3.3.4
+  - conda-forge::tifffile=2020.10.1
+  - conda-forge::numpy=1.21
+  - conda-forge::pillow=10.4.0
+  - bioconda::giatools=0.1
