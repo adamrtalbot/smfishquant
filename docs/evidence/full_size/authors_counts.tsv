@@ -1,0 +1,338 @@
+image_id	image_name	dataset	timepoint	n_cells	stl1_tmr_total	status
+4496763	Exp1_rep1_0min_im1	Exp1_rep1	0min	430	1	ok
+4496769	Exp1_rep1_0min_im2	Exp1_rep1	0min	458	8	ok
+4496771	Exp1_rep1_0min_im3	Exp1_rep1	0min	536	18	ok
+4496757	Exp1_rep1_0min_im4	Exp1_rep1	0min	506	10	ok
+4496770	Exp1_rep1_10min_im1	Exp1_rep1	10min	118	3056	ok
+4496753	Exp1_rep1_10min_im2	Exp1_rep1	10min	137	2171	ok
+4496805	Exp1_rep1_10min_im3	Exp1_rep1	10min	129	2923	ok
+4496765	Exp1_rep1_10min_im4	Exp1_rep1	10min	158	3800	ok
+4496792	Exp1_rep1_15min_im1	Exp1_rep1	15min	160	3120	ok
+4496781	Exp1_rep1_15min_im2	Exp1_rep1	15min	204	3518	ok
+4496758	Exp1_rep1_15min_im3	Exp1_rep1	15min	234	3789	ok
+4496761	Exp1_rep1_15min_im4	Exp1_rep1	15min	224	3464	ok
+4496780	Exp1_rep1_1min_im1	Exp1_rep1	1min	245	0	ok
+4496804	Exp1_rep1_1min_im2	Exp1_rep1	1min	186	1	ok
+4496807	Exp1_rep1_1min_im3	Exp1_rep1	1min	479	1	ok
+4496779	Exp1_rep1_1min_im4	Exp1_rep1	1min	221	1	ok
+4496808	Exp1_rep1_20min_im1	Exp1_rep1	20min	287	2447	ok
+4496795	Exp1_rep1_20min_im2	Exp1_rep1	20min	372	2730	ok
+4496799	Exp1_rep1_20min_im3	Exp1_rep1	20min	250	1717	ok
+4496787	Exp1_rep1_20min_im4	Exp1_rep1	20min	241	2325	ok
+4496782	Exp1_rep1_25min_im1	Exp1_rep1	25min	178	290	ok
+4496801	Exp1_rep1_25min_im2	Exp1_rep1	25min	137	186	ok
+4496764	Exp1_rep1_25min_im3	Exp1_rep1	25min	136	157	ok
+4496778	Exp1_rep1_25min_im4	Exp1_rep1	25min	140	208	ok
+4496783	Exp1_rep1_2min_im1	Exp1_rep1	2min	159	0	ok
+4496752	Exp1_rep1_2min_im2	Exp1_rep1	2min	166	0	ok
+4496754	Exp1_rep1_2min_im3	Exp1_rep1	2min	163	0	ok
+4496785	Exp1_rep1_2min_im4	Exp1_rep1	2min	262	0	ok
+4496789	Exp1_rep1_30min_im1	Exp1_rep1	30min	245	84	ok
+4496767	Exp1_rep1_30min_im2	Exp1_rep1	30min	204	44	ok
+4496811	Exp1_rep1_30min_im3	Exp1_rep1	30min	157	53	ok
+4496751	Exp1_rep1_30min_im4	Exp1_rep1	30min	215	52	ok
+4496755	Exp1_rep1_35min_im1	Exp1_rep1	35min	96	6	ok
+4496791	Exp1_rep1_35min_im2	Exp1_rep1	35min	91	1	ok
+4496784	Exp1_rep1_35min_im3	Exp1_rep1	35min	96	2	ok
+4496786	Exp1_rep1_35min_im4	Exp1_rep1	35min	102	3	ok
+4496803	Exp1_rep1_40min_im1	Exp1_rep1	40min	126	0	ok
+4496756	Exp1_rep1_40min_im2	Exp1_rep1	40min	120	8	ok
+4496775	Exp1_rep1_40min_im3	Exp1_rep1	40min	227	4	ok
+4496774	Exp1_rep1_40min_im4	Exp1_rep1	40min	221	31	ok
+4496788	Exp1_rep1_45min_im1	Exp1_rep1	45min	131	11	ok
+4496794	Exp1_rep1_45min_im2	Exp1_rep1	45min	375	5	ok
+4496809	Exp1_rep1_45min_im3	Exp1_rep1	45min	260	4	ok
+4496810	Exp1_rep1_45min_im4	Exp1_rep1	45min	238	2	ok
+4496802	Exp1_rep1_4min_im1	Exp1_rep1	4min	459	5	ok
+4496796	Exp1_rep1_4min_im2	Exp1_rep1	4min	64	0	ok
+4496812	Exp1_rep1_4min_im3	Exp1_rep1	4min	359	0	ok
+4496759	Exp1_rep1_4min_im4	Exp1_rep1	4min	114	0	ok
+4496776	Exp1_rep1_50min_im1	Exp1_rep1	50min	124	2	ok
+4496777	Exp1_rep1_50min_im2	Exp1_rep1	50min	152	7	ok
+4496766	Exp1_rep1_50min_im3	Exp1_rep1	50min	175	3	ok
+4496793	Exp1_rep1_55min_im1	Exp1_rep1	55min	247	1	ok
+4496768	Exp1_rep1_55min_im2	Exp1_rep1	55min	301	7	ok
+4496760	Exp1_rep1_55min_im3	Exp1_rep1	55min	322	7	ok
+4496813	Exp1_rep1_55min_im4	Exp1_rep1	55min	252	7	ok
+4496772	Exp1_rep1_6min_im1	Exp1_rep1	6min	161	335	ok
+4496798	Exp1_rep1_6min_im2	Exp1_rep1	6min	160	176	ok
+4496762	Exp1_rep1_6min_im3	Exp1_rep1	6min	198	508	ok
+4496790	Exp1_rep1_6min_im4	Exp1_rep1	6min	224	861	ok
+4496806	Exp1_rep1_8min_im1	Exp1_rep1	8min	336	4263	ok
+4496800	Exp1_rep1_8min_im2	Exp1_rep1	8min	296	4250	ok
+4496797	Exp1_rep1_8min_im3	Exp1_rep1	8min	265	4297	ok
+4496773	Exp1_rep1_8min_im4	Exp1_rep1	8min	353	4943	ok
+4496822	Exp1_rep2_0min_im1	Exp1_rep2	0min	573	12	ok
+4496817	Exp1_rep2_0min_im2	Exp1_rep2	0min	564	17	ok
+4496853	Exp1_rep2_0min_im3	Exp1_rep2	0min	464	8	ok
+4496857	Exp1_rep2_0min_im4	Exp1_rep2	0min	427	1	ok
+4496848	Exp1_rep2_10min_im1	Exp1_rep2	10min	130	2529	ok
+4496856	Exp1_rep2_10min_im2	Exp1_rep2	10min	214	4148	ok
+4496843	Exp1_rep2_10min_im3	Exp1_rep2	10min	203	3882	ok
+4496850	Exp1_rep2_10min_im4	Exp1_rep2	10min	165	2959	ok
+4496851	Exp1_rep2_15min_im1	Exp1_rep2	15min	201	4090	ok
+4496830	Exp1_rep2_15min_im2	Exp1_rep2	15min	160	3227	ok
+4496836	Exp1_rep2_15min_im3	Exp1_rep2	15min	126	2281	ok
+4496839	Exp1_rep2_15min_im4	Exp1_rep2	15min	88	2111	ok
+4496871	Exp1_rep2_1min_im1	Exp1_rep2	1min	296	0	ok
+4496840	Exp1_rep2_1min_im2	Exp1_rep2	1min	307	4	ok
+4496855	Exp1_rep2_1min_im3	Exp1_rep2	1min	230	0	ok
+4496846	Exp1_rep2_1min_im4	Exp1_rep2	1min	250	1	ok
+4496869	Exp1_rep2_20min_im1	Exp1_rep2	20min	121	1093	ok
+4496877	Exp1_rep2_20min_im2	Exp1_rep2	20min	414	2812	ok
+4496816	Exp1_rep2_20min_im3	Exp1_rep2	20min	176	1306	ok
+4496815	Exp1_rep2_20min_im4	Exp1_rep2	20min	293	2325	ok
+4496870	Exp1_rep2_25min_im1	Exp1_rep2	25min	29	130	ok
+4496823	Exp1_rep2_25min_im2	Exp1_rep2	25min	52	43	ok
+4496865	Exp1_rep2_25min_im3	Exp1_rep2	25min	37	14	ok
+4496824	Exp1_rep2_25min_im4	Exp1_rep2	25min	31	23	ok
+4496827	Exp1_rep2_2min_im1	Exp1_rep2	2min	302	36	ok
+4496819	Exp1_rep2_2min_im2	Exp1_rep2	2min	267	2	ok
+4496872	Exp1_rep2_2min_im3	Exp1_rep2	2min	178	4	ok
+4496864	Exp1_rep2_2min_im4	Exp1_rep2	2min	310	7	ok
+4496874	Exp1_rep2_30min_im1	Exp1_rep2	30min	78	14	ok
+4496847	Exp1_rep2_30min_im2	Exp1_rep2	30min	38	11	ok
+4496838	Exp1_rep2_30min_im3	Exp1_rep2	30min	42	16	ok
+4496829	Exp1_rep2_30min_im4	Exp1_rep2	30min	30	13	ok
+4496821	Exp1_rep2_30min_im7	Exp1_rep2	30min	40	16	ok
+4496832	Exp1_rep2_35min_im1	Exp1_rep2	35min	189	21	ok
+4496818	Exp1_rep2_35min_im2	Exp1_rep2	35min	234	16	ok
+4496876	Exp1_rep2_35min_im3	Exp1_rep2	35min	157	14	ok
+4496826	Exp1_rep2_35min_im4	Exp1_rep2	35min	169	12	ok
+4496845	Exp1_rep2_40min_im1	Exp1_rep2	40min	53	1	ok
+4496868	Exp1_rep2_40min_im2	Exp1_rep2	40min	111	2	ok
+4496820	Exp1_rep2_40min_im3	Exp1_rep2	40min	180	2	ok
+4496866	Exp1_rep2_40min_im4	Exp1_rep2	40min	126	4	ok
+4496831	Exp1_rep2_45min_im1	Exp1_rep2	45min	118	0	ok
+4496852	Exp1_rep2_45min_im2	Exp1_rep2	45min	56	1	ok
+4496849	Exp1_rep2_45min_im3	Exp1_rep2	45min	88	1	ok
+4496828	Exp1_rep2_45min_im4	Exp1_rep2	45min	82	2	ok
+4496863	Exp1_rep2_4min_im1	Exp1_rep2	4min	232	79	ok
+4496859	Exp1_rep2_4min_im2	Exp1_rep2	4min	282	57	ok
+4496825	Exp1_rep2_4min_im3	Exp1_rep2	4min	261	12	ok
+4496861	Exp1_rep2_4min_im4	Exp1_rep2	4min	191	1	ok
+4496875	Exp1_rep2_50min_im1	Exp1_rep2	50min	17	0	ok
+4496873	Exp1_rep2_50min_im2	Exp1_rep2	50min	49	0	ok
+4496844	Exp1_rep2_50min_im3	Exp1_rep2	50min	18	0	ok
+4496814	Exp1_rep2_55min_im1	Exp1_rep2	55min	123	2	ok
+4496862	Exp1_rep2_55min_im2	Exp1_rep2	55min	147	4	ok
+4496835	Exp1_rep2_55min_im3	Exp1_rep2	55min	158	3	ok
+4496834	Exp1_rep2_55min_im4	Exp1_rep2	55min	100	3	ok
+4496833	Exp1_rep2_6min_im1	Exp1_rep2	6min	213	432	ok
+4496841	Exp1_rep2_6min_im2	Exp1_rep2	6min	266	851	ok
+4496867	Exp1_rep2_6min_im3	Exp1_rep2	6min	257	673	ok
+4496854	Exp1_rep2_6min_im4	Exp1_rep2	6min	148	319	ok
+4496842	Exp1_rep2_8min_im1	Exp1_rep2	8min	118	1208	ok
+4496860	Exp1_rep2_8min_im2	Exp1_rep2	8min	131	1187	ok
+4496858	Exp1_rep2_8min_im3	Exp1_rep2	8min	150	1155	ok
+4496837	Exp1_rep2_8min_im4	Exp1_rep2	8min	98	798	ok
+4496926	Exp2_rep1_0min_im1	Exp2_rep1	0min	325	2	ok
+4496896	Exp2_rep1_0min_im2	Exp2_rep1	0min	297	16	ok
+4496911	Exp2_rep1_0min_im3	Exp2_rep1	0min	155	2	ok
+4496925	Exp2_rep1_0min_im4	Exp2_rep1	0min	170	9	ok
+4496906	Exp2_rep1_10min_im1	Exp2_rep1	10min	519	17311	ok
+4496887	Exp2_rep1_10min_im2	Exp2_rep1	10min	439	13140	ok
+4496924	Exp2_rep1_10min_im3	Exp2_rep1	10min	537	16750	ok
+4496897	Exp2_rep1_10min_im4	Exp2_rep1	10min	427	12162	ok
+4496932	Exp2_rep1_15min_im1	Exp2_rep1	15min	421	23782	ok
+4496917	Exp2_rep1_15min_im2	Exp2_rep1	15min	707	34071	ok
+4496886	Exp2_rep1_15min_im3	Exp2_rep1	15min	597	30820	ok
+4496904	Exp2_rep1_15min_im4	Exp2_rep1	15min	426	22660	ok
+4496903	Exp2_rep1_15min_im5	Exp2_rep1	15min	506	27036	ok
+4496947	Exp2_rep1_15min_im6	Exp2_rep1	15min	145	5357	ok
+4496928	Exp2_rep1_15min_im7	Exp2_rep1	15min	303	15787	ok
+4496927	Exp2_rep1_15min_im8	Exp2_rep1	15min	146	5247	ok
+4496914	Exp2_rep1_15min_im9	Exp2_rep1	15min	540	29782	ok
+4496901	Exp2_rep1_1min_im1	Exp2_rep1	1min	568	22	ok
+4496900	Exp2_rep1_1min_im2	Exp2_rep1	1min	235	19	ok
+4496941	Exp2_rep1_1min_im3	Exp2_rep1	1min	709	46	ok
+4496910	Exp2_rep1_1min_im4	Exp2_rep1	1min	813	30	ok
+4496931	Exp2_rep1_1min_im5	Exp2_rep1	1min	687	30	ok
+4496935	Exp2_rep1_1min_im6	Exp2_rep1	1min	342	18	ok
+4496946	Exp2_rep1_20min_im1	Exp2_rep1	20min	385	20878	ok
+4496930	Exp2_rep1_20min_im2	Exp2_rep1	20min	572	31019	ok
+4496909	Exp2_rep1_20min_im3	Exp2_rep1	20min	421	23480	ok
+4496916	Exp2_rep1_20min_im4	Exp2_rep1	20min	410	21230	ok
+4496890	Exp2_rep1_20min_im5	Exp2_rep1	20min	424	23268	ok
+4496920	Exp2_rep1_25min_im1	Exp2_rep1	25min	456	24524	ok
+4496919	Exp2_rep1_25min_im2	Exp2_rep1	25min	420	22574	ok
+4496938	Exp2_rep1_25min_im3	Exp2_rep1	25min	443	22597	ok
+4496944	Exp2_rep1_25min_im4	Exp2_rep1	25min	421	21117	ok
+4496885	Exp2_rep1_2min_im1	Exp2_rep1	2min	211	1	ok
+4496908	Exp2_rep1_2min_im2	Exp2_rep1	2min	217	23	ok
+4496942	Exp2_rep1_2min_im3	Exp2_rep1	2min	546	39	ok
+4496912	Exp2_rep1_2min_im4	Exp2_rep1	2min	254	0	ok
+4496945	Exp2_rep1_30min_im1	Exp2_rep1	30min	124	1784	ok
+4496923	Exp2_rep1_30min_im2	Exp2_rep1	30min	161	1874	ok
+4496884	Exp2_rep1_30min_im3	Exp2_rep1	30min	75	918	ok
+4496939	Exp2_rep1_30min_im4	Exp2_rep1	30min	97	1378	ok
+4496948	Exp2_rep1_35min_im1	Exp2_rep1	35min	113	462	ok
+4496943	Exp2_rep1_35min_im2	Exp2_rep1	35min	190	1038	ok
+4496907	Exp2_rep1_35min_im3	Exp2_rep1	35min	154	886	ok
+4496905	Exp2_rep1_35min_im4	Exp2_rep1	35min	255	1093	ok
+4496881	Exp2_rep1_40min_im1	Exp2_rep1	40min	133	96	ok
+4496913	Exp2_rep1_40min_im2	Exp2_rep1	40min	132	122	ok
+4496940	Exp2_rep1_40min_im3	Exp2_rep1	40min	108	82	ok
+4496933	Exp2_rep1_40min_im4	Exp2_rep1	40min	197	133	ok
+4496889	Exp2_rep1_45min_im1	Exp2_rep1	45min	113	57	ok
+4496922	Exp2_rep1_45min_im2	Exp2_rep1	45min	133	21	ok
+4496921	Exp2_rep1_45min_im3	Exp2_rep1	45min	153	25	ok
+4496915	Exp2_rep1_45min_im4	Exp2_rep1	45min	145	36	ok
+4496899	Exp2_rep1_4min_im1	Exp2_rep1	4min	232	25	ok
+4496892	Exp2_rep1_4min_im2	Exp2_rep1	4min	96	15	ok
+4496918	Exp2_rep1_4min_im3	Exp2_rep1	4min	121	36	ok
+4496891	Exp2_rep1_4min_im4	Exp2_rep1	4min	181	21	ok
+4496883	Exp2_rep1_50min_im1	Exp2_rep1	50min	86	5	ok
+4496929	Exp2_rep1_50min_im2	Exp2_rep1	50min	114	10	ok
+4496949	Exp2_rep1_50min_im3	Exp2_rep1	50min	130	16	ok
+4496902	Exp2_rep1_50min_im4	Exp2_rep1	50min	137	8	ok
+4496888	Exp2_rep1_55min_im1	Exp2_rep1	55min	92	1	ok
+4496895	Exp2_rep1_55min_im2	Exp2_rep1	55min	133	15	ok
+4496880	Exp2_rep1_55min_im3	Exp2_rep1	55min	110	5	ok
+4496879	Exp2_rep1_55min_im4	Exp2_rep1	55min	131	43	ok
+4496937	Exp2_rep1_6min_im1	Exp2_rep1	6min	149	429	ok
+4496898	Exp2_rep1_6min_im2	Exp2_rep1	6min	188	390	ok
+4496894	Exp2_rep1_6min_im3	Exp2_rep1	6min	105	198	ok
+4496936	Exp2_rep1_6min_im4	Exp2_rep1	6min	250	290	ok
+4496882	Exp2_rep1_8min_im1	Exp2_rep1	8min	55	728	ok
+4496893	Exp2_rep1_8min_im2	Exp2_rep1	8min	30	306	ok
+4496934	Exp2_rep1_8min_im3	Exp2_rep1	8min	210	3076	ok
+4496878	Exp2_rep1_8min_im4	Exp2_rep1	8min	175	2280	ok
+4497012	Exp2_rep2_0min_im1	Exp2_rep2	0min	95	0	ok
+4496991	Exp2_rep2_0min_im2	Exp2_rep2	0min	92	0	ok
+4496998	Exp2_rep2_0min_im3	Exp2_rep2	0min	86	1	ok
+4497003	Exp2_rep2_0min_im4	Exp2_rep2	0min	95	0	ok
+4496996	Exp2_rep2_10min_im1	Exp2_rep2	10min	153	2098	ok
+4497018	Exp2_rep2_10min_im2	Exp2_rep2	10min	135	1436	ok
+4497015	Exp2_rep2_10min_im3	Exp2_rep2	10min	86	968	ok
+4496969	Exp2_rep2_10min_im4	Exp2_rep2	10min	105	1303	ok
+4496977	Exp2_rep2_10min_im5	Exp2_rep2	10min	83	834	ok
+4497001	Exp2_rep2_15min_im1	Exp2_rep2	15min	70	1942	ok
+4496980	Exp2_rep2_15min_im2	Exp2_rep2	15min	85	2476	ok
+4496994	Exp2_rep2_15min_im3	Exp2_rep2	15min	91	2170	ok
+4496984	Exp2_rep2_15min_im4	Exp2_rep2	15min	59	1609	ok
+4497000	Exp2_rep2_1min_im1	Exp2_rep2	1min	465	104	ok
+4497009	Exp2_rep2_1min_im2	Exp2_rep2	1min	437	77	ok
+4496971	Exp2_rep2_1min_im3	Exp2_rep2	1min	170	9	ok
+4496979	Exp2_rep2_1min_im4	Exp2_rep2	1min	196	0	ok
+4497007	Exp2_rep2_1min_im5	Exp2_rep2	1min	149	2	ok
+4497019	Exp2_rep2_20min_im1	Exp2_rep2	20min	435	19869	ok
+4496981	Exp2_rep2_20min_im2	Exp2_rep2	20min	294	11932	ok
+4496988	Exp2_rep2_20min_im3	Exp2_rep2	20min	250	8397	ok
+4496950	Exp2_rep2_20min_im4	Exp2_rep2	20min	208	6342	ok
+4497008	Exp2_rep2_25min_im1	Exp2_rep2	25min	27	928	ok
+4496974	Exp2_rep2_25min_im2	Exp2_rep2	25min	14	548	ok
+4496978	Exp2_rep2_25min_im3	Exp2_rep2	25min	31	836	ok
+4497013	Exp2_rep2_25min_im4	Exp2_rep2	25min	24	827	ok
+4496962	Exp2_rep2_2min_im1	Exp2_rep2	2min	50	0	ok
+4497011	Exp2_rep2_2min_im2	Exp2_rep2	2min	59	0	ok
+4496951	Exp2_rep2_2min_im3	Exp2_rep2	2min	87	0	ok
+4496960	Exp2_rep2_2min_im4	Exp2_rep2	2min	109	1	ok
+4496952	Exp2_rep2_30min_im1	Exp2_rep2	30min	76	2754	ok
+4496961	Exp2_rep2_30min_im2	Exp2_rep2	30min	76	3121	ok
+4496953	Exp2_rep2_30min_im3	Exp2_rep2	30min	98	3373	ok
+4496992	Exp2_rep2_30min_im4	Exp2_rep2	30min	83	2847	ok
+4496959	Exp2_rep2_35min_im1	Exp2_rep2	35min	76	1061	ok
+4497014	Exp2_rep2_35min_im2	Exp2_rep2	35min	80	1118	ok
+4496963	Exp2_rep2_35min_im3	Exp2_rep2	35min	53	966	ok
+4496976	Exp2_rep2_35min_im4	Exp2_rep2	35min	131	1826	ok
+4497010	Exp2_rep2_40min_im1	Exp2_rep2	40min	115	412	ok
+4497020	Exp2_rep2_40min_im2	Exp2_rep2	40min	88	305	ok
+4496955	Exp2_rep2_40min_im3	Exp2_rep2	40min	154	793	ok
+4497017	Exp2_rep2_40min_im4	Exp2_rep2	40min	123	492	ok
+4496983	Exp2_rep2_45min_im1	Exp2_rep2	45min	41	4	ok
+4496990	Exp2_rep2_45min_im2	Exp2_rep2	45min	62	4	ok
+4496982	Exp2_rep2_45min_im3	Exp2_rep2	45min	52	6	ok
+4496957	Exp2_rep2_45min_im4	Exp2_rep2	45min	18	0	ok
+4496999	Exp2_rep2_4min_im1	Exp2_rep2	4min	39	1	ok
+4496975	Exp2_rep2_4min_im2	Exp2_rep2	4min	54	2	ok
+4497004	Exp2_rep2_4min_im3	Exp2_rep2	4min	39	2	ok
+4496968	Exp2_rep2_4min_im4	Exp2_rep2	4min	46	0	ok
+4497016	Exp2_rep2_50min_im1	Exp2_rep2	50min	112	26	ok
+4496986	Exp2_rep2_50min_im2	Exp2_rep2	50min	84	43	ok
+4496965	Exp2_rep2_50min_im3	Exp2_rep2	50min	129	22	ok
+4496956	Exp2_rep2_50min_im4	Exp2_rep2	50min	98	24	ok
+4496985	Exp2_rep2_50min_im5	Exp2_rep2	50min	82	9	ok
+4496966	Exp2_rep2_55min_im1	Exp2_rep2	55min	93	31	ok
+4497005	Exp2_rep2_55min_im2	Exp2_rep2	55min	106	11	ok
+4496987	Exp2_rep2_55min_im3	Exp2_rep2	55min	163	30	ok
+4497002	Exp2_rep2_55min_im4	Exp2_rep2	55min	100	4	ok
+4496973	Exp2_rep2_60min_im1	Exp2_rep2	60min	153	8	ok
+4496993	Exp2_rep2_60min_im2	Exp2_rep2	60min	179	19	ok
+4496970	Exp2_rep2_60min_im3	Exp2_rep2	60min	226	13	ok
+4496967	Exp2_rep2_60min_im4	Exp2_rep2	60min	166	12	ok
+4497006	Exp2_rep2_6min_im1	Exp2_rep2	6min	228	230	ok
+4496954	Exp2_rep2_6min_im2	Exp2_rep2	6min	198	321	ok
+4496997	Exp2_rep2_6min_im3	Exp2_rep2	6min	157	236	ok
+4496995	Exp2_rep2_6min_im4	Exp2_rep2	6min	154	177	ok
+4496958	Exp2_rep2_8min_im1	Exp2_rep2	8min	92	342	ok
+4496964	Exp2_rep2_8min_im2	Exp2_rep2	8min	74	276	ok
+4496972	Exp2_rep2_8min_im3	Exp2_rep2	8min	72	190	ok
+4496989	Exp2_rep2_8min_im4	Exp2_rep2	8min	39	100	ok
+4497062	Exp2_rep3_0min_im1	Exp2_rep3	0min	190		cells_mismatch
+4497085	Exp2_rep3_0min_im2	Exp2_rep3	0min	173		cells_mismatch
+4497029	Exp2_rep3_0min_im3	Exp2_rep3	0min	142		cells_mismatch
+4497075	Exp2_rep3_0min_im4	Exp2_rep3	0min	142		cells_mismatch
+4497057	Exp2_rep3_0min_im5	Exp2_rep3	0min	186		cells_mismatch
+4497064	Exp2_rep3_10min_im1	Exp2_rep3	10min	218		cells_mismatch
+4497041	Exp2_rep3_10min_im2	Exp2_rep3	10min	221		cells_mismatch
+4497069	Exp2_rep3_10min_im3	Exp2_rep3	10min	286		cells_mismatch
+4497033	Exp2_rep3_10min_im4	Exp2_rep3	10min	214		cells_mismatch
+4497028	Exp2_rep3_10min_im5	Exp2_rep3	10min	104		cells_mismatch
+4497076	Exp2_rep3_15min_im1	Exp2_rep3	15min	198		cells_mismatch
+4497067	Exp2_rep3_15min_im2	Exp2_rep3	15min	189		cells_mismatch
+4497024	Exp2_rep3_15min_im3	Exp2_rep3	15min	132		cells_mismatch
+4497039	Exp2_rep3_15min_im4	Exp2_rep3	15min	177		cells_mismatch
+4497027	Exp2_rep3_15min_im5	Exp2_rep3	15min	138		cells_mismatch
+4497054	Exp2_rep3_20min_im1	Exp2_rep3	20min	203		cells_mismatch
+4497038	Exp2_rep3_20min_im2	Exp2_rep3	20min	261		cells_mismatch
+4497030	Exp2_rep3_20min_im3	Exp2_rep3	20min	279		cells_mismatch
+4497048	Exp2_rep3_20min_im4	Exp2_rep3	20min	236		cells_mismatch
+4497053	Exp2_rep3_20min_im5	Exp2_rep3	20min	252		cells_mismatch
+4497046	Exp2_rep3_25min_im1	Exp2_rep3	25min	215		cells_mismatch
+4497086	Exp2_rep3_25min_im2	Exp2_rep3	25min	232		cells_mismatch
+4497037	Exp2_rep3_25min_im3	Exp2_rep3	25min	387		cells_mismatch
+4497073	Exp2_rep3_25min_im4	Exp2_rep3	25min	285		cells_mismatch
+4497034	Exp2_rep3_25min_im5	Exp2_rep3	25min	285		cells_mismatch
+4497043	Exp2_rep3_2min_im1	Exp2_rep3	2min	246		cells_mismatch
+4497021	Exp2_rep3_2min_im2	Exp2_rep3	2min	307		cells_mismatch
+4497072	Exp2_rep3_2min_im3	Exp2_rep3	2min	245		cells_mismatch
+4497084	Exp2_rep3_2min_im4	Exp2_rep3	2min	247		cells_mismatch
+4497082	Exp2_rep3_30min_im1	Exp2_rep3	30min	195		cells_mismatch
+4497022	Exp2_rep3_30min_im2	Exp2_rep3	30min	163		cells_mismatch
+4497066	Exp2_rep3_30min_im3	Exp2_rep3	30min	157		cells_mismatch
+4497071	Exp2_rep3_30min_im4	Exp2_rep3	30min	160		cells_mismatch
+4497065	Exp2_rep3_30min_im5	Exp2_rep3	30min	201		cells_mismatch
+4497079	Exp2_rep3_35min_im1	Exp2_rep3	35min	187		cells_mismatch
+4497025	Exp2_rep3_35min_im2	Exp2_rep3	35min	184		cells_mismatch
+4497040	Exp2_rep3_35min_im3	Exp2_rep3	35min	173		cells_mismatch
+4497045	Exp2_rep3_35min_im4	Exp2_rep3	35min	204		cells_mismatch
+4497050	Exp2_rep3_35min_im5	Exp2_rep3	35min	187		cells_mismatch
+4497080	Exp2_rep3_40min_im1	Exp2_rep3	40min	395		cells_mismatch
+4497077	Exp2_rep3_40min_im2	Exp2_rep3	40min	228		cells_mismatch
+4497083	Exp2_rep3_40min_im4	Exp2_rep3	40min	228		cells_mismatch
+4497044	Exp2_rep3_45min_im1	Exp2_rep3	45min	203		cells_mismatch
+4497058	Exp2_rep3_45min_im2	Exp2_rep3	45min	270		cells_mismatch
+4497078	Exp2_rep3_45min_im3	Exp2_rep3	45min	283		cells_mismatch
+4497061	Exp2_rep3_45min_im4	Exp2_rep3	45min	234		cells_mismatch
+4497049	Exp2_rep3_4min_im1	Exp2_rep3	4min	160		cells_mismatch
+4497031	Exp2_rep3_4min_im2	Exp2_rep3	4min	125		cells_mismatch
+4497074	Exp2_rep3_4min_im3	Exp2_rep3	4min	147		cells_mismatch
+4497055	Exp2_rep3_4min_im4	Exp2_rep3	4min	164		cells_mismatch
+4497035	Exp2_rep3_50min_im1	Exp2_rep3	50min	212		cells_mismatch
+4497068	Exp2_rep3_50min_im2	Exp2_rep3	50min	165		cells_mismatch
+4497032	Exp2_rep3_50min_im3	Exp2_rep3	50min	138		cells_mismatch
+4497051	Exp2_rep3_50min_im4	Exp2_rep3	50min	153		cells_mismatch
+4497023	Exp2_rep3_55min_im1	Exp2_rep3	55min	311		cells_mismatch
+4497070	Exp2_rep3_55min_im2	Exp2_rep3	55min	260		cells_mismatch
+4497060	Exp2_rep3_55min_im3	Exp2_rep3	55min	270		cells_mismatch
+4497036	Exp2_rep3_55min_im4	Exp2_rep3	55min	354		cells_mismatch
+4497063	Exp2_rep3_6min_im1	Exp2_rep3	6min	193		cells_mismatch
+4497087	Exp2_rep3_6min_im2	Exp2_rep3	6min	392		cells_mismatch
+4497081	Exp2_rep3_6min_im3	Exp2_rep3	6min	260		cells_mismatch
+4497047	Exp2_rep3_6min_im4	Exp2_rep3	6min	243		cells_mismatch
+4497052	Exp2_rep3_8min_im1	Exp2_rep3	8min	186		cells_mismatch
+4497026	Exp2_rep3_8min_im2	Exp2_rep3	8min	146		cells_mismatch
+4497059	Exp2_rep3_8min_im3	Exp2_rep3	8min	150		cells_mismatch
+4497056	Exp2_rep3_8min_im4	Exp2_rep3	8min	171		cells_mismatch
+4497042	Exp2_rep3_8min_im5	Exp2_rep3	8min	165		cells_mismatch
