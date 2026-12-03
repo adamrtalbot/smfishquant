@@ -67,6 +67,7 @@ workflow NFCORE_SMFISHQUANT {
     labels_tif     = SMFISHQUANT.out.labels_tif     // channel: [ val(meta), path(labels.tif) ]
     labels_zarr    = SMFISHQUANT.out.labels_zarr    // channel: [ val(meta), path(labels.ome.zarr) ]
     overlay        = SMFISHQUANT.out.overlay        // channel: [ val(meta), path(png) ]
+    summary        = SMFISHQUANT.out.summary        // channel: path(spot_summary.tsv)
     multiqc_report = SMFISHQUANT.out.multiqc_report // channel: /path/to/multiqc_report.html
 }
 /*
@@ -100,6 +101,7 @@ workflow {
     def ch_labels_tif  = channel.empty()
     def ch_labels_zarr = channel.empty()
     def ch_overlay     = channel.empty()
+    def ch_summary     = channel.empty()
     def multiqc_report = channel.empty()
     if (params.mode == 'ingest') {
         //
@@ -123,6 +125,7 @@ workflow {
         ch_labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
         ch_labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
         ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
+        ch_summary     = NFCORE_SMFISHQUANT.out.summary
         multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
     }
     //
@@ -143,6 +146,7 @@ workflow {
     labels_tif  = ch_labels_tif
     labels_zarr = ch_labels_zarr
     overlay     = ch_overlay
+    summary     = ch_summary
 }
 
 /*
@@ -166,6 +170,9 @@ output {
     }
     overlay {
         path { meta, _png -> "${meta.id}/" }
+    }
+    summary {
+        path 'summary'
     }
 }
 
