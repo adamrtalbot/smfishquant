@@ -1,0 +1,24 @@
+Changes in component 'nf-core/bioformats2raw'
+'modules/nf-core/bioformats2raw/meta.yml' is unchanged
+'modules/nf-core/bioformats2raw/environment.yml' is unchanged
+Changes in 'bioformats2raw/main.nf':
+--- modules/nf-core/bioformats2raw/main.nf
++++ modules/nf-core/bioformats2raw/main.nf
+@@ -25,10 +25,12 @@
+     script:
+     def args = task.ext.args ?: ''
+     def prefix = task.ext.prefix ?: "${meta.id}"
++    // A multi-file image (e.g. a companion .ome with its TIFFs) is staged side by side; open the first file
++    def entry = image instanceof List ? image[0] : image
+ 
+     """
+     bioformats2raw \\
+-        $image \\
++        $entry \\
+         ${prefix}.ome.zarr \\
+         --max-workers $task.cpus \\
+         $args
+
+'modules/nf-core/bioformats2raw/tests/main.nf.test' is unchanged
+'modules/nf-core/bioformats2raw/tests/main.nf.test.snap' is unchanged
+************************************************************
