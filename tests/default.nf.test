@@ -25,8 +25,16 @@ nextflow_pipeline {
             assertAll(
                 // Workflow Run RO-Crate (nf-prov) with the samplesheet, the input parameter and the per-image outputs
                 { assert file("${params.outdir}/ro-crate-metadata.json").exists() },
-                { assert file("${params.outdir}/ro-crate-metadata.json").text.contains('"samplesheet_test.csv"') },
-                { assert file("${params.outdir}/ro-crate-metadata.json").text.contains('.io.json') },
+                {
+                    def graph = new groovy.json.JsonSlurper().parse(file("${params.outdir}/ro-crate-metadata.json"))['@graph']
+                    def ids = graph.collect { it['@id'] }
+                    assert 'samplesheet_test.csv' in ids
+                    assert ids.any { it.endsWith('/input/value') }
+                    assert 'fixture_4496763/fixture_4496763.io.json' in ids
+                    assert 'fixture_4496763/fixture_4496763.spots.tsv' in ids
+                    // relative to the crate root, so the crate validates as workflow-run-crate-0.5
+                    assert 'pipeline_info/nf_core_smfishquant_software_mqc_versions.yml' in ids
+                },
                 { assert snapshot(
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),

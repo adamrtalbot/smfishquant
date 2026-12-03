@@ -101,7 +101,7 @@ The crate records the run's parameters, the workflow, one step per task and the 
 2. The `input` parameter appears among the run parameters (`PropertyValue` entities of the run's `CreateAction`).
 3. Each published `<id>/<id>.io.json` is a `File` entity, and its content names the source zarr URL.
 
-The crate validates as `workflow-run-crate-0.5` with `rocrate-validator validate -p workflow-run-crate-0.5 <outdir>`. It does not validate against the newer 0.6 profile, which nf-prov 1.7.0 does not target. nf-prov 1.8.0 needs Nextflow 26.10.
+The crate passes all 57 checks of `rocrate-validator validate -p workflow-run-crate-0.5 <outdir>` (roc-validator 0.14.0). The software versions file is published through the workflow `output` block, not `storeDir`, so that nf-prov lists it relative to the crate root. The newer 0.6 profile is not checked, because nf-prov 1.7.0 does not target it. nf-prov 1.8.0 needs Nextflow 26.10.
 
 ### Pipeline information
 
