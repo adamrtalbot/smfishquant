@@ -43,7 +43,8 @@ nextflow_pipeline {
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 1 images, valid against assets/schema_input.json") },
                 { assert snapshot(
-                    path("${outputDir}/pipeline_info/nf_core_smfishquant_ingest_software_versions.yml").yaml,
+                    // Nextflow version removed: CI tests on several Nextflow versions
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_ingest_software_versions.yml"),
                     // zarr arrays and OME-XML, including the chunks' md5: the pixel data of the conversion
                     getAllFilesFromDir("${outputDir}/zarr")
                 ).match() }

@@ -8,8 +8,7 @@
                     "ngff": 0.4
                 },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0",
-                    "Nextflow": "26.04.0"
+                    "nf-core/smfishquant": "v1.0.0"
                 }
             },
             [
