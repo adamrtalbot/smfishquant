@@ -110,8 +110,12 @@ def rasterize(point_file, out_file, shape, has_header=False, swap_xy=False, bg_v
 
 
 
+import importlib.metadata as md
+
 import tifffile
 import zarr
+from ome_zarr.io import parse_url
+from ome_zarr.reader import Reader
 
 
 def main():
@@ -152,6 +156,18 @@ def main():
         "image-label": {"version": "0.4"},
         "smfishquant:source": source,
     })
+
+    # NGFF 0.4 check with ome-zarr: the result must parse as a Label image node
+    nodes = list(Reader(parse_url(f"{prefix}.labels.ome.zarr"))())
+    specs = {type(s).__name__ for s in nodes[0].specs}
+    assert {"Label", "Multiscales"} <= specs, f"ome-zarr did not read a label image: {specs}"
+    assert nodes[0].data[0].shape == shape, nodes[0].data[0].shape
+
+    with open("versions.yml", "w") as fh:
+        fh.write('"${task.process}":\\n')
+        fh.write("    galaxy-points2labelimage: 0.4+galaxy0\\n")
+        fh.write(f"    zarr: {md.version('zarr')}\\n")
+        fh.write(f"    ome-zarr: {md.version('ome-zarr')}\\n")
 
 
 if __name__ == "__main__":

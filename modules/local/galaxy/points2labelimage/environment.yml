@@ -14,3 +14,4 @@ dependencies:
   - bioconda::giatools=0.3.1
   - conda-forge::scipy=1.13.1
   - conda-forge::zarr=2.18
+  - conda-forge::ome-zarr=0.9.0

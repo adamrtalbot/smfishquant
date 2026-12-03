@@ -4,8 +4,8 @@ process GALAXY_POINTS2LABELIMAGE {
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/43/430ef03c403d29ec93c2ef1e59027c3c58e81020aad7b59d3abb772140dcc841/data'
-        : 'community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:ae66a15e5d0a81eb'}"
+        ? 'oras://community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:49d017edde9d4685'
+        : 'community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:2893767183bd2e80'}"
 
     input:
     tuple val(meta), path(spots), path(plane)
@@ -13,8 +13,7 @@ process GALAXY_POINTS2LABELIMAGE {
     output:
     tuple val(meta), path("*.labels.tif")      , emit: tif
     tuple val(meta), path("*.labels.ome.zarr") , emit: zarr
-    tuple val("${task.process}"), val('galaxy-points2labelimage'), val('0.4+galaxy0'), topic: versions, emit: versions_points2labelimage
-    tuple val("${task.process}"), val('zarr'), val('2.18'), topic: versions, emit: versions_zarr
+    path "versions.yml"                         , topic: versions, emit: versions
 
     when:
     task.ext.when == null || task.ext.when
@@ -28,5 +27,6 @@ process GALAXY_POINTS2LABELIMAGE {
     touch ${prefix}.labels.tif
     mkdir ${prefix}.labels.ome.zarr
     echo '{"zarr_format": 2}' > ${prefix}.labels.ome.zarr/.zgroup
+    echo '"${task.process}": {}' > versions.yml
     """
 }

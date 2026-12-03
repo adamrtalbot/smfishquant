@@ -1,29 +1,4 @@
 {
-    "fixture TMR z10 - tutorial spots - label image equals Galaxy output": {
-        "content": [
-            {
-                "versions_points2labelimage": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "galaxy-points2labelimage",
-                        "0.4+galaxy0"
-                    ]
-                ],
-                "versions_zarr": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "zarr",
-                        "2.18"
-                    ]
-                ]
-            }
-        ],
-        "timestamp": "2026-12-03T18:19:41.03225782",
-        "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
-        }
-    },
     "fixture TMR z10 - stub": {
         "content": [
             {
@@ -46,18 +21,7 @@
                     ]
                 ],
                 "2": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "galaxy-points2labelimage",
-                        "0.4+galaxy0"
-                    ]
-                ],
-                "3": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "zarr",
-                        "2.18"
-                    ]
+                    "versions.yml:md5,8a561612d9103d39657f8ca8de1dbf8e"
                 ],
                 "tif": [
                     [
@@ -67,19 +31,8 @@
                         "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
-                "versions_points2labelimage": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "galaxy-points2labelimage",
-                        "0.4+galaxy0"
-                    ]
-                ],
-                "versions_zarr": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "zarr",
-                        "2.18"
-                    ]
+                "versions": [
+                    "versions.yml:md5,8a561612d9103d39657f8ca8de1dbf8e"
                 ],
                 "zarr": [
                     [
@@ -93,7 +46,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-03T18:20:06.01984454",
+        "timestamp": "2026-12-03T18:26:14.729813372",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

@@ -60,26 +60,11 @@ output:
           type: directory
           description: Standalone NGFF 0.4 label image (axes yx) with an `image-label` block and a `smfishquant:source` block
           pattern: "*.labels.ome.zarr"
-  versions_points2labelimage:
-    - - "${task.process}":
-          type: string
-          description: The name of the process
-      - "galaxy-points2labelimage":
-          type: string
-          description: The name of the tool
-      - "0.4+galaxy0":
-          type: string
-          description: The version of the Galaxy tool, vendored at a pinned commit
-  versions_zarr:
-    - - "${task.process}":
-          type: string
-          description: The name of the process
-      - "zarr":
-          type: string
-          description: The name of the tool
-      - "2.18":
-          type: string
-          description: The version of zarr, as pinned in environment.yml
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file with the versions of the Galaxy tool script, zarr and ome-zarr, written at runtime from the container
+        pattern: "versions.yml"
 
 topics:
   versions:
