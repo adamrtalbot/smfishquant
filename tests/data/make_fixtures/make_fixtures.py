@@ -152,18 +152,23 @@ def main():
         for z in range(nz):
             planes[(c, z)] = zarr_chunk(zarray, c, z, "zarr_chunks")
 
-    # --- Choose the crop on TMR z=10 ---------------------------------------
+    # --- Choose the crop: spots at TMR z=10 and on the TMR max projection --
     tmr10 = planes[(c_tmr, Z_SEL)]
+    tmrmax = np.max(np.stack([planes[(c_tmr, z)] for z in range(nz)]), axis=0)
     H, W = tmr10.shape
     counts = {}
     for y0 in range(0, H - CROP + 1, 128):
         for x0 in range(0, W - CROP + 1, 128):
-            counts[f"{y0},{x0}"] = approx_spot_count(tmr10[y0:y0 + CROP, x0:x0 + CROP])
-    best = max(counts.items(), key=lambda kv: (kv[1], -int(kv[0].split(",")[0]), -int(kv[0].split(",")[1])))
+            sl = (slice(y0, y0 + CROP), slice(x0, x0 + CROP))
+            counts[f"{y0},{x0}"] = {"z10": approx_spot_count(tmr10[sl]), "max": approx_spot_count(tmrmax[sl])}
+    # maximise the smaller of the two counts; ties -> larger z10 count, then smallest offset
+    best = max(counts.items(), key=lambda kv: (min(kv[1].values()), kv[1]["z10"],
+                                               -int(kv[0].split(",")[0]), -int(kv[0].split(",")[1])))
     y0, x0 = (int(v) for v in best[0].split(","))
     report["crop"] = {
-        "y0": y0, "x0": x0, "size": CROP, "chooser": "max approximate tutorial-parameter spot count "
-        "(skimage CLAHE + blob_log, threshold 0.25, boundary 10) over a 128-px grid of 256x256 crops of TMR z=10",
+        "y0": y0, "x0": x0, "size": CROP, "chooser": "maximise min(approximate tutorial-parameter spot count at TMR z=10, "
+        "same on the TMR max projection over z) over a 128-px grid of 256x256 crops; approximation = skimage CLAHE + "
+        "blob_log(threshold 0.25, sigma 1-2), boundary 10, in this task's scikit-image",
         "approx_counts": counts, "approx_count_chosen": best[1],
     }
 

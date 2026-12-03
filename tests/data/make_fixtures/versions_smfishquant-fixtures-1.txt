@@ -1,0 +1,6 @@
+numpy 1.26.4
+zarr 2.18.3
+numcodecs 0.13.1
+tifffile 2024.8.30
+scikit-image 0.24.0
+requests 2.32.3
