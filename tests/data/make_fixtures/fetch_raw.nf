@@ -27,13 +27,21 @@ process FETCH_RAW {
     """
     python - <<'PY'
 import hashlib, requests
-url = "https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/${rel}"
-h = hashlib.md5()
-with requests.get(url, stream=True, timeout=600) as r, open("${name}", "wb") as fh:
-    r.raise_for_status()
-    for b in r.iter_content(1 << 20):
-        h.update(b)
-        fh.write(b)
+# ftp.ebi.ac.uk:443 sometimes refuses connections from AWS; fall back to http
+for base in ("https", "http"):
+    url = base + "://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/${rel}"
+    h = hashlib.md5()
+    try:
+        with requests.get(url, stream=True, timeout=600) as r, open("${name}", "wb") as fh:
+            r.raise_for_status()
+            for b in r.iter_content(1 << 20):
+                h.update(b)
+                fh.write(b)
+        break
+    except requests.exceptions.ConnectionError as e:
+        print(url, e)
+else:
+    raise SystemExit("download failed")
 open("${name}.md5", "w").write(h.hexdigest() + "  ${name}\\n")
 PY
     """
