@@ -1,0 +1,30 @@
+{
+    "-profile test -stub": {
+        "content": [
+            {
+                "Workflow": {
+                    "nf-core/smfishquant": "v1.0.0dev"
+                }
+            },
+            [
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/.stub",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/.stub",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/nf_core_smfishquant_software_mqc_versions.yml",
+                "placeholder",
+                "placeholder/Exp1_rep1_0min_im1.txt",
+                "placeholder/Exp1_rep1_0min_im2.txt",
+                "placeholder/local_image.txt"
+            ]
+        ],
+        "timestamp": "2026-12-03T16:34:42.882361401",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

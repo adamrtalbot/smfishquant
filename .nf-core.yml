@@ -1,0 +1,18 @@
+repository_type: pipeline
+
+nf_core_version: 4.2.2
+
+lint:
+  files_unchanged:
+    - .github/workflows/linting.yml # adds a nextflow lint job and pins Nextflow 26.04
+
+template:
+  org: nf-core
+  name: smfishquant
+  description: 2D smFISH spot detection on OME-Zarr images, a Nextflow port of the
+    GTN 2D spot detection workflow
+  author: Pipeline Factory
+  version: 1.0.0dev
+  force: true
+  outdir: /tmp/factory-pipeline-heAnBN
+  is_nfcore: true

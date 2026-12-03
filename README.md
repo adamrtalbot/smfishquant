@@ -1,87 +1,100 @@
-# smfishquant: requirements
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/nf-core-smfishquant_logo_dark.png">
+    <img alt="nf-core/smfishquant" src="docs/images/nf-core-smfishquant_logo_light.png">
+  </picture>
+</h1>
 
-A Nextflow pipeline that detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It reproduces the Galaxy Training Network (GTN) workflow "2D spot detection" (Massei, GTN:T00498) and runs it on a full public study, not just one image.
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_In_GitHub_Codespaces-black?labelColor=grey&logo=github)](https://github.com/codespaces/new/nf-core/smfishquant)
+[![GitHub Actions CI Status](https://github.com/nf-core/smfishquant/actions/workflows/nf-test.yml/badge.svg)](https://github.com/nf-core/smfishquant/actions/workflows/nf-test.yml)
+[![GitHub Actions Linting Status](https://github.com/nf-core/smfishquant/actions/workflows/linting.yml/badge.svg)](https://github.com/nf-core/smfishquant/actions/workflows/linting.yml)[![AWS CI](https://img.shields.io/badge/CI%20tests-full%20size-FF9900?labelColor=000000&logo=Amazon%20AWS)](https://nf-co.re/smfishquant/results)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
-This is a pilot for the BioFAIR Methods Commons bioimaging use case (EUC1). The partners use Galaxy, which needs streamed OME-Zarr to be written out as TIFF and uploaded before it can analyse it. The pilot shows how practical the alternative is: a Nextflow pipeline that reads only the chunks it needs from OME-Zarr, writes results back to object storage, and records provenance as a Workflow Run RO-Crate.
+[![Nextflow](https://img.shields.io/badge/version-%E2%89%A526.04.0-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
+[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.2.2-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.2.2)
+[![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
+[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
+[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
+[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/nf-core/smfishquant)
 
-Nothing exists yet: no code, no test data, no expected outputs. Build everything, including the data ingest.
+[![Get help on Slack](http://img.shields.io/badge/slack-nf--core%20%23smfishquant-4A154B?labelColor=000000&logo=slack)](https://nfcore.slack.com/channels/smfishquant)[![Follow on Bluesky](https://img.shields.io/badge/bluesky-%40nf__core-1185fe?labelColor=000000&logo=bluesky)](https://bsky.app/profile/nf-co.re)[![Follow on Mastodon](https://img.shields.io/badge/mastodon-nf__core-6364ff?labelColor=FFFFFF&logo=mastodon)](https://mstdn.science/@nf_core)[![Watch on YouTube](http://img.shields.io/badge/youtube-nf--core-FF0000?labelColor=000000&logo=youtube)](https://www.youtube.com/c/nf-core)
 
-## Reference analysis
+## Introduction
 
-The GTN workflow `2025_2D_spot_detection` (MIT). Workflow file: <https://github.com/galaxyproject/training-material/blob/main/topics/imaging/tutorials/2D-spot-detection/workflows/2025_2D_spot_detection.ga>. Tutorial: <https://training.galaxyproject.org/training-material/topics/imaging/tutorials/2D-spot-detection/tutorial.html>.
+**nf-core/smfishquant** is a bioinformatics pipeline that ...
 
-| # | Step | Galaxy tool (source in <https://github.com/BMCV/galaxy-image-analysis/tree/master/tools>) | Parameters in the workflow file |
-|---|---|---|---|
-| 1 | Fetch one channel and one z-plane of an IDR image as TIFF | `idr_download_by_ids` 0.45 | channel `5-TMR`, z = 10, frame 0 |
-| 2 | Contrast normalisation | `2d_histogram_equalization` 0.18.1+galaxy0 | CLAHE |
-| 3 | Spot detection | `spot_detection_2d` 0.1+galaxy0 | LoG filter, scale 1–2, absolute threshold 0.05, relative threshold 0, boundary 5 |
-| 4 | Spot coordinates to label image | `points2labelimage` 0.4+galaxy0 | 2048 × 2048, header row, no XY swap, not binary |
-| 5 | Overlay of label contours on the normalised image | `overlay_images` 0.0.4+galaxy4 | contours, thickness 2, red |
+**nf-core/smfishquant** detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It is a Nextflow port of the Galaxy Training Network workflow "2D spot detection". The requirements are in [docs/requirements.md](docs/requirements.md).
 
-The tutorial text uses different spot-detection values than the workflow file: absolute threshold 0.25 and boundary 10, which it says gives 1649 spots on IDR image 4496770 (TMR, z = 10). Support both as parameter values. Default to the workflow file's values unless the user answers otherwise.
+> [!NOTE]
+> This is a skeleton: the analysis stages are being added. The main workflow currently reads the samplesheet and runs a placeholder per image.
 
-Step 1 is replaced by reading OME-Zarr. Steps 2–5 must give the same results as the Galaxy tools for the same input plane and parameters.
+1. Read the samplesheet (one row per image, with the OME-Zarr location)
+2. Placeholder for the per-image spot detection stages
+3. Present results ([`MultiQC`](http://multiqc.info/))
 
-## Data: IDR study idr0047
+## Usage
 
-Li et al. (2019), smFISH of STL1 and CTT1 mRNA in *S. cerevisiae* under NaCl stress. IDR project idr0047-neuert-yeastmRNA.
+> [!NOTE]
+> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-- 337 images in 5 datasets (Exp1_rep1, Exp1_rep2, Exp2_rep1, Exp2_rep2, Exp2_rep3). Each raw image is 2048 × 2048, 25 z-planes 200 nm apart, uint16, with channels including TRANS, DAPI, TMR (STL1 probes) and CY5 (CTT1 probes).
-- Raw TIFF files are on <https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/>. Folder names start with `#` (for example `#1_Raw_Images`), which must be written as `%23` in URLs.
-- The OME companion files that define each image (which TIFF files and planes form it) are in <https://github.com/IDR/idr0047-neuert-yeastmRNA/tree/master/companions>. The file paths and annotations are in `experimentA/` in the same repository.
-- The authors' own analysis outputs (cell and nucleus masks, filtered spot images) are in each dataset's `#2_Analyzed_images` folder. Per-image mRNA counts are in the study's processed data.
-- Only one image is published as OME-Zarr: `s3://idr/zarr/v0.4/idr0047A/4496763.zarr` (Exp1_rep1_0min_im1, 4 channels × 25 z-planes, about 712 MB). It is readable anonymously from the S3 endpoint `https://livingobjects.ebi.ac.uk` with path-style access. The endpoint `uk1s3.embassy.ebi.ac.uk` has refused connections in testing.
-- Estimated size of the raw study: 0.3–0.4 TB from the image dimensions. IDR's study file says 0.055 TB. Measure the real size during ingest and record it.
+First, prepare a samplesheet with one row per image:
 
-Check each of these facts before relying on it, and record what you find.
+`samplesheet.csv`:
 
-## Ingest
+```csv
+image_id,zarr,dataset,timepoint,replicate
+Exp1_rep1_0min_im1,s3://bucket/idr0047/4496763.zarr,idr0047,0min,1
+```
 
-The pipeline repository must include the ingest, so that anyone can reproduce the dataset from the public source:
+See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets.
 
-1. Copy the raw idr0047 files from EBI to S3 on Seqera Platform. Do not route data through the Factory host.
-2. Convert each image to OME-Zarr (for example with `bioformats2raw` and the companion files), keeping channel names and physical sizes where the source has them.
-3. Write a samplesheet of the converted images with their IDR image ID, dataset, time point and replicate.
+Now, you can run the pipeline using:
 
-Choose whether the ingest is a separate workflow in the same repository or a mode of the main pipeline, and say why. It must use the same conventions, containers and tests as the main pipeline.
+```bash
+nextflow run nf-core/smfishquant \
+   -profile <docker/singularity/.../institute> \
+   --input samplesheet.csv \
+   --outdir <OUTDIR>
+```
 
-Store the ingested study under `s3://scidev-playground-permanent/smfishquant/idr0047/`. Write run work directories under `s3://scidev-playground-eu-west-2/smfishquant/work`.
+> [!WARNING]
+> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
-## Pipeline
+For more details and further functionality, please refer to the [usage documentation](https://nf-co.re/smfishquant/usage) and the [parameter documentation](https://nf-co.re/smfishquant/parameters).
 
-- Input: a samplesheet with one row per image. Each row gives an OME-Zarr location (`s3://` or `https://`), an image ID and metadata. It must work both on the ingested copy and directly on the public IDR OME-Zarr (`4496763.zarr`) from EBI's endpoint.
-- Plane selection by parameter: channel by name (default `TMR`), and z-plane (default 10, to match the tutorial). Also support a maximum projection over z as an option.
-- Read only the selected chunks from OME-Zarr. Do not copy whole images into the task when one plane is needed. Show this, for example with bytes read or the task's I/O.
-- Steps 2–5 of the reference analysis, per image.
-- A table of per-image results: image ID, metadata, spot count and summary statistics of spot intensity. Plus a MultiQC report.
-- Outputs: per-image spot table (TSV, same columns as the Galaxy tool), label image, and overlay PNG. Write the label image as a standalone OME-Zarr next to the outputs, and say how it links back to its source image.
-- A Workflow Run RO-Crate for each run (nf-prov).
+## Pipeline output
 
-## Standards
+To see the results of an example test run with a full size dataset refer to the [results](https://nf-co.re/smfishquant/results) tab on the nf-core website pipeline page.
+For more details about the output files and reports, please refer to the
+[output documentation](https://nf-co.re/smfishquant/output).
 
-- nf-core conventions and template layout: nf-schema parameter schema and samplesheet validation, `test` and `test_full` profiles, modules under `modules/` with `meta.yml`, nf-test for modules, subworkflows and the pipeline, linting with `nextflow lint` and nf-core tools where they apply. Use nf-core modules where their command and contract fit.
-- Pin tool versions. Containers must be public, for example built through Seqera Containers or Wave from conda packages.
-- Target Nextflow 26.04.
+## Credits
 
-## Verification
+nf-core/smfishquant was originally written by Pipeline Factory.
 
-- Expected outputs must come from an independent source: the Galaxy tools' own code at the pinned versions, run on the same input plane. Commit the script that makes them, and the small inputs it uses.
-- Required check: on IDR image 4496770 (TMR, z = 10) with the tutorial's parameters, report the spot count next to the tutorial's 1649. Explain any difference with evidence.
-- The `test` profile must run in CI in a few minutes on a small input.
+We thank the following people for their extensive assistance in the development of this pipeline:
 
-## Full-size run on Seqera Platform
+<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
 
-Prove the pipeline at scale, not only on test data:
+## Contributions and Support
 
-- Workspace: `scidev/testing`, workspace ID `162690105070735`.
-- Compute environment: an AWS Batch environment in `eu-west-2` with Fusion and Wave, allowed to read and write `s3://scidev-playground-permanent` and `s3://scidev-playground-eu-west-2`. The environments `kinnex-london-fusion` and `rnasplice-london-fusion` in the same workspace are set up this way and can be used as a model. Prefer a dedicated environment named for this project.
-- Run the ingest for all 337 images, then the pipeline on all of them.
-- Also run the pipeline directly on the public `4496763.zarr` at EBI, to show streaming from the original repository.
-- Record each run's URL, duration, cost if available, data read and output size in `docs/runs.md`.
-- Compare spot counts with the authors' published counts for the same images and channel. Don't expect exact agreement, because the authors used 3D detection in MATLAB. Report how well the counts correlate.
+If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
 
-## Out of scope
+For further information or help, don't hesitate to get in touch on the [Slack `#smfishquant` channel](https://nfcore.slack.com/channels/smfishquant) (you can join with [this invite](https://nf-co.re/join/slack)).
 
-- Galaxy, OMERO upload and the BBBC014 nuclei-counting workflow.
-- Cell segmentation and assigning spots to cells.
-- Contributing modules back to nf-core.
+## Citations
+
+<!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
+<!-- If you use nf-core/smfishquant for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
+
+<!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
+
+An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
+
+You can cite the `nf-core` publication as follows:
+
+> **The nf-core framework for community-curated bioinformatics pipelines.**
+>
+> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
+>
+> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).

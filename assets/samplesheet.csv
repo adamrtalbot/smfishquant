@@ -1,0 +1,4 @@
+image_id,zarr,dataset,timepoint,replicate
+Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr,idr0047,0min,1
+Exp1_rep1_0min_im2,s3://example-bucket/smfishquant/idr0047/example_im2.zarr,idr0047,0min,1
+local_image,/data/smfishquant/local_image.zarr,,,
