@@ -1,0 +1,12 @@
+# Galaxy tool spot_detection_2d 0.1+galaxy0
+# (BMCV/galaxy-image-analysis f2f372c6865096092d729c9ed9b8ac6af23e68f7, tools/spot_detection_2d/spot_detection_2d.xml)
+# Package pins copied from the tool XML <requirements>; python is not pinned by the XML.
+name: galaxy_spot
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.9
+  - giatools=0.2.0
+  - numpy=1.26.4
+  - pandas=1.2.4
+  - scikit-image=0.21
+  - tifffile=2024.6.18

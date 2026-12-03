@@ -1,0 +1,12 @@
+# Galaxy tool points2labelimage 0.4+galaxy0
+# (BMCV/galaxy-image-analysis f2f372c6865096092d729c9ed9b8ac6af23e68f7, tools/points2labelimage/points2label.xml)
+# Package pins copied from the tool XML <requirements>; python is not pinned by the XML.
+name: galaxy_points2label
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.9
+  - scikit-image=0.21
+  - numpy=1.26.4
+  - pandas=1.2.4
+  - tifffile=2024.6.18
+  - giatools=0.3.1
