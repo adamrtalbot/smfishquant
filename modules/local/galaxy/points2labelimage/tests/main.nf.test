@@ -4,6 +4,8 @@ nextflow_process {
     script "../main.nf"
     process "GALAXY_POINTS2LABELIMAGE"
 
+    config "./nextflow.config"
+
     tag "modules"
     tag "modules_local"
     tag "galaxy"

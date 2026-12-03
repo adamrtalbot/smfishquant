@@ -2,26 +2,26 @@
     "fixture TMR z10 - tutorial spots - label image equals Galaxy output": {
         "content": [
             {
-                "versions_omezarr": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "ome-zarr",
-                        "0.9.0"
-                    ]
-                ],
                 "versions_points2labelimage": [
                     [
                         "GALAXY_POINTS2LABELIMAGE",
                         "galaxy-points2labelimage",
                         "0.4+galaxy0"
                     ]
+                ],
+                "versions_zarr": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "zarr",
+                        "2.18"
+                    ]
                 ]
             }
         ],
-        "timestamp": "2026-12-03T18:08:46.368540735",
+        "timestamp": "2026-12-03T18:19:41.03225782",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nextflow": "26.10.7"
         }
     },
     "fixture TMR z10 - stub": {
@@ -55,8 +55,8 @@
                 "3": [
                     [
                         "GALAXY_POINTS2LABELIMAGE",
-                        "ome-zarr",
-                        "0.9.0"
+                        "zarr",
+                        "2.18"
                     ]
                 ],
                 "tif": [
@@ -67,18 +67,18 @@
                         "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
-                "versions_omezarr": [
-                    [
-                        "GALAXY_POINTS2LABELIMAGE",
-                        "ome-zarr",
-                        "0.9.0"
-                    ]
-                ],
                 "versions_points2labelimage": [
                     [
                         "GALAXY_POINTS2LABELIMAGE",
                         "galaxy-points2labelimage",
                         "0.4+galaxy0"
+                    ]
+                ],
+                "versions_zarr": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "zarr",
+                        "2.18"
                     ]
                 ],
                 "zarr": [
@@ -93,10 +93,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-03T18:09:10.412864992",
+        "timestamp": "2026-12-03T18:20:06.01984454",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nextflow": "26.10.7"
         }
     }
 }

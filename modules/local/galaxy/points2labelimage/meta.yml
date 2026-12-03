@@ -13,10 +13,10 @@ tools:
       tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis"
       licence: ["MIT"]
       identifier: ""
-  - "ome-zarr":
-      description: "Python implementation of the OME-NGFF specification"
-      homepage: "https://github.com/ome/ome-zarr-py"
-      documentation: "https://ome-zarr.readthedocs.io"
+  - "zarr":
+      description: "Chunked, compressed N-dimensional array storage (zarr v2), used to write the NGFF 0.4 metadata"
+      homepage: "https://github.com/zarr-developers/zarr-python"
+      documentation: "https://zarr.readthedocs.io"
       licence: ["BSD-2-Clause"]
       identifier: ""
 
@@ -70,16 +70,16 @@ output:
       - "0.4+galaxy0":
           type: string
           description: The version of the Galaxy tool, vendored at a pinned commit
-  versions_omezarr:
+  versions_zarr:
     - - "${task.process}":
           type: string
           description: The name of the process
-      - "ome-zarr":
+      - "zarr":
           type: string
           description: The name of the tool
-      - "0.9.0":
+      - "2.18":
           type: string
-          description: The version of ome-zarr, as pinned in environment.yml
+          description: The version of zarr, as pinned in environment.yml
 
 topics:
   versions:
