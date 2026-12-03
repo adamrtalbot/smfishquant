@@ -111,8 +111,10 @@ workflow PIPELINE_INITIALISATION {
     //
 
     // One row per image: [ meta, zarr ]. The zarr location is a string and is never staged.
+    // A relative zarr path is resolved against the samplesheet's directory.
     def ch_samplesheet = mode == 'analysis'
         ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+            .map { meta, zarr -> [ meta, resolveZarrLocation(zarr, file(input).parent) ] }
         : channel.empty()
 
     // Ingest mode: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
@@ -177,6 +179,14 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+
+//
+// URLs and absolute paths are kept as given; a relative path is resolved against the samplesheet's directory
+//
+def resolveZarrLocation(zarr, samplesheet_dir) {
+    return zarr ==~ /^(s3:\/\/|https:\/\/|\/).*/ ? zarr : samplesheet_dir.resolve(zarr).normalize().toUriString()
+}
+
 //
 // Check and validate pipeline parameters
 //

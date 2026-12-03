@@ -16,8 +16,8 @@
             },
             "zarr": {
                 "type": "string",
-                "pattern": "^(s3://|https://|/)\\S+$",
-                "errorMessage": "Column 'zarr' must be an s3:// or https:// URL or an absolute local path, and cannot contain spaces"
+                "pattern": "^(s3://\\S+|https://\\S+|[^:\\s]+)$",
+                "errorMessage": "Column 'zarr' must be an s3:// or https:// URL or a local path (absolute, or relative to the samplesheet), and cannot contain spaces"
             },
             "dataset": {
                 "type": "string",

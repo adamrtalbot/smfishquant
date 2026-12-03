@@ -53,12 +53,20 @@ workflow NFCORE_SMFISHQUANT {
     //
     SMFISHQUANT (
         samplesheet,
+        params.channel,
+        params.z,
+        params.projection,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
         params.outdir,
     )
     emit:
+    io             = SMFISHQUANT.out.io             // channel: [ val(meta), path(io.json) ]
+    spots          = SMFISHQUANT.out.spots          // channel: [ val(meta), path(tsv) ]
+    labels_tif     = SMFISHQUANT.out.labels_tif     // channel: [ val(meta), path(labels.tif) ]
+    labels_zarr    = SMFISHQUANT.out.labels_zarr    // channel: [ val(meta), path(labels.ome.zarr) ]
+    overlay        = SMFISHQUANT.out.overlay        // channel: [ val(meta), path(png) ]
     multiqc_report = SMFISHQUANT.out.multiqc_report // channel: /path/to/multiqc_report.html
 }
 /*
@@ -87,6 +95,11 @@ workflow {
         params.ingest_manifest ?: "${projectDir}/assets/idr0047_manifest.tsv"
     )
 
+    def ch_io          = channel.empty()
+    def ch_spots       = channel.empty()
+    def ch_labels_tif  = channel.empty()
+    def ch_labels_zarr = channel.empty()
+    def ch_overlay     = channel.empty()
     def multiqc_report = channel.empty()
     if (params.mode == 'ingest') {
         //
@@ -105,6 +118,11 @@ workflow {
         NFCORE_SMFISHQUANT (
             PIPELINE_INITIALISATION.out.samplesheet
         )
+        ch_io          = NFCORE_SMFISHQUANT.out.io
+        ch_spots       = NFCORE_SMFISHQUANT.out.spots
+        ch_labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
+        ch_labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
+        ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
         multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
     }
     //
@@ -118,6 +136,37 @@ workflow {
         params.monochrome_logs,
         multiqc_report
     )
+
+    publish:
+    io          = ch_io
+    spots       = ch_spots
+    labels_tif  = ch_labels_tif
+    labels_zarr = ch_labels_zarr
+    overlay     = ch_overlay
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+output {
+    io {
+        path { meta, _io -> "${meta.id}/" }
+    }
+    spots {
+        path { meta, _tsv -> "${meta.id}/" }
+    }
+    labels_tif {
+        path { meta, _tif -> "${meta.id}/" }
+    }
+    labels_zarr {
+        path { meta, _zarr -> "${meta.id}/" }
+    }
+    overlay {
+        path { meta, _png -> "${meta.id}/" }
+    }
 }
 
 /*

@@ -22,15 +22,19 @@ Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/449676
 local_image,/data/local_image.zarr,,,
 ```
 
-| Column      | Description                                                                                                      |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `image_id`  | Required. Unique image name, without spaces.                                                                     |
-| `zarr`      | Required. Location of the OME-Zarr image: an `s3://` or `https://` URL, or an absolute local path. Never staged. |
-| `dataset`   | Optional. Dataset name.                                                                                          |
-| `timepoint` | Optional. Time point, for example `0min`.                                                                        |
-| `replicate` | Optional. Replicate number (positive integer).                                                                   |
+| Column      | Description                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `image_id`  | Required. Unique image name, without spaces.                                                           |
+| `zarr`      | Required. Location of the OME-Zarr image: an `s3://` or `https://` URL, or a local path. Never staged. |
+| `dataset`   | Optional. Dataset name.                                                                                |
+| `timepoint` | Optional. Time point, for example `0min`.                                                              |
+| `replicate` | Optional. Replicate number (positive integer).                                                         |
 
 Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline.
+
+A relative local `zarr` path is resolved against the directory of the samplesheet. [`assets/samplesheet_test.csv`](../assets/samplesheet_test.csv), which the `test` profile uses, points at `../tests/data/fixture.ome.zarr` this way (two rows on the same fixture). A local OME-Zarr is bind-mounted read-only into the plane reader's container; it is only readable where the tasks run on the same file system, so use `s3://` or `https://` URLs on cloud executors.
+
+Each image is processed independently: read the plane (only its chunks are fetched), CLAHE, LoG spot detection, label image, overlay. See [output](output.md) for the files.
 
 ## Image and spot detection parameters
 
@@ -48,6 +52,8 @@ Two spot detection parameter sets are documented. The defaults are the GTN tutor
 | `--spot_boundary`      | 10                 | 5                 |
 
 For example, to use the workflow file set: `--spot_abs_threshold 0.05 --spot_boundary 5`.
+
+A plane with no detected spots gets an empty spot table and no label image or overlay (Galaxy `points2labelimage` rejects an empty table). This happens, for example, for the test fixture's TMR maximum projection with the tutorial values.
 
 ## Ingest mode
 

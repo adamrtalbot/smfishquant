@@ -3,7 +3,7 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
-include { PLACEHOLDER            } from '../modules/local/placeholder/main'
+include { DETECT_SPOTS           } from '../subworkflows/local/detect_spots'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -20,6 +20,9 @@ workflow SMFISHQUANT {
 
     take:
     ch_samplesheet // channel: [ val(meta), val(zarr) ], zarr is a URL or path string, never staged
+    channel_label  // string: channel to analyse, e.g. 'TMR'
+    z_index        // integer: 0-based z-plane, used when projection is 'none'
+    projection     // string: 'none' or 'max'
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -30,9 +33,9 @@ workflow SMFISHQUANT {
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
     //
-    // MODULE: Placeholder for the per-image analysis stages added by later changes
+    // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
     //
-    PLACEHOLDER(ch_samplesheet)
+    DETECT_SPOTS(ch_samplesheet, channel_label, z_index, projection)
 
     //
     // Collate and save software versions
@@ -89,7 +92,13 @@ workflow SMFISHQUANT {
             ]
         }
     )
-    emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    emit:
+    io             = DETECT_SPOTS.out.io          // channel: [ val(meta), path(io.json) ]
+    spots          = DETECT_SPOTS.out.spots       // channel: [ val(meta), path(tsv) ]
+    labels_tif     = DETECT_SPOTS.out.labels_tif  // channel: [ val(meta), path(labels.tif) ]
+    labels_zarr    = DETECT_SPOTS.out.labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ]
+    overlay        = DETECT_SPOTS.out.overlay     // channel: [ val(meta), path(png) ]
+    multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

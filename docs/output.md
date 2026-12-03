@@ -10,37 +10,36 @@ The directories listed below will be created in the results directory after the 
 
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+The pipeline is built using [Nextflow](https://www.nextflow.io/). For each samplesheet row it runs `subworkflows/local/detect_spots`:
 
-- [FastQC](#fastqc) - Raw read QC
+1. `OMEZARR_READPLANE`: read the selected channel and z-plane (or the maximum projection over z) from level 0 of the OME-Zarr, fetching only the metadata keys and the plane's chunks.
+2. `GALAXY_HISTOGRAMEQUALIZATION`: CLAHE (Galaxy `2d_histogram_equalization` 0.18.1+galaxy0).
+3. `GALAXY_SPOTDETECTION2D`: LoG spot detection on the CLAHE plane (Galaxy `spot_detection_2d` 0.1+galaxy0), settings from `--spot_*`.
+4. `GALAXY_POINTS2LABELIMAGE`: label image from the spot table (Galaxy `points2labelimage` 0.4+galaxy0), as TIFF and OME-Zarr.
+5. `GALAXY_OVERLAYIMAGES`: red spot contours on the CLAHE plane (Galaxy `overlay_images` 0.0.4+galaxy4).
+
+Then:
+
+- [Per-image results](#per-image-results) - spot table, label image, overlay and reader I/O record, in one folder per image
 - [Ingest mode](#ingest-mode) - Raw image copy, OME-Zarr conversion and samplesheet (`--mode ingest`)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
-### FastQC
+### Per-image results
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `fastqc/`
-  - `*_fastqc.html`: FastQC report containing quality metrics.
-  - `*_fastqc.zip`: Zip archive containing the FastQC report, tab-delimited data file and plot images.
+- `<image_id>/`
+  - `<image_id>.spots.tsv`: spot table with columns `frame`, `pos_x`, `pos_y`, `scale`, `radius`, `intensity` (`intensity` is the mean of the CLAHE plane in the spot). A plane without spots gives a file with a single empty line and no header, as Galaxy writes it.
+  - `<image_id>.labels.tif`: uint16 label image; spot _i_ (row order) is a disk of label _i_. Absent when no spot was found.
+  - `<image_id>.labels.ome.zarr/`: the same label image as OME-Zarr, see [below](#label-image-and-its-link-to-the-source-image). Absent when no spot was found.
+  - `<image_id>.overlay.png`: CLAHE plane with the spot contours in red (thickness 2). Absent when no spot was found.
+  - `<image_id>.io.json`: what the plane reader did: requested and matched channel label, z or projection, source shape and chunks, pixel sizes, every key fetched with its size, the chunk keys and the bytes read.
 
 </details>
 
-[FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
-
-### Ingest mode
-
-<details markdown="1">
-<summary>Output files</summary>
-
-- `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
-- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
-- `samplesheet.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
-- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
-
-</details>
+The image folder is named after the samplesheet `image_id`. These files are published through the workflow `output` block in `main.nf`. The raw and CLAHE planes are intermediate and stay in the work directory. On the test fixture (TMR, z=10, tutorial values) the spot table, label TIFF and overlay PNG are byte-identical to the outputs of the Galaxy tools' own scripts in `tests/data/expected/`.
 
 ### Label image and its link to the source image
 
@@ -53,9 +52,21 @@ The label is a standalone image, not a group under the source's `labels/`. The s
 
 - `multiscales`: version 0.4, axes `y`, `x`, one scale transformation. The scale is the source's physical pixel size when the source has one and `[1.0, 1.0]` otherwise (idr0047 images have no x/y pixel size).
 - `image-label`: `{"version": "0.4"}`, which marks the image as a label image. Its optional `source.image` link is not set, because it is a relative path inside the same zarr hierarchy and the source is remote.
-- `smfishquant:source`: custom block that links the label to its source: `url` (source OME-Zarr), `image_id` (IDR image ID), `channel` (channel label, e.g. `5-TMR`) and `z` (0-based z index, or `max` for the maximum projection).
+- `smfishquant:source`: custom block that links the label to its source: `url` (source OME-Zarr), `image_id` (the samplesheet `image_id`), `channel` (the `--channel` value, e.g. `TMR`; the matched label, e.g. `5-TMR`, is in `<image_id>.io.json`) and `z` (0-based z index, or `max` for the maximum projection).
 
 The module validates its own output on every run: after writing, the script reads the OME-Zarr back with `ome-zarr` 0.9.0 (`ome_zarr.reader.Reader`) and fails unless the node has the `Label` and `Multiscales` specs and level 0 has the input plane's shape. The module's nf-test additionally checks that level 0 equals the Galaxy label TIFF pixel for pixel, the `smfishquant:source` block, the scale transformation (a source pixel size of `0.1,0.1` in the meta gives `[0.1, 0.1]`) and the versions of the tool, `zarr` and `ome-zarr`, which the script reads from the container at runtime. The `z: max` value is passed through as text like any other `z` and is not tested separately.
+
+### Ingest mode
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
+- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
+- `samplesheet.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
+- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
+
+</details>
 
 ### MultiQC
 
