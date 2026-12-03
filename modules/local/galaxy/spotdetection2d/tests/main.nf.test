@@ -1,0 +1,90 @@
+nextflow_process {
+
+    name "Test Process GALAXY_SPOTDETECTION2D"
+    script "../main.nf"
+    process "GALAXY_SPOTDETECTION2D"
+
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/spotdetection2d"
+
+    // Expected TSVs were made by the Galaxy tool's own script (tests/data/make_expected.sh), so they are compared byte for byte.
+    test("fixture TMR z=10 CLAHE plane - tutorial values - tsv") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_z10' ], file("${projectDir}/tests/data/expected/fixture_TMR_z10_clahe.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.tsv[0][1]).md5 == path("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv").md5
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("fixture TMR z=10 CLAHE plane - workflow-file values - tsv") {
+
+        config "./workflow_values.config"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_z10' ], file("${projectDir}/tests/data/expected/fixture_TMR_z10_clahe.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.tsv[0][1]).md5 == path("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_workflow.tsv").md5
+        }
+    }
+
+    test("4496770 TMR z=10 full plane - CLAHE from setup - tutorial values - tsv") {
+
+        config "./setup_chain.config"
+
+        setup {
+            run("GALAXY_HISTOGRAMEQUALIZATION") {
+                script "../../histogramequalization/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id:'4496770' ], file("${projectDir}/tests/data/4496770_TMR_z10.tif", checkIfExists: true) ]
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = GALAXY_HISTOGRAMEQUALIZATION.out.tif
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            // CLAHE array equals Galaxy's recorded output (shape, dtype, md5 of the C-order bytes)
+            def record = new groovy.json.JsonSlurper().parse(new File("${projectDir}/tests/data/expected/4496770_clahe.json"))
+            // the CLAHE plane from setup, as staged into the spot task's work directory
+            def clahe = new File(new File(process.out.tsv[0][1] as String).parentFile, '4496770.tif')
+            assert clahe.exists()
+            def img = javax.imageio.ImageIO.read(clahe)
+            assert [img.height, img.width] == record.shape
+            def raster = img.raster
+            def bytes = java.nio.ByteBuffer.allocate(img.width * img.height * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            for (int y = 0; y < img.height; y++) for (int x = 0; x < img.width; x++) bytes.putShort((short) raster.getSample(x, y, 0))
+            def md5 = java.security.MessageDigest.getInstance('MD5').digest(bytes.array()).encodeHex().toString()
+            assert md5 == record.md5_c_order_bytes
+            assert path(process.out.tsv[0][1]).md5 == path("${projectDir}/tests/data/expected/4496770_spots_tutorial.tsv").md5
+        }
+    }
+}

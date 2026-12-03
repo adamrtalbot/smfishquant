@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_spotdetection2d"
+description: Laplacian-of-Gaussian spot detection on a 2D plane, running the Galaxy tool spot_detection_2d 0.1+galaxy0 script. Settings are task.ext.spot_filter, spot_scale_min, spot_scale_max, spot_abs_threshold, spot_rel_threshold and spot_boundary (defaults 'LoG', 1, 2, 0.25, 0, 10).
+keywords:
+  - spot detection
+  - blob detection
+  - image
+  - galaxy
+tools:
+  - "spot_detection_2d":
+      description: "Galaxy image analysis tool spot_detection_2d (scikit-image blob_log/blob_dog/blob_doh)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://scikit-image.org/docs/0.21.x/api/skimage.feature.html#skimage.feature.blob_log"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis/tree/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/spot_detection_2d"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - plane:
+        type: file
+        description: CLAHE-normalised 2D plane
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.tsv":
+          type: file
+          description: "Spots with columns frame, pos_x, pos_y, scale, radius, intensity (empty file without header when nothing is detected)"
+          pattern: "*.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475" # TSV
+  versions_galaxy:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "galaxy spot_detection_2d":
+          type: string
+          description: The name of the tool
+      - "0.1+galaxy0":
+          type: string
+          description: The version of the tool
+  versions_skimage:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "scikit-image":
+          type: string
+          description: The name of the tool
+      - "python -c 'import skimage; print(skimage.__version__)'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
