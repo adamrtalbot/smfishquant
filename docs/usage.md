@@ -22,13 +22,13 @@ Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/449676
 local_image,/data/local_image.zarr,,,
 ```
 
-| Column      | Description                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `image_id`  | Required. Unique image name, without spaces.                                                                  |
+| Column      | Description                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `image_id`  | Required. Unique image name, without spaces.                                                                     |
 | `zarr`      | Required. Location of the OME-Zarr image: an `s3://` or `https://` URL, or an absolute local path. Never staged. |
-| `dataset`   | Optional. Dataset name.                                                                                       |
-| `timepoint` | Optional. Time point, for example `0min`.                                                                     |
-| `replicate` | Optional. Replicate number (positive integer).                                                                |
+| `dataset`   | Optional. Dataset name.                                                                                          |
+| `timepoint` | Optional. Time point, for example `0min`.                                                                        |
+| `replicate` | Optional. Replicate number (positive integer).                                                                   |
 
 Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline.
 
@@ -38,14 +38,14 @@ Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv
 
 Two spot detection parameter sets are documented. The defaults are the GTN tutorial values; the GTN workflow file values are selected on the command line.
 
-| Parameter            | Tutorial (default) | GTN workflow file |
-| -------------------- | ------------------ | ----------------- |
-| `--spot_filter`      | `LoG`              | `LoG`             |
-| `--spot_scale_min`   | 1                  | 1                 |
-| `--spot_scale_max`   | 2                  | 2                 |
-| `--spot_abs_threshold` | 0.25             | 0.05              |
-| `--spot_rel_threshold` | 0                | 0                 |
-| `--spot_boundary`    | 10                 | 5                 |
+| Parameter              | Tutorial (default) | GTN workflow file |
+| ---------------------- | ------------------ | ----------------- |
+| `--spot_filter`        | `LoG`              | `LoG`             |
+| `--spot_scale_min`     | 1                  | 1                 |
+| `--spot_scale_max`     | 2                  | 2                 |
+| `--spot_abs_threshold` | 0.25               | 0.05              |
+| `--spot_rel_threshold` | 0                  | 0                 |
+| `--spot_boundary`      | 10                 | 5                 |
 
 For example, to use the workflow file set: `--spot_abs_threshold 0.05 --spot_boundary 5`.
 
