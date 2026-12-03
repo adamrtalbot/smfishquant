@@ -1,0 +1,102 @@
+{
+    "fixture TMR z10 - tutorial spots - label image equals Galaxy output": {
+        "content": [
+            {
+                "versions_omezarr": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "ome-zarr",
+                        "0.9.0"
+                    ]
+                ],
+                "versions_points2labelimage": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "galaxy-points2labelimage",
+                        "0.4+galaxy0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:08:46.368540735",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "fixture TMR z10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ],
+                "2": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "galaxy-points2labelimage",
+                        "0.4+galaxy0"
+                    ]
+                ],
+                "3": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "ome-zarr",
+                        "0.9.0"
+                    ]
+                ],
+                "tif": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_omezarr": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "ome-zarr",
+                        "0.9.0"
+                    ]
+                ],
+                "versions_points2labelimage": [
+                    [
+                        "GALAXY_POINTS2LABELIMAGE",
+                        "galaxy-points2labelimage",
+                        "0.4+galaxy0"
+                    ]
+                ],
+                "zarr": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:09:10.412864992",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

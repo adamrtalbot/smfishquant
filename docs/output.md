@@ -29,6 +29,21 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 [FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
 
+### Label image and its link to the source image
+
+`GALAXY_POINTS2LABELIMAGE` turns a spot table into a label image identical to Galaxy `points2labelimage` 0.4+galaxy0 (header row, no XY swap, not binary; spot _i_ is a disk of label _i_ with the spot's radius). It takes the image shape from the input plane (2048 × 2048 on idr0047). The label image is written twice:
+
+- `<id>.labels.tif`: uint16 TIFF.
+- `<id>.labels.ome.zarr`: a standalone [OME-Zarr](https://ngff.openmicroscopy.org/0.4/) (NGFF 0.4) image with axes `y`, `x`, one level-0 array (`0`, uint16, one uncompressed chunk) equal to the TIFF.
+
+The label is a standalone image, not a group under the source's `labels/`. The source is public and read-only, and a 2D label cannot sit in the `labels/` group of the 4D (`c`, `z`, `y`, `x`) image, which requires matching dimensions. Instead, `.zattrs` holds:
+
+- `multiscales`: version 0.4, axes `y`, `x`, one scale transformation. The scale is the source's physical pixel size when the source has one and `[1.0, 1.0]` otherwise (idr0047 images have no x/y pixel size).
+- `image-label`: `{"version": "0.4"}`, which marks the image as a label image. Its optional `source.image` link is not set, because it is a relative path inside the same zarr hierarchy and the source is remote.
+- `smfishquant:source`: custom block that links the label to its source: `url` (source OME-Zarr), `image_id` (IDR image ID), `channel` (channel label, e.g. `5-TMR`) and `z` (0-based z index, or `max` for the maximum projection).
+
+The module's nf-test checks the metadata and that level 0 equals the Galaxy label TIFF pixel for pixel. `ome-zarr` 0.9.0 (`ome_zarr info`) reads the result as a `Label` and `Multiscales` node with data shape (256, 256) for the fixture.
+
 ### MultiQC
 
 <details markdown="1">

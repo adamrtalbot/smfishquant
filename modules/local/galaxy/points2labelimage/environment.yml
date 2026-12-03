@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # Pins of the Galaxy tool points2labelimage 0.4+galaxy0 (tool XML requirements), plus python and
+  # ome-zarr/zarr to write the OME-Zarr label image.
+  - conda-forge::python=3.9
+  - conda-forge::scikit-image=0.21
+  - conda-forge::numpy=1.26.4
+  - conda-forge::pandas=1.2.4
+  - conda-forge::tifffile=2024.6.18
+  - bioconda::giatools=0.3.1
+  - conda-forge::ome-zarr=0.9.0
+  - conda-forge::zarr=2.18

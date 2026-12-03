@@ -1,0 +1,87 @@
+nextflow_process {
+
+    name "Test Process GALAXY_POINTS2LABELIMAGE"
+    script "../main.nf"
+    process "GALAXY_POINTS2LABELIMAGE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/points2labelimage"
+
+    test("fixture TMR z10 - tutorial spots - label image equals Galaxy output") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [
+                        id: 'fixture_TMR_z10',
+                        source_url: 'https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr',
+                        image_id: '4496763',
+                        channel: '5-TMR',
+                        z: 10
+                    ],
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv", checkIfExists: true),
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_raw.tif", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def expected = new File("${projectDir}/tests/data/expected/fixture_TMR_z10_labels_tutorial.tif")
+            def tif = process.out.tif[0][1] as String
+            def zarr = process.out.zarr[0][1] as String
+
+            // Label TIFF: identical to the output of the Galaxy tool's own script
+            assert path(tif).md5 == expected.bytes.md5()
+
+            // OME-Zarr level 0 (a single uncompressed chunk) holds the same pixels as the Galaxy TIFF
+            def img = javax.imageio.ImageIO.read(expected)
+            def n = img.width * img.height
+            def pixels = img.raster.getSamples(0, 0, img.width, img.height, 0, new int[n])
+            def chunk = java.nio.ByteBuffer.wrap(new File("${zarr}/0/0.0").bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            assert chunk.remaining() == 2 * n
+            assert (0..<n).every { (chunk.getShort(2 * it) & 0xffff) == pixels[it] }
+
+            // NGFF 0.4 metadata: yx axes, image-label block, source recorded
+            def zattrs = new groovy.json.JsonSlurper().parse(new File("${zarr}/.zattrs"))
+            assert zattrs.multiscales[0].version == '0.4'
+            assert zattrs.multiscales[0].axes*.name == ['y', 'x']
+            assert zattrs.multiscales[0].datasets[0].path == '0'
+            assert zattrs['image-label'].version == '0.4'
+            assert zattrs['smfishquant:source'] == [
+                url: 'https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr',
+                image_id: '4496763',
+                channel: '5-TMR',
+                z: '10'
+            ]
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("fixture TMR z10 - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'fixture_TMR_z10' ],
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv", checkIfExists: true),
+                    file("${projectDir}/tests/data/expected/fixture_TMR_z10_raw.tif", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}
