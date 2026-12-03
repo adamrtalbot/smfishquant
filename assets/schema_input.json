@@ -1,0 +1,42 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/nf-core/smfishquant/master/assets/schema_input.json",
+    "title": "nf-core/smfishquant pipeline - params.input schema",
+    "description": "Schema for the file provided with params.input: one row per image",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "image_id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "unique": true,
+                "errorMessage": "Column 'image_id' must be provided, unique, and cannot contain spaces",
+                "meta": ["id"]
+            },
+            "zarr": {
+                "type": "string",
+                "pattern": "^(s3://|https://|/)\\S+$",
+                "errorMessage": "Column 'zarr' must be an s3:// or https:// URL or an absolute local path, and cannot contain spaces"
+            },
+            "dataset": {
+                "type": "string",
+                "errorMessage": "Column 'dataset' must be a string",
+                "meta": ["dataset"]
+            },
+            "timepoint": {
+                "type": "string",
+                "errorMessage": "Column 'timepoint' must be a string",
+                "meta": ["timepoint"]
+            },
+            "replicate": {
+                "type": "integer",
+                "minimum": 1,
+                "errorMessage": "Column 'replicate' must be a positive integer",
+                "meta": ["replicate"]
+            }
+        },
+        "required": ["image_id", "zarr"],
+        "additionalProperties": false
+    }
+}
