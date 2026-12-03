@@ -13,9 +13,6 @@ process GALAXY_SPOTDETECTION2D {
     tuple val("${task.process}"), val('galaxy spot_detection_2d'), val('0.1+galaxy0'), topic: versions, emit: versions_galaxy
     tuple val("${task.process}"), val('scikit-image'), eval("python -c 'import skimage; print(skimage.__version__)'"), topic: versions, emit: versions_skimage
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
     // Detection settings come from task.ext (set from params.spot_* in conf/modules.config); defaults are the tutorial values.
