@@ -31,6 +31,21 @@ def fail(msg):
     sys.exit(1)
 
 
+def drop_blosc_typesize(zarray):
+    """Remove 'typesize' from a Blosc compressor config.
+
+    bioformats2raw (JZarr) writes it, numcodecs < 0.16 (required by zarr 2.18) rejects it with
+    "unexpected keyword argument 'typesize'". Decompression does not need it: every Blosc chunk
+    carries its type size in its own header, so the pixels are unchanged.
+    """
+    meta = json.loads(zarray)
+    comp = meta.get("compressor") or {}
+    if comp.get("id") != "blosc" or "typesize" not in comp:
+        return zarray
+    del comp["typesize"]
+    return json.dumps(meta).encode()
+
+
 class CountingStore(MutableMapping):
     """Read-only zarr v2 store over an fsspec filesystem that logs every fetch."""
 
@@ -50,6 +65,8 @@ class CountingStore(MutableMapping):
             self.missing.append(key)
             raise KeyError(key)
         self.fetched.append({"key": key, "bytes": len(data)})
+        if key.endswith(".zarray"):
+            data = drop_blosc_typesize(data)
         return data
 
     def __contains__(self, key):
