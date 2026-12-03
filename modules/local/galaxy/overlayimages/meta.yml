@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_overlayimages"
+description: Draws red 2 px label contours on a plane as an RGB PNG, running the Galaxy tool overlay_images 0.0.4+galaxy4 script (seg_contour)
+keywords:
+  - overlay
+  - contour
+  - image
+  - galaxy
+tools:
+  - "overlay_images":
+      description: "Galaxy image analysis tool overlay_images (segmentation contours over image)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://github.com/BMCV/galaxy-image-analysis/tree/ff603a379ea97d7c7cdf2f424d92dbbca865bae4/tools/overlay_images"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis/tree/ff603a379ea97d7c7cdf2f424d92dbbca865bae4/tools/overlay_images"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - clahe:
+        type: file
+        description: CLAHE-normalised 2D plane
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+    - labels:
+        type: file
+        description: Label image with the same shape as the plane
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  png:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.png":
+          type: file
+          description: RGB8 overlay with red label contours
+          pattern: "*.png"
+          ontologies:
+            - edam: "http://edamontology.org/format_3603" # PNG
+  versions_galaxy:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "galaxy overlay_images":
+          type: string
+          description: The name of the tool
+      - "0.0.4+galaxy4":
+          type: string
+          description: The Galaxy tool version
+  versions_skimage:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "scikit-image":
+          type: string
+          description: The name of the tool
+      - "python -c 'import skimage; print(skimage.__version__)'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
