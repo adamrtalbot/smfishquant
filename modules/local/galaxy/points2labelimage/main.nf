@@ -15,9 +15,6 @@ process GALAXY_POINTS2LABELIMAGE {
     tuple val(meta), path("*.labels.ome.zarr") , emit: zarr
     path "versions.yml"                         , topic: versions, emit: versions
 
-    when:
-    task.ext.when == null || task.ext.when
-
     script:
     template 'points2labelimage.py'
 
