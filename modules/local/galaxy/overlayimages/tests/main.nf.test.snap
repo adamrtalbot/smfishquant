@@ -1,0 +1,27 @@
+{
+    "fixture TMR z=10 workflow labels - png": {
+        "content": [
+            {
+                "versions_galaxy": [
+                    [
+                        "GALAXY_OVERLAYIMAGES",
+                        "galaxy overlay_images",
+                        "0.0.4+galaxy4"
+                    ]
+                ],
+                "versions_skimage": [
+                    [
+                        "GALAXY_OVERLAYIMAGES",
+                        "scikit-image",
+                        "0.18.1"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:16:13.837191606",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
