@@ -1,0 +1,61 @@
+# idr0047 data facts
+
+Checked on 2026-12-03. Metadata reads (`.zattrs`, `.zarray`, IDR JSON API, IDR GitHub companions and annotations) ran on the Factory host. Pixel data was read only inside the Seqera Platform runs listed below (see `docs/runs.md`), except for the 4496770 raw TIFF that run `smfishquant-fetchraw-2` copied to S3 for the investigation in `docs/verification.md`. The user's answer of 2026-12-03 allows host reads; nothing from that copy is committed.
+
+## Public OME-Zarr `4496763.zarr`
+
+URL: `https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr` (= `s3://idr/zarr/v0.4/idr0047A/4496763.zarr`, anonymous, path-style). IDR image 4496763 = `Exp1_rep1_0min_im1.tif`, dataset Exp1_rep1.
+
+| Fact                                                      | Value                                                                                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format                                                    | Zarr v2 (`.zgroup` `zarr_format: 2`), NGFF `multiscales[0].version` **0.4**, written by `omero-zarr` 0.4.0                                                                                           |
+| Axes                                                      | `c` (channel), `z` (space, `micrometer`), `y` (space, no unit), `x` (space, no unit)                                                                                                                 |
+| Levels                                                    | 6 (`0`–`5`), 2× downsampling in y/x only                                                                                                                                                             |
+| Level 0 shape                                             | `[4, 25, 2048, 2048]` (c, z, y, x)                                                                                                                                                                   |
+| Level 0 chunks                                            | `[1, 1, 2048, 2048]`: one chunk per (c, z) plane; reading one plane reads one chunk (≈ 5.2–5.8 MB compressed)                                                                                        |
+| Level 1–4 shapes                                          | `[4,25,1024,1024]`, `[4,25,512,512]`, `[4,25,256,256]`, `[4,25,128,128]`, chunks one plane each                                                                                                      |
+| dtype                                                     | `<u2` (uint16)                                                                                                                                                                                       |
+| Compressor                                                | Blosc lz4, clevel 5, byte shuffle; `dimension_separator` `/`; `fill_value` 0                                                                                                                         |
+| Channel labels (`omero.channels[].label`), in index order | `3-CY5`, **`5-TMR`**, `1-DAPI`, `7-TRANS`                                                                                                                                                            |
+| Physical sizes                                            | level 0 `scale` `[1.0, 0.20000000000000018, 1.0, 1.0]`: z step 0.2 µm. x/y have no unit and scale 1.0: **no physical pixel size**. The raw TIFF's Micro-Manager metadata also has `PixelSize_um: 0`. |
+| `omero.rdefs`                                             | `defaultZ` 12, `defaultT` 0                                                                                                                                                                          |
+| `0/.zattrs`, `OME/METADATA.ome.xml`                       | not present (HTTP 404)                                                                                                                                                                               |
+
+The TMR channel label is **`5-TMR`**, not `TMR`. The labels come from the acquisition software (Micro-Manager `ChNames` `["3-CY5","5-TMR","1-DAPI","7-TRANS"]`; the prefix is the filter-block position). The study annotation calls the channels TRANS, DAPI, TMR and CY5.
+
+### Endpoints
+
+- `https://livingobjects.ebi.ac.uk/...` works anonymously from the Factory host and from AWS eu-west-2 (HTTP 200 for `.zattrs`, `.zarray` and chunks).
+- `https://uk1s3.embassy.ebi.ac.uk/...` refuses connections: `curl: (7) Failed to connect to uk1s3.embassy.ebi.ac.uk:443 ... Could not connect to server` (2026-12-03, Factory host).
+
+## Raw TIFFs on the EBI FTP
+
+- `ftp.ebi.ac.uk:443` refused connections from the Factory host (2026-12-03). From AWS eu-west-2, HTTPS worked for one request and was refused for others (`Errno 111 Connection refused`, run `smfishquant-fetchraw-1`); `http://ftp.ebi.ac.uk/...` worked each time. Folder names start with `#`, written as `%23`.
+- Raw image paths: `20181016-ftp/<dataset>/#1_Raw_Images/<image name>`. IDR image name → dataset is in `experimentA/idr0047-experimentA-annotation.csv`. The companion `.ome` files in `companions/` describe only the processed images in `#2_Analyzed_images` (5-channel "3D" and 7-channel "Projection" images); the raw images are imported directly with `loci.formats.in.OMETiffReader`/`TiffReader` (`experimentA/readers.txt`).
+- Each raw image is a Micro-Manager 1.4.13 OME-TIFF + ImageJ hyperstack: 100 pages of 2048×2048 uint16, uncompressed, 839,285,510 bytes (4496770) and 839,292,344 bytes (4496763). OME-XML: `DimensionOrder="XYCZT"`, `SizeC="4" SizeZ="25" SizeT="1"`, channels `3-CY5`, `5-TMR`, `1-DAPI`, `7-TRANS`, `PhysicalSizeZ="0.20000000000000018"`, no `PhysicalSizeX/Y`. So **page = c + 4·z** (0-based).
+- Proof of the page mapping: in run `smfishquant-fixtures-1`, every one of the 50 level-0 planes read from `4496763.zarr` (c = 0, 1; z = 0–24) is byte-identical to page `c + 4·z` of `Exp1_rep1_0min_im1.tif` (`fixture_check.json`, `raw_4496763.zarr_plane_to_tiff_page`). OMERO's (c, z) is therefore the raw file's (c, z).
+
+## IDR OMERO
+
+- `https://idr.openmicroscopy.org/webclient/imgData/4496770/` (and 4496763) returned `"Exception": "Error instantiating pixel buffer: /OMERO/ManagedRepository/.../Exp1_rep1_10min_im1.tif"` on 2026-12-03. So `idr_download_by_ids` could not fetch these planes that day; the fixtures use the raw TIFF instead.
+- Image metadata via the API works: 4496770 = `Exp1_rep1_10min_im1.tif`, dataset Exp1_rep1 (4451), uint16; 4496763 = `Exp1_rep1_0min_im1.tif`.
+
+## Fixture provenance
+
+All committed fixtures were produced by Seqera Platform run **`smfishquant-fixtures-1`**, <https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/5ZTCuVmNZsTDxD>, from `tests/data/make_fixtures/main.nf` at commit `2e70e94134b2011d2c8ac5417cf165efa98b33ee` (`make_fixtures.py` is unchanged at HEAD), container `community.wave.seqera.io/library/python_numpy_zarr_numcodecs_pruned:9f807e124c32d066`. The run published to `s3://scidev-playground-eu-west-2/smfishquant/fixtures/smfishquant-fixtures-1/`, and only those files were downloaded.
+
+| File                             | Source                                                                                                                                                                          | Plane / offset                                                                                                                                                                   | md5                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tests/data/fixture.ome.zarr`    | `https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr`, level `0`                                                                                                | channels 0 (`3-CY5`) and 1 (`5-TMR`) in that order, all z 0–24, crop y 768–1023, x 1792–2047 (`crop_yx_offset [768, 1792]`, also in the group's `smfishquant_fixture` attribute) | md5 of `find . -type f \| sort \| xargs md5sum` inside the folder: `7a87d195b0211ea06d3eec94cb2b7a6d` |
+| `tests/data/4496770_TMR_z10.tif` | `https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif` (file md5 `a66ac77bc1d0a18df7a3bdc6016a0c45`) | page 41 = c 1 (`5-TMR`), z 10 (0-based); zlib-compressed TIFF, pixel values unchanged; md5 of the C-order array bytes `fixture_check.json`: `raw_4496770.plane_md5_c_order`      | `42d4d7d5bbd41f2fe56d222a56a5b9b2`                                                                    |
+| `tests/data/fixture_check.json`  | the run's own report                                                                                                                                                            |                                                                                                                                                                                  | `d873e8d1c503420a2e7a856eb1bd0fd7`                                                                    |
+
+`fixture.ome.zarr`: NGFF 0.4, one level (`0`), shape `[2, 25, 256, 256]`, chunks `[1, 1, 256, 256]` (one chunk per (c, z) plane), uint16, Blosc lz4 clevel 5 shuffle as in the source, axes and level-0 scale copied from the source, `omero.channels` = the source entries for `3-CY5` and `5-TMR`. `ome_zarr info tests/data/fixture.ome.zarr` (ome-zarr 0.9.0) lists Multiscales + OMERO metadata and data `(2, 25, 256, 256)`.
+
+The crop was chosen as the 256×256 window (128-px grid) with the most spots at TMR z=10 with the tutorial values, using an approximation in the task (scikit-image 0.24 CLAHE + `blob_log`). The exact Galaxy count on the chosen crop is 19 (`tests/data/expected/spot_counts.tsv`).
+
+`fixture_check.json` reports, all `true`: the fixture's TMR z=10 plane equals the matching crop of a fresh read of the public chunk `0/1/10/0/0`; all 50 fixture planes equal the public crops; every read zarr plane was found in the raw TIFF; the written 4496770 TIFF reads back equal to the fetched plane. Bytes read by the task: 258,656,515 (50 zarr chunks) + 5,769,919 (check re-read) + 5,869 (metadata) + 839,292,344 + 839,285,510 (two raw TIFFs) = 1,943,010,157.
+
+### Max projection and the tutorial values
+
+Run `smfishquant-fixtures-2` (<https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/4wRQTjwkqkWoiW>, commit `d3efb0b`) tried to choose a crop with spots both at z=10 and on the TMR maximum projection with the tutorial values. Over all 225 windows the largest min(z10, max) count was 1, and no window had more than 2 approximate max-projection spots (its report is not committed; the run-1 crop scored z10 19, max 0 in it). With threshold 0.25, the max projection has almost no detections anywhere on 4496763, so the run-1 crop was kept. On it, the Galaxy max-projection table with the tutorial values is empty, and Galaxy's `points2labelimage` fails on an empty table, so there is no tutorial-value label image or overlay for the max projection. The workflow values give 3,558 spots there.

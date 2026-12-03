@@ -1,0 +1,7 @@
+# Output of tests/data/investigation/compare_gtn_overlay.sh at 380f4da, 2026-12-03
+shape ours/gtn: (2048, 2048, 3) (2048, 2048, 3)
+red pixels ours/gtn: 64386 64386
+red components ours/gtn: 621 621
+red masks identical: True
+distinct colours in gtn png: 7
+exit 0

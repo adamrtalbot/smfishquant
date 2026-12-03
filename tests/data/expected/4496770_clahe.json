@@ -1,0 +1,10 @@
+{
+  "source": "tests/data/4496770_TMR_z10.tif",
+  "tool": "2d_histogram_equalization 0.18.1+galaxy0 (h_type clahe)",
+  "shape": [
+    2048,
+    2048
+  ],
+  "dtype": "uint16",
+  "md5_c_order_bytes": "8e986178b9aaf51699a57ce84f536651"
+}

@@ -1,0 +1,13 @@
+# Galaxy tool overlay_images 0.0.4+galaxy4
+# (BMCV/galaxy-image-analysis ff603a379ea97d7c7cdf2f424d92dbbca865bae4, tools/overlay_images/overlay_images.xml)
+# Package pins copied from the tool XML <requirements>; python is not pinned by the XML.
+name: galaxy_overlay
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.9
+  - scikit-image=0.18.1
+  - matplotlib=3.3.4
+  - tifffile=2020.10.1
+  - numpy=1.21
+  - pillow=10.4.0
+  - giatools=0.1
