@@ -5,6 +5,8 @@ nf_core_version: 4.2.2
 lint:
   files_unchanged:
     - .github/workflows/linting.yml # adds a nextflow lint job and pins Nextflow 26.04
+    - assets/nf-core-smfishquant_logo_light.png # logo is fetched from nf-co.re at lint time and differs byte-wise from the committed copy
+    - docs/images/nf-core-smfishquant_logo_light.png # same
 
   included_configs: false # no pipeline/smfishquant.config exists in nf-core/configs; including it makes every run fail on a 404
 
