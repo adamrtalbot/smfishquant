@@ -59,3 +59,19 @@ The crop was chosen as the 256×256 window (128-px grid) with the most spots at 
 ### Max projection and the tutorial values
 
 Run `smfishquant-fixtures-2` (<https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/4wRQTjwkqkWoiW>, commit `d3efb0b`) tried to choose a crop with spots both at z=10 and on the TMR maximum projection with the tutorial values. Over all 225 windows the largest min(z10, max) count was 1, and no window had more than 2 approximate max-projection spots (its report is not committed; the run-1 crop scored z10 19, max 0 in it). With threshold 0.25, the max projection has almost no detections anywhere on 4496763, so the run-1 crop was kept. On it, the Galaxy max-projection table with the tutorial values is empty, and Galaxy's `points2labelimage` fails on an empty table, so there is no tutorial-value label image or overlay for the max projection. The workflow values give 3,558 spots there.
+
+## Image list and IDR image IDs (ingest manifest)
+
+Checked on 2026-12-03 with `bin/make_idr0047_manifest.py`, which writes `assets/idr0047_manifest.tsv`.
+
+- IDR project `idr0047-neuert-yeastmrna/experimentA` (ID 503) has 5 raw datasets and 337 raw images: Exp1_rep1 63 (dataset 4451), Exp1_rep2 64 (4453), Exp2_rep1 72 (4455), Exp2_rep2 71 (4457), Exp2_rep3 67 (4459). The `... processed` datasets (4511–4515) hold the analysed images and are not ingested.
+- The EBI FTP `#1_Raw_Images` folders list the same counts (63, 64, 72, 71, 67 `.tif` files; directory listings over `http://ftp.ebi.ac.uk`, about 800 MB each).
+- The study annotation file (`experimentA/idr0047-experimentA-annotation.csv` at commit `0171413e10b4add7ad1cd1f488b24313f87f3948`) has 339 raw rows. It differs from IDR and the FTP in 6 images: `Exp2_rep2_10min_im4.tif` and `Exp2_rep2_60min_im4.tif` are in IDR and on the FTP but have no annotation row; `Exp2_rep3_1min_im1`–`im4.tif` have annotation rows but are neither in IDR nor on the FTP. The manifest follows IDR (337 images); dataset, time point and replicate come from the image names, which match the annotation wherever both exist.
+- 4496763 = `Exp1_rep1_0min_im1` and 4496770 = `Exp1_rep1_10min_im1` (dataset Exp1_rep1, replicate 1).
+
+## bioformats2raw on idr0047 (ingest)
+
+Checked on 2026-12-03 on the Factory host, with the nf-core module's container `community.wave.seqera.io/library/bioformats2raw:0.12.1--503439f3c2940fe1` (Bio-Formats 8.5.0):
+
+- Raw `Exp1_rep1_0min_im1.tif` (839,292,344 bytes, md5 `6deb19a04a91cc04a16a022b735b52ca`, downloaded over `http://ftp.ebi.ac.uk`) converts in about 15 s with `--max-workers 4` in a container limited to 4 CPUs and 6 GB. Output 704 MB: `bioformats2raw.layout` 3, image in `0/` with axes `t, c, z, y, x`, level 0 shape `[1, 4, 25, 2048, 2048]`, chunks `[1, 1, 1, 1024, 1024]` (4 chunks per plane), uint16 Blosc lz4, 4 resolution levels. `omero.channels[].label` = `3-CY5`, `5-TMR`, `1-DAPI`, `7-TRANS` (as in the public OME-Zarr), level 0 scale `[1, 1, 0.20000000000000018, 1, 1]`: the z step is kept and there is no x/y pixel size, as in the source.
+- A companion `.ome` with its BinaryOnly OME-TIFFs staged beside it is accepted when the companion is the file given to bioformats2raw (synthetic data from `tests/data/make_synthetic_companion.py`): the channel names and PhysicalSizeX/Y/Z appear in `0/.zattrs`. The nf-core module passes its whole `image` input to the command line, so it is patched (`modules/nf-core/bioformats2raw/bioformats2raw.diff`) to open the first staged file when several are staged; the ingest workflow puts the companion first.

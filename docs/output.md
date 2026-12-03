@@ -13,6 +13,7 @@ The directories listed below will be created in the results directory after the 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
 
 - [FastQC](#fastqc) - Raw read QC
+- [Ingest mode](#ingest-mode) - Raw image copy, OME-Zarr conversion and samplesheet (`--mode ingest`)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -28,6 +29,18 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 </details>
 
 [FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
+
+### Ingest mode
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
+- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
+- `samplesheet.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
+- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
+
+</details>
 
 ### Label image and its link to the source image
 

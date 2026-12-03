@@ -16,6 +16,7 @@
 */
 
 include { SMFISHQUANT  } from './workflows/smfishquant'
+include { INGEST       } from './workflows/ingest'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
@@ -81,15 +82,31 @@ workflow {
         params.input,
         params.help,
         params.help_full,
-        params.show_hidden
+        params.show_hidden,
+        params.mode,
+        params.ingest_manifest ?: "${projectDir}/assets/idr0047_manifest.tsv"
     )
 
-    //
-    // WORKFLOW: Run main workflow
-    //
-    NFCORE_SMFISHQUANT (
-        PIPELINE_INITIALISATION.out.samplesheet
-    )
+    def multiqc_report = channel.empty()
+    if (params.mode == 'ingest') {
+        //
+        // WORKFLOW: Copy raw images, convert them to OME-Zarr and write a samplesheet
+        //
+        INGEST (
+            PIPELINE_INITIALISATION.out.ingest_manifest,
+            params.ingest_source,
+            params.ingest_images,
+            params.outdir
+        )
+    } else {
+        //
+        // WORKFLOW: Run main workflow
+        //
+        NFCORE_SMFISHQUANT (
+            PIPELINE_INITIALISATION.out.samplesheet
+        )
+        multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
+    }
     //
     // SUBWORKFLOW: Run completion tasks
     //
@@ -99,7 +116,7 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NFCORE_SMFISHQUANT.out.multiqc_report
+        multiqc_report
     )
 }
 
