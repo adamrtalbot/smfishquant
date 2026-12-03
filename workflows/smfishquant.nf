@@ -70,7 +70,6 @@ workflow SMFISHQUANT {
     def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
-            storeDir: "${outdir}/pipeline_info",
             name: 'nf_core_'  +  'smfishquant_software_'  + 'mqc_'  + 'versions.yml',
             sort: true,
             newLine: true
@@ -111,6 +110,7 @@ workflow SMFISHQUANT {
     overlay        = DETECT_SPOTS.out.overlay     // channel: [ val(meta), path(png) ]
     summary        = SPOTSUMMARY.out.tsv         // channel: path(spot_summary.tsv)
     multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    versions_yml   = ch_collated_versions        // channel: path(software_versions.yml), published to pipeline_info/
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

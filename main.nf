@@ -69,6 +69,7 @@ workflow NFCORE_SMFISHQUANT {
     overlay        = SMFISHQUANT.out.overlay        // channel: [ val(meta), path(png) ]
     summary        = SMFISHQUANT.out.summary        // channel: path(spot_summary.tsv)
     multiqc_report = SMFISHQUANT.out.multiqc_report // channel: /path/to/multiqc_report.html
+    versions_yml   = SMFISHQUANT.out.versions_yml   // channel: path(software_versions.yml)
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -103,6 +104,7 @@ workflow {
     def ch_overlay     = channel.empty()
     def ch_summary     = channel.empty()
     def multiqc_report = channel.empty()
+    def versions_yml   = channel.empty()
     if (params.mode == 'ingest') {
         //
         // WORKFLOW: Copy raw images, convert them to OME-Zarr and write a samplesheet
@@ -127,6 +129,7 @@ workflow {
         ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
         ch_summary     = NFCORE_SMFISHQUANT.out.summary
         multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
+        versions_yml   = NFCORE_SMFISHQUANT.out.versions_yml
     }
     //
     // SUBWORKFLOW: Run completion tasks
@@ -146,6 +149,7 @@ workflow {
     labels_tif  = ch_labels_tif
     labels_zarr = ch_labels_zarr
     overlay     = ch_overlay
+    versions    = versions_yml
     summary     = ch_summary
 }
 
@@ -170,6 +174,9 @@ output {
     }
     overlay {
         path { meta, _png -> "${meta.id}/" }
+    }
+    versions {
+        path 'pipeline_info'
     }
     summary {
         path 'summary'
