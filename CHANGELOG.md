@@ -19,6 +19,7 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 ### `Fixed`
 
 - Galaxy CLAHE, spot detection and overlay modules ship their vendored scripts as module binaries (`resources/usr/bin`, `nextflow.enable.moduleBinaries`) instead of running them from `moduleDir/templates`, which a container or cloud worker cannot see
+- `OMEZARR_READPLANE` reads OME-Zarr written by bioformats2raw: the `typesize` key of its Blosc compressor config, which numcodecs 0.15 rejects, is dropped on read; full-size verification on all 337 images and the public EBI zarr in `docs/full_size_report.md`
 - Ingest: at most 6 EBI downloads at a time with 2 connections each, and up to 3 retries, because `ftp.ebi.ac.uk` refused connections when all downloads started at once
 
 ### `Dependencies`

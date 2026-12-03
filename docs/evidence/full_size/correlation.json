@@ -1,0 +1,40 @@
+{
+  "modes": {
+    "z10": {
+      "images_in_summary": 337,
+      "n": 270,
+      "pearson_r": 0.4996383401950426,
+      "spearman_r": 0.44830329457035367,
+      "spot_count_total": 589,
+      "spot_count_median": 1.0,
+      "spot_count_max": 20,
+      "images_with_zero_spots": 29,
+      "io": {
+        "images": 337,
+        "bytes_read_total": 1895012698,
+        "stored_bytes_total": 252587970292,
+        "fraction_total": 0.007502386973573219,
+        "fraction_median": 0.007574649623489319,
+        "fraction_max": 0.008803640894572385
+      }
+    },
+    "max": {
+      "images_in_summary": 337,
+      "n": 270,
+      "pearson_r": 0.22559456789684515,
+      "spearman_r": 0.5335939471642698,
+      "spot_count_total": 769,
+      "spot_count_median": 1.0,
+      "spot_count_max": 25,
+      "images_with_zero_spots": 21,
+      "io": {
+        "images": 337,
+        "bytes_read_total": 47704290443,
+        "stored_bytes_total": 252587970292,
+        "fraction_total": 0.1888620839220976,
+        "fraction_median": 0.18888482096473339,
+        "fraction_max": 0.211663737485301
+      }
+    }
+  }
+}
