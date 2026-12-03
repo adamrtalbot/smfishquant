@@ -3,7 +3,7 @@
         "content": [
             {
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0dev"
+                    "nf-core/smfishquant": "v1.0.0"
                 }
             },
             [

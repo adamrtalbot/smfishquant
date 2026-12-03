@@ -6,13 +6,15 @@ lint:
   files_unchanged:
     - .github/workflows/linting.yml # adds a nextflow lint job and pins Nextflow 26.04
 
+  included_configs: false # no pipeline/smfishquant.config exists in nf-core/configs; including it makes every run fail on a 404
+
 template:
   org: nf-core
   name: smfishquant
   description: 2D smFISH spot detection on OME-Zarr images, a Nextflow port of the
     GTN 2D spot detection workflow
   author: Pipeline Factory
-  version: 1.0.0dev
+  version: 1.0.0
   force: true
   outdir: /tmp/factory-pipeline-heAnBN
   is_nfcore: true
