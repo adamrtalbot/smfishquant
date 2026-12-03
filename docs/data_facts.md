@@ -83,3 +83,25 @@ Checked on 2026-12-03 over `http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuer
 - **Per-cell counts exist; per-image counts are not stored directly.** Each dataset folder has `#3_Results/`: `Result_<dataset>_RNA_{TMR,CY5}_{total,nuclear,cytoplasm}.csv` and `Results_<dataset>.mat`. Each CSV has one column per time point (`0min` … `55min`, plus an empty `NaNmin`) and one row per cell (5,000 rows, padded with empty values). A cell's value is its mRNA count. `Results_<dataset>.mat` holds the same tables (`RNA_TMR.tot/nuc/cyto`, `RNA_CY5.*`, 5000 × 17), `timepoints`, and `Cells`, the number of cells per time point (Exp1_rep1: 1930, 1131, 750, 996, 743, 1250, 542, …). There is no image column.
 - `#2_Analyzed_images/` has, per raw image, `M_Lab_<image>.mat` (cell label image `cells` 2048×2048, `trans_plane`, `CellImage`, `CellInfo`), `M_Lab_<image>_Cells.tif`, `M_Lab_<image>_trans_plane.tif` and `M_Lab_<image>_CellInfo.csv` (one row per cell: centroid, axes, area). They hold cell segmentations, not spot counts.
 - **Per-image totals can be reconstructed** by splitting a time point's column into consecutive blocks of each image's cell count (`CellInfo.csv` rows), in image-number order. Evidence: Exp1_rep1 10 min has 542 cells in `Cells`, and the four 10 min images' `CellInfo.csv` files have 118 + 137 + 129 + 158 = 542 rows. The order within the column is inferred from this match, not documented by the authors. On that reading, `Exp1_rep1_10min_im1` (IDR 4496770, the tutorial image) has TMR total **3,056** mRNA over 118 cells (rows 0–117); im2–im4 have 2,171, 2,923 and 3,800. These are cell-segmented counts from the authors' 3D analysis, so they are a correlate of, not the same quantity as, a 2D single-plane spot count.
+
+## The ingested study (all 337 images)
+
+Produced by run `smfishquant-ingest-full-2` (<https://cloud.seqera.io/orgs/scidev/workspaces/testing/watch/2vfl6qoQ8dzZNP>, commit `a29be61`) under `s3://scidev-playground-permanent/smfishquant/idr0047/`. Checked on 2026-12-03 on the Factory host with `aws s3 ls --recursive --summarize` and metadata reads (`0/.zattrs` and `0/0/.zarray` of every image).
+
+- **Images**: 337 in 5 datasets, as in the manifest: Exp1_rep1 63, Exp1_rep2 64, Exp2_rep1 72, Exp2_rep2 71, Exp2_rep3 67 (`raw/<dataset>/*.tif` counts and samplesheet rows). `assets/samplesheet_idr0047.csv` is a copy of `samplesheet.csv`; its 337 image IDs, datasets, time points and replicates equal `assets/idr0047_manifest.tsv`, and it includes 4496763 and 4496770.
+- **Dimensions**: every image is uint16, 2048 × 2048, 4 channels, level 0 chunks `[1, 1, 1, 1024, 1024]`, 4 resolution levels. **The number of z planes varies**: 25 in 260 images, 26 in 69 (all 67 of Exp2_rep3 and 2 of Exp2_rep1), 28 in 1 (4496796) and 32 in 7 (Exp1_rep1, e.g. 4496759, 4496779, 4496780, 4496802, 4496804). Every image has z = 10 and a maximum projection over z is well defined, but the projection covers a different depth for these images.
+- **Channel names**: `3-CY5`, `5-TMR`, `1-DAPI`, `7-TRANS` in every image (`omero.channels[].label`), as in the public OME-Zarr and the raw Micro-Manager metadata.
+- **Physical sizes**: level 0 scale `[1, 1, 0.20000000000000018, 1, 1]` (t, c, z, y, x) in every image: z step 0.2 µm, no x/y pixel size (the source has none).
+- 4496763 spot check: `zarr/4496763.ome.zarr/0/.zattrs` has the labels above with `5-TMR` at channel index 1, axes `t, c, z, y, x` (z in `micrometer`), z scale 0.2; `0/0/.zarray` shape `[1, 4, 25, 2048, 2048]`, Blosc lz4.
+
+### Size
+
+| What                                  | Bytes           | TB (10¹²) | Objects |
+| ------------------------------------- | --------------- | --------- | ------- |
+| Raw TIFFs (`raw/`)                    | 286,911,373,743 | 0.287     | 337     |
+| OME-Zarr (`zarr/`)                    | 252,587,970,292 | 0.253     | 561,099 |
+| Raw + OME-Zarr                        | 539,499,344,035 | 0.539     |         |
+| README estimate for the raw study     |                 | 0.3–0.4   |         |
+| IDR study file (docs/requirements.md) |                 | 0.055     |         |
+
+The raw study is 0.287 TB, slightly under the README's estimate of 0.3–0.4 TB, which assumed 25 z planes in every image. IDR's 0.055 TB is about a fifth of the real size. Each raw TIFF is 0.84–1.07 GB. Each converted image takes about 0.75 GB in about 1,665 objects, so the zarr is 88 % of the raw size.
