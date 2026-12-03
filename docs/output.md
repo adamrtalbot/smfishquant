@@ -20,6 +20,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/). For each sampl
 
 Then:
 
+- [Spot summary](#spot-summary) - one table row per image, also shown in MultiQC
 - [Per-image results](#per-image-results) - spot table, label image, overlay and reader I/O record, in one folder per image
 - [Ingest mode](#ingest-mode) - Raw image copy, OME-Zarr conversion and samplesheet (`--mode ingest`)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
@@ -40,6 +41,18 @@ Then:
 </details>
 
 The image folder is named after the samplesheet `image_id`. These files are published through the workflow `output` block in `main.nf`. The raw and CLAHE planes are intermediate and stay in the work directory. On the test fixture (TMR, z=10, tutorial values) the spot table, label TIFF and overlay PNG are byte-identical to the outputs of the Galaxy tools' own scripts in `tests/data/expected/`.
+
+### Spot summary
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `summary/`
+  - `spot_summary.tsv`: one row per image, sorted by image ID.
+
+</details>
+
+Columns: `image_id`, `dataset`, `timepoint`, `replicate` (from the samplesheet; empty when not given), `channel`, `z` (0-based z index or `max`), `spot_count`, and `intensity_mean`, `intensity_median`, `intensity_sd`, `intensity_min`, `intensity_max`. The intensity is the `intensity` column of the Galaxy spot table (the mean of the CLAHE image in the spot). `intensity_sd` is the sample standard deviation (n-1), empty for fewer than two spots. An image without spots has `spot_count` 0 and empty statistics. `SPOTSUMMARY` writes the same table in MultiQC custom-content format, which `multiqc/multiqc_report.html` shows as the "Spot summary" section.
 
 ### Label image and its link to the source image
 

@@ -4,6 +4,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { DETECT_SPOTS           } from '../subworkflows/local/detect_spots'
+include { SPOTSUMMARY           } from '../modules/local/spotsummary/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -38,6 +39,15 @@ workflow SMFISHQUANT {
     DETECT_SPOTS(ch_samplesheet, channel_label, z_index, projection)
 
     //
+    // MODULE: One table row per image (count and intensity statistics), published and shown in MultiQC
+    //
+    SPOTSUMMARY(
+        DETECT_SPOTS.out.spots
+            .toSortedList { a, b -> a[0].id <=> b[0].id }
+            .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
+    )
+
+    //
     // Collate and save software versions
     //
     def topic_versions = channel.topic("versions")
@@ -70,6 +80,7 @@ workflow SMFISHQUANT {
     // MODULE: MultiQC
     //
     ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
+    ch_multiqc_files = ch_multiqc_files.mix(SPOTSUMMARY.out.mqc)
     def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
     def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
     ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
@@ -98,6 +109,7 @@ workflow SMFISHQUANT {
     labels_tif     = DETECT_SPOTS.out.labels_tif  // channel: [ val(meta), path(labels.tif) ]
     labels_zarr    = DETECT_SPOTS.out.labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ]
     overlay        = DETECT_SPOTS.out.overlay     // channel: [ val(meta), path(png) ]
+    summary        = SPOTSUMMARY.out.tsv         // channel: path(spot_summary.tsv)
     multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }

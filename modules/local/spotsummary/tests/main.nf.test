@@ -1,0 +1,72 @@
+nextflow_process {
+
+    name "Test Process SPOTSUMMARY"
+    script "../main.nf"
+    process "SPOTSUMMARY"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "spotsummary"
+
+    // One image with spots (Galaxy expected TSV, z=10, tutorial values) and one with none (empty TSV).
+    // Reference values are computed here with awk, independently of the module's Python.
+    test("Galaxy expected spot tables - count and intensity statistics") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [
+                        [ id:'fixture_TMR_z10', dataset:'idr0047', timepoint:'10min', replicate:'1', channel:'TMR', z:10 ],
+                        [ id:'fixture_TMR_max', dataset:'idr0047', timepoint:'10min', replicate:'1', channel:'TMR', z:'max' ],
+                    ],
+                    [
+                        file("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv", checkIfExists: true),
+                        file("${projectDir}/tests/data/expected/fixture_TMR_max_spots_tutorial.tsv", checkIfExists: true),
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def tsv = path(process.out.tsv[0])
+            def lines = tsv.readLines()
+            assert lines[0].split('\t').toList() == ['image_id', 'dataset', 'timepoint', 'replicate', 'channel', 'z',
+                'spot_count', 'intensity_mean', 'intensity_median', 'intensity_sd', 'intensity_min', 'intensity_max']
+            assert lines.size() == 3
+            def rows = lines.tail().collectEntries { [it.split('\t', -1)[0], it.split('\t', -1).toList()] }
+
+            // independent reference: awk over the intensity column (6) of the same TSV
+            def src = "${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv"
+            def awk = ['bash', '-c', """tail -n +2 '${src}' | cut -f6 | sort -g | awk '
+                { v[NR] = \$1 + 0; s += \$1; ss += \$1 * \$1 }
+                END {
+                    n = NR; m = s / n; sd = sqrt((ss - n * m * m) / (n - 1))
+                    med = (n % 2) ? v[(n + 1) / 2] : (v[n / 2] + v[n / 2 + 1]) / 2
+                    printf "%d %.10g %.10g %.10g %.10g %.10g", n, m, med, sd, v[1], v[n]
+                }'"""].execute().text.trim().split(' ')
+            def row = rows['fixture_TMR_z10']
+            assert row[1..5] == ['idr0047', '10min', '1', 'TMR', '10']
+            assert row[6].toInteger() == awk[0].toInteger()
+            assert row[6].toInteger() == new File(src).readLines().size() - 1
+            (1..4).each { i ->
+                def got = new BigDecimal(row[6 + i])
+                def want = new BigDecimal(awk[i])
+                assert Math.abs(got - want) <= want.abs() * 5e-7 : "column ${6 + i}: ${got} vs ${want}"
+            }
+            // no spots: count 0, empty statistics
+            def empty = rows['fixture_TMR_max']
+            assert empty[5] == 'max'
+            assert empty[6] == '0'
+            assert empty[7..11].every { it == '' }
+            // MultiQC custom content: comment header, then the same rows
+            def mqc = path(process.out.mqc[0]).readLines()
+            assert mqc[0] == "# id: 'spot_summary'"
+            assert mqc.findAll { !it.startsWith('#') }.size() == 3
+            assert mqc.find { !it.startsWith('#') }.startsWith('Image\t')
+        }
+    }
+}
