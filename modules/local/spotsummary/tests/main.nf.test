@@ -20,10 +20,12 @@ nextflow_process {
                     [
                         [ id:'fixture_TMR_z10', dataset:'idr0047', timepoint:'10min', replicate:'1', channel:'TMR', z:10 ],
                         [ id:'fixture_TMR_max', dataset:'idr0047', timepoint:'10min', replicate:'1', channel:'TMR', z:'max' ],
+                        [ id:'fixture_TMR_z0', dataset:'idr0047', timepoint:0, replicate:0, channel:'TMR', z:0 ],
                     ],
                     [
                         file("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv", checkIfExists: true),
                         file("${projectDir}/tests/data/expected/fixture_TMR_max_spots_tutorial.tsv", checkIfExists: true),
+                        file("${projectDir}/tests/data/expected/fixture_TMR_z10_spots_tutorial.tsv", checkIfExists: true),
                     ]
                 ]
                 """
@@ -32,11 +34,12 @@ nextflow_process {
 
         then {
             assert process.success
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
             def tsv = path(process.out.tsv[0])
             def lines = tsv.readLines()
             assert lines[0].split('\t').toList() == ['image_id', 'dataset', 'timepoint', 'replicate', 'channel', 'z',
                 'spot_count', 'intensity_mean', 'intensity_median', 'intensity_sd', 'intensity_min', 'intensity_max']
-            assert lines.size() == 3
+            assert lines.size() == 4
             def rows = lines.tail().collectEntries { [it.split('\t', -1)[0], it.split('\t', -1).toList()] }
 
             // independent reference: awk over the intensity column (6) of the same TSV
@@ -57,6 +60,8 @@ nextflow_process {
                 def want = new BigDecimal(awk[i])
                 assert Math.abs(got - want) <= want.abs() * 5e-7 : "column ${6 + i}: ${got} vs ${want}"
             }
+            // falsy-but-valid metadata (z 0, timepoint 0, replicate 0) must not become ''
+            assert rows['fixture_TMR_z0'][2, 3, 5] == ['0', '0', '0']
             // no spots: count 0, empty statistics
             def empty = rows['fixture_TMR_max']
             assert empty[5] == 'max'
@@ -65,7 +70,7 @@ nextflow_process {
             // MultiQC custom content: comment header, then the same rows
             def mqc = path(process.out.mqc[0]).readLines()
             assert mqc[0] == "# id: 'spot_summary'"
-            assert mqc.findAll { !it.startsWith('#') }.size() == 3
+            assert mqc.findAll { !it.startsWith('#') }.size() == 4
             assert mqc.find { !it.startsWith('#') }.startsWith('Image\t')
         }
     }

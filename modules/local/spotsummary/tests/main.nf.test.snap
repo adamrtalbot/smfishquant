@@ -1,0 +1,20 @@
+{
+    "Galaxy expected spot tables - count and intensity statistics": {
+        "content": [
+            {
+                "versions": [
+                    [
+                        "SPOTSUMMARY",
+                        "python",
+                        "3.9.23"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T19:20:40.604267012",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

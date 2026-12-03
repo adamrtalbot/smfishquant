@@ -18,9 +18,10 @@ process SPOTSUMMARY {
     prefix = task.ext.prefix ?: 'spot_summary'
     def tsv_list = tsvs instanceof List ? tsvs : [tsvs]
     // one record per image: the meta columns and the name of its staged spot table
+    // keep falsy but valid values (z 0, timepoint 0) instead of turning them into ''
     def rows_json = groovy.json.JsonOutput.toJson(
         [metas, tsv_list].transpose().collect { meta, tsv ->
-            [meta.id, meta.dataset ?: '', meta.timepoint ?: '', meta.replicate ?: '', meta.channel ?: '', meta.z ?: '', tsv.name]
+            [meta.id] + ['dataset', 'timepoint', 'replicate', 'channel', 'z'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name]
         }
     )
     """
