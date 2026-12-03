@@ -30,8 +30,11 @@ nextflow_pipeline {
                     def ids = graph.collect { it['@id'] }
                     assert 'samplesheet_test.csv' in ids
                     assert ids.any { it.endsWith('/input/value') }
-                    assert 'fixture_4496763/fixture_4496763.io.json' in ids
-                    assert 'fixture_4496763/fixture_4496763.spots.tsv' in ids
+                    // every image in the test samplesheet
+                    ['fixture_4496763', 'fixture_4496763_copy'].each { id ->
+                        assert "${id}/${id}.io.json".toString() in ids
+                        assert "${id}/${id}.spots.tsv".toString() in ids
+                    }
                     // relative to the crate root, so the crate validates as workflow-run-crate-0.5
                     assert 'pipeline_info/nf_core_smfishquant_software_mqc_versions.yml' in ids
                 },
