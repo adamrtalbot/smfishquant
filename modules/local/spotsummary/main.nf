@@ -1,4 +1,5 @@
 process SPOTSUMMARY {
+    tag "spot_summary"
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
