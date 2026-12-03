@@ -14,11 +14,19 @@ nextflow_pipeline {
 
         then {
             // stable_name: All files + folders in ${params.outdir}/ with a stable name
-            def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: [
+                'pipeline_info/*.{html,json,txt}',
+                // nf-prov writes the crate and copies the workflow files and the samplesheet next to it; the crate holds timestamps and absolute paths and is asserted below
+                'ro-crate-metadata.json', 'README.md', 'main.nf', 'nextflow.config', 'nextflow_schema.json', 'samplesheet_test.csv'
+            ])
             // stable_path: per-image files whose content is stable (the Galaxy tools' outputs are byte-reproducible)
             def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*.spots.tsv', '*/*.labels.tif', '*/*.overlay.png'])
             assert workflow.success
             assertAll(
+                // Workflow Run RO-Crate (nf-prov) with the samplesheet, the input parameter and the per-image outputs
+                { assert file("${params.outdir}/ro-crate-metadata.json").exists() },
+                { assert file("${params.outdir}/ro-crate-metadata.json").text.contains('"samplesheet_test.csv"') },
+                { assert file("${params.outdir}/ro-crate-metadata.json").text.contains('.io.json') },
                 { assert snapshot(
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
