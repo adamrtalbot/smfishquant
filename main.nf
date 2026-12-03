@@ -67,6 +67,7 @@ workflow NFCORE_SMFISHQUANT {
     labels_tif     = SMFISHQUANT.out.labels_tif     // channel: [ val(meta), path(labels.tif) ]
     labels_zarr    = SMFISHQUANT.out.labels_zarr    // channel: [ val(meta), path(labels.ome.zarr) ]
     overlay        = SMFISHQUANT.out.overlay        // channel: [ val(meta), path(png) ]
+    summary        = SMFISHQUANT.out.summary        // channel: path(spot_summary.tsv)
     multiqc_report = SMFISHQUANT.out.multiqc_report // channel: /path/to/multiqc_report.html
     versions_yml   = SMFISHQUANT.out.versions_yml   // channel: path(software_versions.yml)
 }
@@ -101,6 +102,7 @@ workflow {
     def ch_labels_tif  = channel.empty()
     def ch_labels_zarr = channel.empty()
     def ch_overlay     = channel.empty()
+    def ch_summary     = channel.empty()
     def multiqc_report = channel.empty()
     def versions_yml   = channel.empty()
     if (params.mode == 'ingest') {
@@ -125,6 +127,7 @@ workflow {
         ch_labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
         ch_labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
         ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
+        ch_summary     = NFCORE_SMFISHQUANT.out.summary
         multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
         versions_yml   = NFCORE_SMFISHQUANT.out.versions_yml
     }
@@ -147,6 +150,7 @@ workflow {
     labels_zarr = ch_labels_zarr
     overlay     = ch_overlay
     versions    = versions_yml
+    summary     = ch_summary
 }
 
 /*
@@ -173,6 +177,9 @@ output {
     }
     versions {
         path 'pipeline_info'
+    }
+    summary {
+        path 'summary'
     }
 }
 

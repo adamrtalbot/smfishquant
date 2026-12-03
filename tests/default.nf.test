@@ -20,8 +20,14 @@ nextflow_pipeline {
                 'ro-crate-metadata.json', 'README.md', 'main.nf', 'nextflow.config', 'nextflow_schema.json', 'samplesheet_test.csv'
             ])
             // stable_path: per-image files whose content is stable (the Galaxy tools' outputs are byte-reproducible)
-            def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*.spots.tsv', '*/*.labels.tif', '*/*.overlay.png'])
+            def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*.spots.tsv', '*/*.labels.tif', '*/*.overlay.png', 'summary/spot_summary.tsv'])
             assert workflow.success
+            // the MultiQC report exists and holds the spot summary table section and the software versions
+            def report = file("$outputDir/multiqc/multiqc_report.html")
+            assert report.exists()
+            assert report.text.contains('spot_summary')
+            assert report.text.contains('Spot summary')
+            assert path("$outputDir/summary/spot_summary.tsv").readLines().size() == file("${projectDir}/assets/samplesheet_test.csv").readLines().size()
             assertAll(
                 // Workflow Run RO-Crate (nf-prov) with the samplesheet, the input parameter and the per-image outputs
                 { assert file("${params.outdir}/ro-crate-metadata.json").exists() },
