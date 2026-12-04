@@ -74,7 +74,12 @@ nextflow_pipeline {
                 { assert readplaneTasks.size() == 2 },
                 // the rendered template got ext.args from params.zarr_anon
                 { assert readplaneTasks.every { new File(it, '.command.sh').text.contains('ARGS = "--anon".split()') } },
-                { assert path("$outputDir/fixture_4496763/fixture_4496763.spots.tsv").exists() }
+                { assert snapshot(
+                    // Nextflow version removed: CI tests on several Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    // same spots as the default run (tests/data/expected tutorial z10 output)
+                    path("$outputDir/fixture_4496763/fixture_4496763.spots.tsv")
+                ).match() }
             )
         }
     }
