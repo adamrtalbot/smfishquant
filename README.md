@@ -25,7 +25,7 @@
 
 **nf-core/smfishquant** detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It is a Nextflow port of the Galaxy Training Network workflow "2D spot detection". The requirements are in [docs/requirements.md](docs/requirements.md).
 
-Modes (`--mode`): `analysis` (default, spots on OME-Zarr from `--input`), `ingest` (raw images to OME-Zarr), and `full` (both in one run). `-profile test_full` runs `full` on two public idr0047 raw images into your own `--outdir` (run end to end with no credentials and on Seqera Platform, see [docs/runs.md](docs/runs.md)); see [docs/usage.md](docs/usage.md).
+One samplesheet decides what runs: rows with an OME-Zarr (`zarr`) are analysed, rows with a raw image (`raw`) are converted to OME-Zarr and then analysed, and one samplesheet can mix both. Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`. `--convert_only` stops after converting raw rows and writing it. `-profile test_full` converts and analyses two public idr0047 raw images into your own `--outdir`; it is not yet run with this interface. See [docs/usage.md](docs/usage.md).
 
 > [!NOTE]
 > This is a skeleton: the analysis stages are being added. The main workflow currently reads the samplesheet and runs a placeholder per image.
@@ -44,9 +44,12 @@ First, prepare a samplesheet with one row per image:
 `samplesheet.csv`:
 
 ```csv
-image_id,zarr,dataset,timepoint,replicate
-Exp1_rep1_0min_im1,s3://bucket/idr0047/4496763.zarr,idr0047,0min,1
+image_id,zarr,raw,dataset,timepoint,replicate
+Exp1_rep1_0min_im1,s3://bucket/idr0047/4496763.zarr,,idr0047,0min,1
+Exp1_rep1_10min_im1,,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,idr0047,10min,1
 ```
+
+Each row has exactly one of `zarr` (analyse) and `raw` (convert, then analyse).
 
 See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets. The OME-Zarr can be a local path, an `https://` or `s3://` URL, an HPC shared directory or a Kubernetes PVC: see [Where the OME-Zarr can live](docs/usage.md#where-the-ome-zarr-can-live).
 

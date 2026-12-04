@@ -1,5 +1,8 @@
 # Seqera Platform runs
 
+> [!NOTE]
+> Runs recorded here before 2026-12-04 used `--mode ingest|full|analysis`, `--ingest_manifest`, `--ingest_source`, `--ingest_images` and `-profile test_full_ingest`, which no longer exist. The records are unchanged. Equivalent new commands: `--mode ingest` is `--input assets/samplesheet_idr0047_raw.csv --convert_only`; `--mode full` is `--input <samplesheet with raw rows>`; `-profile test_full_ingest` is `-profile test_full --convert_only`; the analysis of converted images is `--input <outdir>/samplesheet_zarr.csv`. See [usage](usage.md#migrating-from---mode).
+
 Workspace `scidev/testing` (162690105070735). Compute environment `smfishquant-london-fusion` (ID `4ZrSry6rREqzrBNbCstz6d`): AWS Batch, eu-west-2, Fusion v2 + Wave + NVMe, EC2 on-demand `c6id`/`m6id`/`r6id`, 0–500 CPUs, allowed buckets `s3://scidev-playground-eu-west-2` and `s3://scidev-playground-permanent`, work dir `s3://scidev-playground-eu-west-2/smfishquant/work`, workspace AWS credential `aws_scidev_playground_feb26` (modelled on `kinnex-london-fusion`; created 2026-12-03). Launched through the Platform API (`POST /workflow/launch` with `mainScript`, because `tw launch` 0.43 has no main-script option), Nextflow 26.04.0. The full-size verification runs (`smfishquant-full-*`, `smfishquant-ebi-*`) were launched with `tw launch smfishquant -r factory/1f8066cf --commit-id <sha>`; their durations are Platform's run duration and include about 5 min of head-job queueing.
 
 Cost is Platform's estimate. "Data read" is what the task read from EBI, from its own report; "Fusion read/write" is Platform's I/O figure.

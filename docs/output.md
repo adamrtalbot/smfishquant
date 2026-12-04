@@ -22,7 +22,7 @@ Then:
 
 - [Spot summary](#spot-summary) - one table row per image, also shown in MultiQC
 - [Per-image results](#per-image-results) - spot table, label image, overlay and reader I/O record, in one folder per image
-- [Ingest mode](#ingest-mode) - Raw image copy, OME-Zarr conversion and samplesheet (`--mode ingest`)
+- [Converted raw rows and the written samplesheet](#converted-raw-rows-and-the-written-samplesheet) - Raw image copy, OME-Zarr conversion and `samplesheet_zarr.csv`
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Provenance](#provenance) - Workflow Run RO-Crate of the run
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
@@ -70,21 +70,18 @@ The label is a standalone image, not a group under the source's `labels/`. The s
 
 The module validates its own output on every run: after writing, the script reads the OME-Zarr back with `ome-zarr` 0.9.0 (`ome_zarr.reader.Reader`) and fails unless the node has the `Label` and `Multiscales` specs and level 0 has the input plane's shape. The module's nf-test additionally checks that level 0 equals the Galaxy label TIFF pixel for pixel, the `smfishquant:source` block, the scale transformation (a source pixel size of `0.1,0.1` in the meta gives `[0.1, 0.1]`) and the versions of the tool, `zarr` and `ome-zarr`, which the script reads from the container at runtime. The `z: max` value is passed through as text like any other `z` and is not tested separately.
 
-### Full mode
-
-`--mode full` publishes everything of the ingest mode below (`raw/`, `zarr/`, `samplesheet_zarr.csv`, the ingest versions file) and, in the same `--outdir`, the per-image analysis results and the summary and MultiQC report of the analysis mode. The analysis reads the Zarr in `zarr/<image_id>.ome.zarr/0`.
-
-### Ingest mode
+### Converted raw rows and the written samplesheet
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
-- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
-- `samplesheet_zarr.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
-- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
+- `raw/<dataset>/`: the raw files of `raw` rows with an `http(s)://` or `ftp://` location, copied by the run (`raw/<image_id>/` for a row without a dataset). Not written for local or `s3://` raw files, which are used in place.
+- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per `raw` row, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
+- `samplesheet_zarr.csv`: always written. One row per image, columns `image_id,zarr,dataset,timepoint,replicate`: `zarr` rows at their resolved location, converted rows at `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and is valid as `--input` of a later run, which analyses every image without converting again.
 
 </details>
+
+The file is called `samplesheet_zarr.csv`, not `samplesheet.csv`, because the nf-prov plugin copies the `--input` file into the outdir under its own name, so a file written as `samplesheet.csv` would be overwritten by an input of that name. With `--convert_only` the run stops after these files: there are no per-image results, summary or MultiQC report.
 
 ### MultiQC
 

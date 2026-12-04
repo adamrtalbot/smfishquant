@@ -1,5 +1,8 @@
 # Full-size verification: 337 ingested idr0047 images and the public EBI OME-Zarr
 
+> [!NOTE]
+> Runs recorded here before 2026-12-04 used `--mode ingest|full|analysis`, `--ingest_manifest`, `--ingest_source`, `--ingest_images` and `-profile test_full_ingest`, which no longer exist. The records are unchanged. Equivalent new commands: `--mode ingest` is `--input assets/samplesheet_idr0047_raw.csv --convert_only`; `--mode full` is `--input <samplesheet with raw rows>`; `-profile test_full_ingest` is `-profile test_full --convert_only`; the analysis of converted images is `--input <outdir>/samplesheet_zarr.csv`. See [usage](usage.md#migrating-from---mode).
+
 Date: 2026-12-03. Pipeline commit `73a38e1` (branch `factory/1f8066cf`: local `main` at `b76975f` plus the one-row EBI samplesheet and the `OMEZARR_READPLANE` fix below). Seqera Platform workspace `scidev/testing`, compute environment `smfishquant-london-fusion`, Nextflow 26.04.0, work dir `s3://scidev-playground-eu-west-2/smfishquant/work`. Settings: channel `TMR`, default (tutorial) spot values, absolute threshold 0.25 and boundary 10. Run URLs, durations, costs and sizes are in [runs.md](runs.md).
 
 | Run                             | What                                                                                                    | Outdir (`s3://scidev-playground-permanent/smfishquant/results/`) | Result                           |
