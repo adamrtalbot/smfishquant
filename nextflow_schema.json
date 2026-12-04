@@ -29,6 +29,12 @@
                     "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` URLs only; `https://` URLs and local paths ignore it. Without it, `s3://` uses the default AWS credential chain.",
                     "fa_icon": "fas fa-user-secret"
                 },
+                "convert_only": {
+                    "type": "boolean",
+                    "description": "Stop after converting the raw rows and writing the samplesheet; no analysis runs.",
+                    "help_text": "Only stops the pipeline early: raw rows are converted and published, `<outdir>/samplesheet_zarr.csv` is written (zarr rows included, at their resolved location) and no spot detection or MultiQC runs. It does not change which rows are read. Run again with `--input <outdir>/samplesheet_zarr.csv` to analyse every image. This replaces the removed `test_full_ingest` profile: use `-profile test_full --convert_only`.",
+                    "fa_icon": "fas fa-hand-paper"
+                },
                 "skip_zarr_check": {
                     "type": "boolean",
                     "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs`.",

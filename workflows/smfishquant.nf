@@ -28,24 +28,43 @@ workflow SMFISHQUANT {
     multiqc_logo
     multiqc_methods_description
     outdir
+    convert_only   // boolean: stop after the conversion, no analysis and no MultiQC
 
     main:
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
-    //
-    // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
-    //
-    DETECT_SPOTS(ch_samplesheet, channel_label, z_index, projection)
+    def ch_io = channel.empty()
+    def ch_spots = channel.empty()
+    def ch_labels_tif = channel.empty()
+    def ch_labels_zarr = channel.empty()
+    def ch_overlay = channel.empty()
+    def ch_summary = channel.empty()
+    def ch_multiqc_report = channel.empty()
+    def ch_analysis_mqc = channel.empty()
 
-    //
-    // MODULE: One table row per image (count and intensity statistics), published and shown in MultiQC
-    //
-    SPOTSUMMARY(
-        DETECT_SPOTS.out.spots
-            .toSortedList { a, b -> a[0].id <=> b[0].id }
-            .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
-    )
+    if (!convert_only) {
+        //
+        // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
+        //
+        DETECT_SPOTS(ch_samplesheet, channel_label, z_index, projection)
+        ch_io = DETECT_SPOTS.out.io
+        ch_spots = DETECT_SPOTS.out.spots
+        ch_labels_tif = DETECT_SPOTS.out.labels_tif
+        ch_labels_zarr = DETECT_SPOTS.out.labels_zarr
+        ch_overlay = DETECT_SPOTS.out.overlay
+
+        //
+        // MODULE: One table row per image (count and intensity statistics), published and shown in MultiQC
+        //
+        SPOTSUMMARY(
+            DETECT_SPOTS.out.spots
+                .toSortedList { a, b -> a[0].id <=> b[0].id }
+                .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
+        )
+        ch_summary = SPOTSUMMARY.out.tsv
+        ch_analysis_mqc = SPOTSUMMARY.out.mqc
+    }
 
     //
     // Collate and save software versions
@@ -75,41 +94,45 @@ workflow SMFISHQUANT {
             newLine: true
         )
 
-    //
-    // MODULE: MultiQC
-    //
-    ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
-    ch_multiqc_files = ch_multiqc_files.mix(SPOTSUMMARY.out.mqc)
-    def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
-    def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
-    ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
-    def ch_multiqc_custom_methods_description = multiqc_methods_description
-        ? file(multiqc_methods_description, checkIfExists: true)
-        : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
-    def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
-    ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
-    MULTIQC(
-        ch_multiqc_files.flatten().collect().map { files ->
-            [
-                [id: 'smfishquant'],
-                files,
-                multiqc_config
-                    ? file(multiqc_config, checkIfExists: true)
-                    : file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true),
-                multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
-                [],
-                [],
-            ]
-        }
-    )
+    if (!convert_only) {
+        //
+        // MODULE: MultiQC
+        //
+        ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
+        ch_multiqc_files = ch_multiqc_files.mix(ch_analysis_mqc)
+        def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
+        def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
+        ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
+        def ch_multiqc_custom_methods_description = multiqc_methods_description
+            ? file(multiqc_methods_description, checkIfExists: true)
+            : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
+        def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
+        ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
+        MULTIQC(
+            ch_multiqc_files.flatten().collect().map { files ->
+                [
+                    [id: 'smfishquant'],
+                    files,
+                    multiqc_config
+                        ? file(multiqc_config, checkIfExists: true)
+                        : file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true),
+                    multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
+                    [],
+                    [],
+                ]
+            }
+        )
+        ch_multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList()
+    }
+
     emit:
-    io             = DETECT_SPOTS.out.io          // channel: [ val(meta), path(io.json) ]
-    spots          = DETECT_SPOTS.out.spots       // channel: [ val(meta), path(tsv) ]
-    labels_tif     = DETECT_SPOTS.out.labels_tif  // channel: [ val(meta), path(labels.tif) ]
-    labels_zarr    = DETECT_SPOTS.out.labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ]
-    overlay        = DETECT_SPOTS.out.overlay     // channel: [ val(meta), path(png) ]
-    summary        = SPOTSUMMARY.out.tsv         // channel: path(spot_summary.tsv)
-    multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    io             = ch_io          // channel: [ val(meta), path(io.json) ]
+    spots          = ch_spots       // channel: [ val(meta), path(tsv) ]
+    labels_tif     = ch_labels_tif  // channel: [ val(meta), path(labels.tif) ]
+    labels_zarr    = ch_labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ]
+    overlay        = ch_overlay     // channel: [ val(meta), path(png) ]
+    summary        = ch_summary         // channel: path(spot_summary.tsv)
+    multiqc_report = ch_multiqc_report // channel: /path/to/multiqc_report.html
     versions_yml   = ch_collated_versions        // channel: path(software_versions.yml), published to pipeline_info/
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }

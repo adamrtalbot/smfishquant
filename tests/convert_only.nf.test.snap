@@ -1,0 +1,21 @@
+{
+    "mixed rows --convert_only: raw row converted, no analysis, samplesheet written": {
+        "content": [
+            {
+                "BIOFORMATS2RAW": {
+                    "bio-formats": "8.5.0",
+                    "bioformats2raw": "0.12.1",
+                    "ngff": 0.4
+                },
+                "Workflow": {
+                    "nf-core/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-04T15:35:23.001016418",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
