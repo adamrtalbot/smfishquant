@@ -1,9 +1,8 @@
 #!/usr/bin/env nextflow
 /*
  * Standalone script that cuts the smfishquant verification fixtures from public idr0047 data.
- * Launched on Seqera Platform (workspace scidev/testing) from the repository with
- *   --main-script tests/data/make_fixtures/main.nf
- * It is not part of the pipeline. See docs/data_facts.md (Fixture provenance) and docs/runs.md.
+ * Run it from the repository with --main-script tests/data/make_fixtures/main.nf.
+ * It is not part of the pipeline; tests/data/README.md lists what it writes.
  */
 
 params.outdir = null

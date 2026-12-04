@@ -12,4 +12,4 @@ Unmodified copies of the Galaxy tools' own scripts and XML wrappers from
 | `overlay_images` 0.0.4+galaxy4 | `overlay_images/` | ff603a379ea97d7c7cdf2f424d92dbbca865bae4 |
 
 Each commit is the last one in which the tool XML carries that version, so it is the revision
-the Tool Shed serves for the version. See `docs/galaxy_tools.md`.
+the Tool Shed serves for the version.
