@@ -140,11 +140,14 @@ workflow {
     versions    = NFCORE_SMFISHQUANT.out.versions_yml
     summary     = NFCORE_SMFISHQUANT.out.summary
     samplesheet = WRITE_SAMPLESHEET.out.samplesheet
+    raw_images  = CONVERT_RAW.out.raw
+    zarr        = CONVERT_RAW.out.omezarr
 }
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet.csv in <outdir>
+    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet.csv in <outdir>,
+    copied raw images under <outdir>/raw/<dataset>/, converted OME-Zarr under <outdir>/zarr/
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
@@ -172,6 +175,13 @@ output {
     }
     samplesheet {
         path '.'
+    }
+    raw_images {
+        // raw/<dataset>/, or raw/<image_id>/ for a row without a dataset
+        path { meta, _raw -> "raw/${meta.dataset ?: meta.id}/" }
+    }
+    zarr {
+        path 'zarr'
     }
 }
 

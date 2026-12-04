@@ -157,7 +157,7 @@ nextflow_pipeline {
                 { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
                 { assert path("${outputDir}/summary/spot_summary.tsv").readLines().size() == 3 },
                 // ordering: the analysis read the conversion task's own output (work directory), which exists once
-                // the task is done, and not <outdir>/zarr, whose publishDir copy is not ordered before downstream tasks
+                // the task is done, and not <outdir>/zarr, whose published copy is not ordered before downstream tasks
                 { assert io.contains("/work/") && io.contains("9000001.ome.zarr/0") },
                 { assert !io.contains("${outputDir}/zarr") },
                 // written samplesheet: zarr row at its resolved (absolute) location, raw row at its published Zarr
@@ -165,7 +165,13 @@ nextflow_pipeline {
                     'image_id,zarr,dataset,timepoint,replicate',
                     "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString(),
                     "fixture_4496763,${fixture},idr0047,0min,1".toString()
-                ] }
+                ] },
+                // spot tables of both kinds of row (Galaxy output is byte-reproducible) and the conversion and analysis versions
+                { assert snapshot(
+                    path("${outputDir}/fixture_4496763/fixture_4496763.spots.tsv"),
+                    path("${outputDir}/9000001/9000001.spots.tsv"),
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                ).match() }
             )
         }
     }
