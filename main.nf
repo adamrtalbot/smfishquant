@@ -1,11 +1,9 @@
 #!/usr/bin/env nextflow
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    nf-core/smfishquant
+    adamrtalbot/smfishquant
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Github : https://github.com/nf-core/smfishquant
-    Website: https://nf-co.re/smfishquant
-    Slack  : https://nfcore.slack.com/channels/smfishquant
+    Github : https://github.com/adamrtalbot/smfishquant
 ----------------------------------------------------------------------------------------
 */
 

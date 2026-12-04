@@ -1,6 +1,6 @@
 {
-    "name": "nf-core/smfishquant",
-    "homePage": "https://github.com/nf-core/smfishquant",
+    "name": "adamrtalbot/smfishquant",
+    "homePage": "https://github.com/adamrtalbot/smfishquant",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {

@@ -30,7 +30,7 @@
                     "python": "3.9.23"
                 },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0"
+                    "adamrtalbot/smfishquant": "v1.0.0"
                 }
             },
             "fixture_4496763.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6"

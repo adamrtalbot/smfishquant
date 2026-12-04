@@ -1,11 +1,15 @@
-# nf-core/smfishquant: Changelog
+# adamrtalbot/smfishquant: Changelog
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## v1.0.0 - [2026-12-03]
 
-Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co.re/) template.
+Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://nf-co.re/) template.
+
+### `Changed`
+
+- Renamed the pipeline org from nf-core to adamrtalbot: `adamrtalbot/smfishquant` in the manifest, `.nf-core.yml`, schemas, banners, GitHub templates and docs. The pipeline is hosted at github.com/adamrtalbot/smfishquant and is not an nf-core release. `manifest.defaultBranch` is `main`.
 
 ### `Added`
 

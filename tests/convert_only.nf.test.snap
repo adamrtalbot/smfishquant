@@ -8,7 +8,7 @@
                     "ngff": 0.4
                 },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0"
+                    "adamrtalbot/smfishquant": "v1.0.0"
                 }
             }
         ],
