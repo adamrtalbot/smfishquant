@@ -2,12 +2,12 @@
 
 Date: 2026-12-03. Pipeline commit `73a38e1` (branch `factory/1f8066cf`: local `main` at `b76975f` plus the one-row EBI samplesheet and the `OMEZARR_READPLANE` fix below). Seqera Platform workspace `scidev/testing`, compute environment `smfishquant-london-fusion`, Nextflow 26.04.0, work dir `s3://scidev-playground-eu-west-2/smfishquant/work`. Settings: channel `TMR`, default (tutorial) spot values, absolute threshold 0.25 and boundary 10. Run URLs, durations, costs and sizes are in [runs.md](runs.md).
 
-| Run                             | What                                                                       | Outdir (`s3://scidev-playground-permanent/smfishquant/results/`) | Result                           |
-| ------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
-| `smfishquant-full-z10-2`        | `-profile test_full` (337-row ingested samplesheet), z = 10                | `idr0047_z10/`                                                   | succeeded, 1,629 tasks, 0 failed |
-| `smfishquant-full-max-2`        | the same with `--projection max`                                           | `idr0047_max/`                                                   | succeeded, 1,645 tasks, 0 failed |
-| `smfishquant-ebi-4496763-z10-2` | `assets/samplesheet_ebi_4496763.csv`: the public `4496763.zarr` over https | `ebi_4496763/z10/`                                               | succeeded                        |
-| `smfishquant-ebi-4496763-max-2` | the same with `--projection max`                                           | `ebi_4496763/max/`                                               | succeeded                        |
+| Run                             | What                                                                                                    | Outdir (`s3://scidev-playground-permanent/smfishquant/results/`) | Result                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| `smfishquant-full-z10-2`        | `--input` the 337-row ingested samplesheet (then `-profile test_full`, now `test_full_idr0047`), z = 10 | `idr0047_z10/`                                                   | succeeded, 1,629 tasks, 0 failed |
+| `smfishquant-full-max-2`        | the same with `--projection max`                                                                        | `idr0047_max/`                                                   | succeeded, 1,645 tasks, 0 failed |
+| `smfishquant-ebi-4496763-z10-2` | `assets/samplesheet_ebi_4496763.csv`: the public `4496763.zarr` over https                              | `ebi_4496763/z10/`                                               | succeeded                        |
+| `smfishquant-ebi-4496763-max-2` | the same with `--projection max`                                                                        | `ebi_4496763/max/`                                               | succeeded                        |
 
 The EBI runs take their samplesheet from the cloned repository through a launch config, `params.input = "${projectDir}/assets/samplesheet_ebi_4496763.csv"`, because the Factory host cannot write to S3.
 

@@ -35,8 +35,8 @@ workflow PIPELINE_INITIALISATION {
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
-    mode              //  string: 'analysis' or 'ingest'
-    ingest_manifest   //  string: Path to the ingest manifest (TSV), read in ingest mode only
+    mode              //  string: 'analysis', 'ingest' or 'full'
+    ingest_manifest   //  string: Path to the ingest manifest (TSV), read in the ingest and full modes
 
     main:
 
@@ -117,8 +117,8 @@ workflow PIPELINE_INITIALISATION {
             .map { meta, zarr -> [ meta, resolveZarrLocation(zarr, file(input).parent) ] }
         : channel.empty()
 
-    // Ingest mode: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
-    def ch_ingest_manifest = mode == 'ingest'
+    // Ingest and full modes: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
+    def ch_ingest_manifest = mode in ['ingest', 'full']
         ? channel.fromList(samplesheetToList(ingest_manifest, "${projectDir}/assets/schema_ingest_manifest.json"))
             .map { meta, companion -> [ meta + [ id: meta.id.toString() ], companion ] }
         : channel.empty()

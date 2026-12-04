@@ -15,9 +15,9 @@
                 "mode": {
                     "type": "string",
                     "default": "analysis",
-                    "enum": ["analysis", "ingest"],
-                    "description": "Pipeline mode: `analysis` detects spots in the images of --input; `ingest` copies raw images, converts them to OME-Zarr and writes a samplesheet.",
-                    "help_text": "`ingest` runs workflows/ingest.nf with the parameters under 'Ingest options'. `--input` is required in the `analysis` mode only. See [usage docs](https://nf-co.re/smfishquant/usage#ingest-mode).",
+                    "enum": ["analysis", "ingest", "full"],
+                    "description": "Pipeline mode: `analysis` detects spots in the images of --input; `ingest` copies raw images, converts them to OME-Zarr and writes a samplesheet; `full` does the ingest and then detects spots in the converted Zarr in the same run.",
+                    "help_text": "`ingest` and `full` run workflows/ingest.nf with the parameters under 'Ingest options'; `full` then runs the analysis on the Zarr written to `<outdir>/zarr`. `--input` is required in the `analysis` mode only. See [usage docs](https://nf-co.re/smfishquant/usage#ingest-mode).",
                     "fa_icon": "fas fa-random"
                 },
                 "input": {
@@ -68,7 +68,7 @@
             "title": "Ingest options",
             "type": "object",
             "fa_icon": "fas fa-cloud-download-alt",
-            "description": "Used with `--mode ingest` only: copy raw images, convert them to OME-Zarr with bioformats2raw and write a samplesheet for the analysis mode.",
+            "description": "Used with `--mode ingest` and `--mode full` only: copy raw images, convert them to OME-Zarr with bioformats2raw and write a samplesheet for the analysis mode.",
             "properties": {
                 "ingest_manifest": {
                     "type": "string",

@@ -64,9 +64,23 @@ workflow INGEST {
     def zarr_base = outdir ==~ /^[a-z][a-z0-9+.-]*:\/\/.+/
         ? outdir.toString().replaceAll('/+$', '')
         : file(outdir).toAbsolutePath().toString()
-    def ch_samplesheet = BIOFORMATS2RAW.out.omezarr
+    def ch_published = BIOFORMATS2RAW.out.omezarr
         .map { meta, zarr ->
-            [ meta.id, "${zarr_base}/zarr/${zarr.name}/0", meta.dataset, meta.timepoint, meta.replicate ].join(',')
+            [ [ id: meta.id, dataset: meta.dataset, timepoint: meta.timepoint, replicate: meta.replicate ], "${zarr_base}/zarr/${zarr.name}/0".toString() ]
+        }
+    // [ meta, location ]: input of the analysis in --mode full. This is the task's own output (its work
+    // directory), not the published copy: the publishDir copy runs on a separate transfer thread and Nextflow
+    // does not order it before downstream tasks, so reading <outdir>/zarr could race with it (on an s3://
+    // --outdir in particular). The task output is complete when the value is emitted, so the order is a channel dependency.
+    def ch_locations = BIOFORMATS2RAW.out.omezarr
+        .map { meta, zarr ->
+            def uri = zarr.toUriString()
+            [ [ id: meta.id, dataset: meta.dataset, timepoint: meta.timepoint, replicate: meta.replicate ], (uri.startsWith('file:') ? zarr.toString() : uri) + '/0' ]
+        }
+    // The samplesheet lists the published locations (<outdir>/zarr/<id>.ome.zarr/0)
+    def ch_samplesheet = ch_published
+        .map { meta, location ->
+            [ meta.id, location, meta.dataset, meta.timepoint, meta.replicate ].join(',')
         }
         .collectFile(
             name: 'samplesheet.csv',
@@ -111,6 +125,7 @@ workflow INGEST {
 
     emit:
     omezarr     = BIOFORMATS2RAW.out.omezarr // channel: [ val(meta), path(ome.zarr) ]
+    locations   = ch_locations               // channel: [ val(meta), val(zarr location) ], task output, input of the analysis
     samplesheet = ch_samplesheet             // channel: path(samplesheet.csv)
 }
 

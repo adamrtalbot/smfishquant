@@ -25,6 +25,8 @@
 
 **nf-core/smfishquant** detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It is a Nextflow port of the Galaxy Training Network workflow "2D spot detection". The requirements are in [docs/requirements.md](docs/requirements.md).
 
+Modes (`--mode`): `analysis` (default, spots on OME-Zarr from `--input`), `ingest` (raw images to OME-Zarr), and `full` (both in one run). `-profile test_full` runs `full` on two public idr0047 raw images into your own `--outdir` (not yet run end to end by an independent user); see [docs/usage.md](docs/usage.md).
+
 > [!NOTE]
 > This is a skeleton: the analysis stages are being added. The main workflow currently reads the samplesheet and runs a placeholder per image.
 
