@@ -92,6 +92,8 @@ For more details and further functionality, please refer to the [usage documenta
 
 ## Pipeline output
 
+Each analysed image gets a folder `<outdir>/<image_id>/` with its spot table, label image (TIFF and OME-Zarr), overlay and plane-reader record. `<outdir>/samples.csv` lists one row per analysed image with its samplesheet metadata, the OME-Zarr it was read from and the absolute paths of its result files. `<outdir>/summary/spot_summary.tsv` and the MultiQC report summarise the run.
+
 To see the results of an example test run with a full size dataset refer to the [results](https://nf-co.re/smfishquant/results) tab on the nf-core website pipeline page.
 For more details about the output files and reports, see the [output documentation](docs/output.md).
 

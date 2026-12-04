@@ -14,6 +14,7 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 - Samplesheet schema (`image_id`, `zarr`, `raw`, `dataset`, `timepoint`, `replicate`); relative paths resolve against the samplesheet directory
 - Raw rows: a raw image is copied (nf-core `aria2`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`) and analysed in the same run
 - Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`
+- `<outdir>/samples.csv`: one row per analysed image (`image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay`) with absolute paths to its published files; images without spots have empty `labels_tif`, `labels_zarr` and `overlay` cells; not written with `--convert_only`
 - `--convert_only`: stop after converting raw rows and writing `<outdir>/samplesheet_zarr.csv`
 - `--zarr_anon` (anonymous `s3://` reads), `--zarr_mount` (bind mount for local OME-Zarr paths) and `--skip_zarr_check` (preflight check that each `zarr` exists)
 - `test_full` profile: two public idr0047 raw images, no credentials needed; optional `test_full_idr0047` profile for all 337 converted images in a private bucket

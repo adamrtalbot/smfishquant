@@ -84,6 +84,11 @@ nextflow_pipeline {
                     'image_id,zarr,dataset,timepoint,replicate',
                     "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString()
                 ] },
+                // samples.csv lists the published Zarr (as samplesheet_zarr.csv does), not the work-directory copy the analysis read
+                // (Nextflow 26.04 quotes every value of an index, 26.10 only values that need it)
+                { assert path("${outputDir}/samples.csv").readLines()[1].split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') }[0..4] == [
+                    '9000001', 'Synth_rep1', '10min', '1', "${outputDir}/zarr/9000001.ome.zarr/0".toString()
+                ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 1 images, valid against assets/schema_input.json") },
                 { assert snapshot(

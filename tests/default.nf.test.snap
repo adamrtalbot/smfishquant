@@ -76,6 +76,7 @@
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/nf_core_smfishquant_software_mqc_versions.yml",
+                "samples.csv",
                 "samplesheet_zarr.csv",
                 "summary",
                 "summary/spot_summary.tsv"
@@ -90,7 +91,40 @@
                 "spot_summary.tsv:md5,935deff2c500304fd71d83034edb0cbf"
             ]
         ],
-        "timestamp": "2026-12-04T15:15:10.019737322",
+        "timestamp": "2026-12-04T16:53:44.578020384",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "-profile test --projection max: zero-spot images keep a samples.csv row without label image or overlay": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "nf-core/smfishquant": "v1.0.0"
+                }
+            },
+            "fixture_4496763.spots.tsv:md5,68b329da9893e34099c7d8ad5cb9c940"
+        ],
+        "timestamp": "2026-12-04T16:54:11.395139067",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
