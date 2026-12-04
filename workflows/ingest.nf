@@ -83,7 +83,7 @@ workflow INGEST {
             [ meta.id, location, meta.dataset, meta.timepoint, meta.replicate ].join(',')
         }
         .collectFile(
-            name: 'samplesheet.csv',
+            name: 'samplesheet_zarr.csv',
             storeDir: outdir,
             seed: 'image_id,zarr,dataset,timepoint,replicate',
             newLine: true,
@@ -126,7 +126,7 @@ workflow INGEST {
     emit:
     omezarr     = BIOFORMATS2RAW.out.omezarr // channel: [ val(meta), path(ome.zarr) ]
     locations   = ch_locations               // channel: [ val(meta), val(zarr location) ], task output, input of the analysis
-    samplesheet = ch_samplesheet             // channel: path(samplesheet.csv)
+    samplesheet = ch_samplesheet             // channel: path(samplesheet_zarr.csv)
 }
 
 /*

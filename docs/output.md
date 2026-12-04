@@ -72,7 +72,7 @@ The module validates its own output on every run: after writing, the script read
 
 ### Full mode
 
-`--mode full` publishes everything of the ingest mode below (`raw/`, `zarr/`, `samplesheet.csv`, the ingest versions file) and, in the same `--outdir`, the per-image analysis results and the summary and MultiQC report of the analysis mode. The analysis reads the Zarr in `zarr/<image_id>.ome.zarr/0`.
+`--mode full` publishes everything of the ingest mode below (`raw/`, `zarr/`, `samplesheet_zarr.csv`, the ingest versions file) and, in the same `--outdir`, the per-image analysis results and the summary and MultiQC report of the analysis mode. The analysis reads the Zarr in `zarr/<image_id>.ome.zarr/0`.
 
 ### Ingest mode
 
@@ -81,7 +81,7 @@ The module validates its own output on every run: after writing, the script read
 
 - `raw/<dataset>/`: the raw files copied from a remote `--ingest_source` (not written when the source is a local path or `s3://`).
 - `zarr/<image_id>.ome.zarr/`: one OME-Zarr per image, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
-- `samplesheet.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
+- `samplesheet_zarr.csv`: one row per converted image, columns `image_id,zarr,dataset,timepoint,replicate`, with `zarr` = `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and can be passed to the analysis mode as `--input`.
 - `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: versions of aria2 and bioformats2raw.
 
 </details>
