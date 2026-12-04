@@ -4,9 +4,13 @@
 
 > _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
 
-## What it is for
+## Introduction
 
-smfishquant counts single-molecule FISH (smFISH) spots in one 2D plane of each image in a samplesheet, and converts raw microscope images to OME-Zarr first when needed.
+smfishquant finds and counts single-molecule RNA FISH (smFISH) spots in one 2D plane of each image in a samplesheet. It reads the plane from OME-Zarr and fetches only the chunks it needs. Rows with a raw microscope image are converted to OME-Zarr first.
+
+It is for imaging scientists and core facilities who count spots across many images. For each image you get a spot table, a label image and an overlay. Each run also writes a summary table, a MultiQC report and `samplesheet_zarr.csv`. See [output.md](output.md) for the files.
+
+![smfishquant metro map](images/smfishquant_metro_map.svg)
 
 ## What you need
 
