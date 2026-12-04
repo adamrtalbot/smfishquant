@@ -45,6 +45,8 @@ The pipeline repository must include the ingest, so that anyone can reproduce th
 
 Choose whether the ingest is a separate workflow in the same repository or a mode of the main pipeline, and say why. It must use the same conventions, containers and tests as the main pipeline.
 
+> **Requirement update, 2026-12-04:** the ingest is no longer a mode. `--mode` and the `--ingest_*` parameters are removed. The samplesheet has `zarr` and `raw` columns, exactly one per row: zarr rows are analysed, raw rows are copied, converted to OME-Zarr and analysed, in the same run. `--convert_only` stops after converting and writing `<outdir>/samplesheet_zarr.csv`, which every run writes and a later run can read as `--input`. See `docs/usage.md`.
+
 Store the ingested study under `s3://scidev-playground-permanent/smfishquant/idr0047/`. Write run work directories under `s3://scidev-playground-eu-west-2/smfishquant/work`.
 
 ## Pipeline

@@ -6,31 +6,66 @@
 
 ## Introduction
 
-nf-core/smfishquant detects smFISH spots in 2D planes of OME-Zarr images. Tests tagged `remote` (they read remote data) live in `*.remote.nf.test` files and are excluded from CI and from default local `nf-test` runs; run one by path.
+nf-core/smfishquant detects smFISH spots in 2D planes of OME-Zarr images. One samplesheet decides what runs: rows with an OME-Zarr are analysed, rows with a raw image are first converted to OME-Zarr and then analysed. Tests tagged `remote` (they read remote data) live in `*.remote.nf.test` files and are excluded from CI and from default local `nf-test` runs; run one by path.
 
 ## Samplesheet input
 
-The samplesheet is a comma-separated file with a header row and one row per image.
+The samplesheet is a comma-separated file with a header row and one row per image. Each row has exactly one of `zarr` and `raw`; one samplesheet can mix both kinds.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
 ```csv title="samplesheet.csv"
-image_id,zarr,dataset,timepoint,replicate
-Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr,idr0047,0min,1
-local_image,/data/local_image.zarr,,,
+image_id,zarr,raw,dataset,timepoint,replicate
+Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr,,idr0047,0min,1
+local_image,/data/local_image.zarr,,,,
+raw_image,,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,Exp1_rep1,10min,1
 ```
 
-| Column      | Description                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------ |
-| `image_id`  | Required. Unique image name, without spaces.                                                           |
-| `zarr`      | Required. Location of the OME-Zarr image: an `s3://` or `https://` URL, or a local path. Never staged. |
-| `dataset`   | Optional. Dataset name.                                                                                |
-| `timepoint` | Optional. Time point, for example `0min`.                                                              |
-| `replicate` | Optional. Replicate number (positive integer).                                                         |
+| Column      | Description                                                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image_id`  | Required. Unique image name, without spaces.                                                                                                                                        |
+| `zarr`      | An OME-Zarr to analyse: an `s3://` or `https://` URL, or a local path. Read in place, never staged. Leave empty when `raw` is set.                                                  |
+| `raw`       | A raw image to convert to OME-Zarr, then analyse: an `http(s)://`, `ftp://` or `s3://` URL (URL-encoded, `%23` for `#`) or a local path. Leave empty when `zarr` is set. See below. |
+| `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                                               |
+| `timepoint` | Optional. Time point, for example `0min`.                                                                                                                                           |
+| `replicate` | Optional. Replicate number (positive integer).                                                                                                                                      |
 
-Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline.
+Unknown columns are rejected, and so is a row with both or neither of `zarr` and `raw`. An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline.
+
+### Raw rows
+
+A raw row is copied if its location is `http(s)://` or `ftp://` (nf-core `aria2`, with retries) and published under `<outdir>/raw/<dataset>/`. A local path or `s3://` location is used in place and not copied. bioformats2raw (nf-core module `bioformats2raw`) converts the image to `<outdir>/zarr/<image_id>.ome.zarr`, and the analysis reads that conversion in the same run. If the raw file is a `.companion.ome`, the files it names (`TiffData`/`UUID FileName`) are fetched from the same folder and staged beside it. The idr0047 raw images are single Micro-Manager OME-TIFFs, so `raw` is the `.tif` itself.
+
+`ARIA2` runs at most 6 downloads at a time with 2 connections each and retries a failed download up to 3 times (`conf/base.config`), because `ftp.ebi.ac.uk` refuses connections when hundreds of downloads start at once.
+
+The converted image is NGFF 0.4 with axes `t, c, z, y, x`, channel names in `omero.channels[].label`, and physical sizes in the level scales where the source has them (idr0047 has a z step of 0.2 µm and no x/y pixel size). `--outdir` must be absolute or a URL; a relative path is made absolute. A local `--outdir` is bind-mounted read-only into the plane reader's container, so on a cloud executor use an `s3://` `--outdir`.
+
+### The samplesheet a run writes
+
+Every run writes `<outdir>/samplesheet_zarr.csv` (columns `image_id,zarr,dataset,timepoint,replicate`): one row per image, with `zarr` at the OME-Zarr location that the run used (zarr rows as resolved, converted rows as `<outdir>/zarr/<image_id>.ome.zarr/0`). It is valid as `--input` of a later run. See [output](output.md) for why it is not called `samplesheet.csv`.
+
+### Examples
+
+```bash
+# Zarr-only: analyse OME-Zarr images that already exist (the public EBI image, about 6 MB read)
+nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_ebi_4496763.csv --outdir ./ebi_results
+
+# Raw-only: convert the 337 raw idr0047 images, then analyse them
+nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_idr0047_raw.csv --outdir s3://<your-bucket>/idr0047/
+
+# Mixed: a samplesheet with zarr rows and raw rows (as in the example above) runs both kinds in one run
+nextflow run nf-core/smfishquant -profile docker --input mixed.csv --outdir ./results
+
+# Convert only: stop after converting raw rows and writing <outdir>/samplesheet_zarr.csv
+nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_idr0047_raw.csv --convert_only --outdir s3://<your-bucket>/idr0047/
+
+# Re-run the analysis on the converted images, without converting again
+nextflow run nf-core/smfishquant -profile docker --input s3://<your-bucket>/idr0047/samplesheet_zarr.csv --outdir ./results
+```
+
+`--convert_only` is the only switch. It only stops the pipeline early: raw rows are converted and published, `samplesheet_zarr.csv` is written, and no spot detection or MultiQC runs. It does not change which rows are read.
 
 A relative local `zarr` path is resolved against the directory of the samplesheet. [`assets/samplesheet_test.csv`](../assets/samplesheet_test.csv), which the `test` profile uses, points at `../tests/data/fixture.ome.zarr` this way (two rows on the same fixture). See [Where the OME-Zarr can live](#where-the-ome-zarr-can-live) for the supported locations and executors.
 
@@ -109,70 +144,40 @@ For example, to use the workflow file set: `--spot_abs_threshold 0.05 --spot_bou
 
 A plane with no detected spots gets an empty spot table and no label image or overlay (Galaxy `points2labelimage` rejects an empty table). This happens, for example, for the test fixture's TMR maximum projection with the tutorial values.
 
-## Ingest mode
-
-`--mode ingest` builds the OME-Zarr input of the analysis mode from raw images. It copies the raw files, converts each image to OME-Zarr with [bioformats2raw](https://github.com/glencoesoftware/bioformats2raw) (nf-core module `bioformats2raw`), and writes a samplesheet that the analysis mode accepts as `--input`. The default `--mode analysis` is the spot detection.
-
-```bash
-nextflow run nf-core/smfishquant -profile docker --mode ingest --outdir s3://scidev-playground-permanent/smfishquant/idr0047/
-# a small run: two images
-nextflow run nf-core/smfishquant -profile docker --mode ingest --ingest_images 4496763,4496770 --outdir ./ingest
-# or the same with `-profile test_full_ingest,docker`; then run the analysis with --input ./ingest/samplesheet_zarr.csv
-```
-
-The ingest is a mode of the main pipeline, not a separate main script, because:
-
-- Seqera Platform has one pipeline entry and one launch path for both, and Platform and nf-schema work on the root `main.nf`.
-- One parameter schema, one set of lint and CI checks, one test setup and one container policy cover both.
-
-`--input` is required in the analysis mode only. The ingest manifest is checked against `assets/schema_ingest_manifest.json` in the ingest mode only.
-
-| Parameter           | Default                                                                        | Description                                                                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--ingest_manifest` | `assets/idr0047_manifest.tsv`                                                  | TSV, one row per image: `image_id`, `image_name`, `dataset`, `timepoint`, `replicate`, `companion`.                                                                                              |
-| `--ingest_source`   | `http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp` | Base of the manifest's `companion` paths. `http(s)://` or `ftp://`: each file is copied by a task (nf-core `aria2`, with retries). A local path or `s3://`: files are used in place, not copied. |
-| `--ingest_images`   | all rows                                                                       | Comma-separated image IDs to ingest, for a small run.                                                                                                                                            |
-
-`companion` is the file that bioformats2raw opens, relative to `--ingest_source`. If it is a `.companion.ome` file, the files its `TiffData`/`UUID FileName` elements name are fetched from the same folder and staged beside it (`tests/data/make_synthetic_companion.py` writes such an image). The idr0047 raw images are single Micro-Manager OME-TIFFs, so for them `companion` is the raw `.tif` itself: the study's companion `.ome` files describe only the processed images (see `docs/data_facts.md`).
-
-`ARIA2` runs at most 6 downloads at a time with 2 connections each and retries a failed download up to 3 times (`conf/base.config`), because `ftp.ebi.ac.uk` refuses connections when hundreds of downloads start at once. The full idr0047 ingest takes about 1 h 40 min on AWS Batch. Its output is in a private bucket (see [the 337-image profile](#optional-337-images-from-a-private-bucket)); you can reproduce it in your own bucket with `--mode ingest --outdir s3://<your-bucket>/idr0047/`.
-
-The default manifest lists the 337 raw idr0047 images in 5 datasets. `bin/make_idr0047_manifest.py` writes it from IDR's public JSON API (image IDs, which IDR's OMERO assigned on import) and checks it against the study annotations at a pinned commit of [IDR/idr0047-neuert-yeastmRNA](https://github.com/IDR/idr0047-neuert-yeastmRNA). Runs read the committed manifest and do not call the IDR API. `timepoint` and `replicate` come from the image and dataset names (`Exp2_rep3_10min_im1` → `10min`, `3`).
-
-The samplesheet's `zarr` column points at `<outdir>/zarr/<image_id>.ome.zarr/0`: bioformats2raw writes its `bioformats2raw.layout` root group with the image (series 0) in `0/`. That image is NGFF 0.4 with axes `t, c, z, y, x`, channel names in `omero.channels[].label`, and physical sizes in the level scales where the source has them (idr0047 has a z step of 0.2 µm and no x/y pixel size). `--outdir` must be absolute or a URL; a relative path is made absolute.
-
-## Full mode: ingest and analysis in one run
-
-`--mode full` runs the ingest and then the analysis in the same run, with no second invocation and no samplesheet to write by hand. The manifest rows are copied, converted to `<outdir>/zarr/<image_id>.ome.zarr`, and the analysis reads each converted image from the output of its own `bioformats2raw` task (in the work directory, so the order is a channel dependency). It does not read `<outdir>/zarr`, because Nextflow does not order the `publishDir` copy before downstream tasks; the published copy is the one `samplesheet_zarr.csv` lists (`<outdir>/zarr/<image_id>.ome.zarr/0`) for later `--mode analysis` runs. Results are published as in the analysis mode, next to `zarr/`, `raw/` and `samplesheet_zarr.csv`. It takes the ingest parameters (`--ingest_manifest`, `--ingest_source`, `--ingest_images`) and the image and spot detection parameters; `--input` is ignored. `--mode ingest` and `--mode analysis` are unchanged.
-
-A local `--outdir` is bind-mounted read-only into the plane reader's container, so on a cloud executor use an `s3://` `--outdir`.
-
 ## Test profiles
 
-| Profile             | Mode       | Input                                                                                                     | Needs                         |
-| ------------------- | ---------- | --------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `test`              | `analysis` | two rows on the committed fixture (`assets/samplesheet_test.csv`)                                         | nothing (offline, used by CI) |
-| `test_full`         | `full`     | two public idr0047 raw TIFFs (`assets/idr0047_manifest_test_full.tsv`: 4496763 and 4496770, 0.84 GB each) | a writable `--outdir`         |
-| `test_full_ingest`  | `ingest`   | the same two public raw TIFFs, converted only                                                             | a writable `--outdir`         |
-| `test_full_idr0047` | `analysis` | all 337 images already converted, in a private bucket                                                     | read access to that bucket    |
+| Profile             | Input                                                                                               | Needs                         |
+| ------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `test`              | two zarr rows on the committed fixture (`assets/samplesheet_test.csv`)                              | nothing (offline, used by CI) |
+| `test_full`         | two public idr0047 raw rows (`assets/samplesheet_test_full.csv`: 4496763 and 4496770, 0.84 GB each) | a writable `--outdir`         |
+| `test_full_idr0047` | all 337 images already converted, zarr rows in a private bucket (`assets/samplesheet_idr0047.csv`)  | read access to that bucket    |
 
 ```bash
 nextflow run nf-core/smfishquant -profile test_full,docker --outdir ./test_full_results
 nextflow run nf-core/smfishquant -profile test_full,docker --outdir s3://<your-bucket>/smfishquant/test_full
 ```
 
-`test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk` (checked: the files answer `200 OK` without credentials), converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. It was run end to end with no AWS credentials on the Factory host (about 3 min, 16 tasks) and on Seqera Platform (`smfishquant-test_full-verify-1`), both recorded in `docs/runs.md`; the 4496763 spot TSV is byte-identical to the one from the public OME-Zarr run. The offline `tests/full.nf.test` covers the wiring on synthetic data. It copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
+`test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk`, converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. It is not yet run with the new interface: the earlier runs used the removed `--mode full`. The offline `tests/full.nf.test` covers the wiring on synthetic data. A real run copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
 
-`test_full_ingest` is the two-step version: it only ingests the same two images (`--ingest_images 4496763,4496770` on the default manifest) into your `--outdir`, then prints the analysis command for the samplesheet it wrote:
+To only convert the two images, add `--convert_only`, then analyse the written samplesheet:
 
 ```bash
-nextflow run nf-core/smfishquant -profile test_full_ingest,docker --outdir ./ingest
-nextflow run nf-core/smfishquant -profile docker --input ./ingest/samplesheet_zarr.csv --outdir ./results
+nextflow run nf-core/smfishquant -profile test_full,docker --convert_only --outdir ./converted
+nextflow run nf-core/smfishquant -profile docker --input ./converted/samplesheet_zarr.csv --outdir ./results
 ```
 
-Run on Platform as `smfishquant-test_full_ingest-verify-1` (4 tasks, 2-row samplesheet), followed by the analysis on that samplesheet (`smfishquant-test_full_ingest-analysis-verify-1`); its spot TSVs are byte-identical to the `test_full` ones (`docs/runs.md`).
+### Migrating from `--mode`
 
-The same pair also ran earlier as `smfishquant-ingest-smoke-1` on Seqera Platform (9 min 42 s, 1.68 GB downloaded, about 1.47 GB of OME-Zarr written). Every `--mode ingest` run prints this follow-up command in its log.
+The `--mode` parameter (`analysis`, `ingest`, `full`), `--ingest_manifest`, `--ingest_source`, `--ingest_images`, the TSV manifest (`assets/idr0047_manifest.tsv`) and `-profile test_full_ingest` are removed. The rows of the samplesheet now decide what runs.
+
+| Old command                                      | New command                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `--mode analysis --input s.csv`                  | `--input s.csv` (zarr rows)                                 |
+| `--mode ingest` (default manifest)               | `--input assets/samplesheet_idr0047_raw.csv --convert_only` |
+| `--mode ingest --ingest_images 4496763,4496770`  | `-profile test_full --convert_only`                         |
+| `--mode full`                                    | `--input <samplesheet with raw rows>`                       |
+| `-profile test_full_ingest`                      | `-profile test_full --convert_only`                         |
+| `--ingest_manifest m.tsv --ingest_source <base>` | one `raw` column entry per image, with the full URL         |
 
 ### Quick remote-streaming demo
 
@@ -184,7 +189,7 @@ nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_ebi_
 
 ### Optional: 337 images from a private bucket
 
-`-profile test_full_idr0047` runs the analysis on all 337 idr0047 images, converted by the ingest run `smfishquant-ingest-full-2` (`docs/runs.md`) into `s3://scidev-playground-permanent/smfishquant/idr0047/`. That bucket is private and is not made public, so the profile only works with read access to it. CI and `test_full` never use it. `assets/samplesheet_idr0047.csv` is a copy of its samplesheet. To get the same 337 images without access, run the full ingest from IDR into your own bucket (`--mode ingest --outdir s3://<your-bucket>/idr0047/`, about 1 h 40 min, 253 GB of OME-Zarr) and pass the `samplesheet_zarr.csv` it writes as `--input`.
+`-profile test_full_idr0047` runs the analysis on all 337 idr0047 images, already converted into `s3://scidev-playground-permanent/smfishquant/idr0047/`. That bucket is private and is not made public, so the profile only works with read access to it. CI and `test_full` never use it. `assets/samplesheet_idr0047.csv` is a copy of its samplesheet. To get the same 337 images without access, convert them into your own bucket (`--input assets/samplesheet_idr0047_raw.csv --convert_only --outdir s3://<your-bucket>/idr0047/`, about 1 h 40 min, 253 GB of OME-Zarr) and pass the `samplesheet_zarr.csv` it writes as `--input`.
 
 ## Running the pipeline
 
