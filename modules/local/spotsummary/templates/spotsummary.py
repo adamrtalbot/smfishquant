@@ -12,9 +12,10 @@ import json
 import platform
 import statistics
 
+# Keeps falsy but valid values (z 0, timepoint 0) instead of turning them into ''.
 # The rows (one per image: meta columns and staged TSV name) arrive base64-encoded, so that
 # backslashes or quotes in a meta value can never break the rendered Python string literal.
-ROWS = json.loads(base64.b64decode("${rows_b64}").decode("utf-8"))
+ROWS = json.loads(base64.b64decode("${groovy.json.JsonOutput.toJson([metas, (tsvs instanceof List ? tsvs : [tsvs])].transpose().collect { meta, tsv -> [meta.id] + ['dataset', 'timepoint', 'replicate', 'channel', 'z'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name] }).bytes.encodeBase64().toString()}").decode("utf-8"))
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
 

@@ -16,16 +16,7 @@ process SPOTSUMMARY {
 
     script:
     prefix = task.ext.prefix ?: 'spot_summary'
-    def tsv_list = tsvs instanceof List ? tsvs : [tsvs]
-    // one record per image: the meta columns and the name of its staged spot table
-    // keep falsy but valid values (z 0, timepoint 0) instead of turning them into ''
-    def rows_json = groovy.json.JsonOutput.toJson(
-        [metas, tsv_list].transpose().collect { meta, tsv ->
-            [meta.id] + ['dataset', 'timepoint', 'replicate', 'channel', 'z'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name]
-        }
-    )
-    // base64 keeps the JSON safe inside the string literal that the template renders
-    rows_b64 = rows_json.bytes.encodeBase64().toString()
+    // the template builds one record per image (meta columns and staged spot table name) from metas and tsvs
     template('spotsummary.py')
 
     stub:
