@@ -79,7 +79,7 @@ def main():
             ids[key] = image["@id"]
 
     # IDR is the source of the image list: 337 raw images, the same set as the EBI FTP
-    # #1_Raw_Images folders (checked 2026-12-03). The annotation file disagrees in a few
+    # #1_Raw_Images folders. The annotation file disagrees in a few
     # rows; these are reported, and dataset/timepoint/replicate come from the image name.
     annotated = {(a["Dataset Name"], a["Image Name"]) for a in annotations}
     rows = []
