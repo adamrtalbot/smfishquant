@@ -9,6 +9,6 @@
 | `make_expected/galaxy/` | vendored Galaxy tool scripts (MIT) at pinned commits | |
 | `make_expected/envs/` | conda env files from the tool XML pins (`*.yml`) and their locks (`*.lock.txt`) | |
 | `investigation/` | evidence for `docs/verification.md` | |
-| `synthetic_companion/` | ingest test input: `synth.companion.ome` with 2 BinaryOnly OME-TIFFs (channels `TMR`, `DAPI`; 3 z; 64×48; PhysicalSize X/Y/Z 0.11/0.13/0.2 µm) and a one-row `manifest.tsv` (image ID 9000001) | `python3 tests/data/make_synthetic_companion.py` (stdlib only, byte-reproducible) |
+| `synthetic_companion/` | raw-row (conversion) test input: `synth.companion.ome` with 2 BinaryOnly OME-TIFFs (channels `TMR`, `DAPI`; 3 z; 64×48; PhysicalSize X/Y/Z 0.11/0.13/0.2 µm) and a one-row `samplesheet_synthetic.csv` (image ID 9000001, `raw` relative to the samplesheet) | `python3 tests/data/make_synthetic_companion.py` (stdlib only, byte-reproducible) |
 
 Provenance, md5s and Platform run URLs: `docs/data_facts.md`, `docs/runs.md`. Tool versions and parameters: `docs/galaxy_tools.md`. Size cap: `du -sb tests/data` ≤ 26,214,400 bytes.

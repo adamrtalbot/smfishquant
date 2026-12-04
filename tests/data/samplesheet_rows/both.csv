@@ -1,0 +1,3 @@
+image_id,zarr,raw,dataset,timepoint,replicate
+fixture_4496763,../fixture.ome.zarr,,idr0047,0min,1
+both_columns,../fixture.ome.zarr,../synthetic_companion/synth.companion.ome,idr0047,0min,1
