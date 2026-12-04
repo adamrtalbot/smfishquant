@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a small synthetic OME companion image for the ingest tests.
+"""Write a small synthetic OME companion image for the raw-row (conversion) tests.
 
 Output (in OUTDIR, default tests/data/synthetic_companion):
   synth.companion.ome   OME-XML companion: 1 image, 2 channels (TMR, DAPI), 3 z,
@@ -7,7 +7,7 @@ Output (in OUTDIR, default tests/data/synthetic_companion):
                         PhysicalSizeZ 0.2 um
   synth_C0.ome.tif      3 pages (z 0-2) of channel 0, BinaryOnly OME-TIFF
   synth_C1.ome.tif      3 pages (z 0-2) of channel 1, BinaryOnly OME-TIFF
-  manifest.tsv          a one-row ingest manifest for this image
+  samplesheet_synthetic.csv  a one-row samplesheet: this image as a raw row, path relative to the samplesheet
 
 Pixel value at (c, z, y, x) = 1000*c + 100*z + (x + 2*y) % 97, uint16.
 Standard library only; output is byte-reproducible (fixed UUIDs).
@@ -121,9 +121,9 @@ def main():
             f'<BinaryOnly MetadataFile="{COMPANION}" UUID="{UUID_COMPANION}"/></OME>'
         )
         write_tiff(outdir / tiff_name(c), [plane(c, z) for z in range(SIZE_Z)], desc)
-    (outdir / "manifest.tsv").write_text(
-        "image_id\timage_name\tdataset\ttimepoint\treplicate\tcompanion\n"
-        f"9000001\tSynth_rep1_10min_im1\tSynth_rep1\t10min\t1\t{COMPANION}\n"
+    (outdir / "samplesheet_synthetic.csv").write_text(
+        "image_id,zarr,raw,dataset,timepoint,replicate\n"
+        f"9000001,,{COMPANION},Synth_rep1,10min,1\n"
     )
 
 

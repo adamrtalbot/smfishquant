@@ -10,16 +10,8 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["outdir"],
+            "required": ["input", "outdir"],
             "properties": {
-                "mode": {
-                    "type": "string",
-                    "default": "analysis",
-                    "enum": ["analysis", "ingest", "full"],
-                    "description": "Pipeline mode: `analysis` detects spots in the images of --input; `ingest` copies raw images, converts them to OME-Zarr and writes a samplesheet; `full` does the ingest and then detects spots in the converted Zarr in the same run.",
-                    "help_text": "`ingest` and `full` run workflows/ingest.nf with the parameters under 'Ingest options'; `full` then runs the analysis on the Zarr written to `<outdir>/zarr`. `--input` is required in the `analysis` mode only. See [usage docs](https://nf-co.re/smfishquant/usage#ingest-mode).",
-                    "fa_icon": "fas fa-random"
-                },
                 "input": {
                     "type": "string",
                     "format": "file-path",
@@ -27,8 +19,8 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated samplesheet with one row per image (columns image_id, zarr, dataset, timepoint, replicate). Required in the analysis mode.",
-                    "help_text": "Required columns: `image_id` (unique) and `zarr` (an `s3://` or `https://` URL or an absolute local path to an OME-Zarr image). Optional columns: `dataset`, `timepoint`, `replicate`. Unknown columns are rejected. See [usage docs](https://nf-co.re/smfishquant/usage#samplesheet-input).",
+                    "description": "Path to comma-separated samplesheet with one row per image: an OME-Zarr to analyse (`zarr`) or a raw image to convert to OME-Zarr and then analyse (`raw`).",
+                    "help_text": "Columns: `image_id` (required, unique), `zarr`, `raw`, `dataset`, `timepoint`, `replicate`. Each row has exactly one of `zarr` and `raw`, and one samplesheet may mix both kinds. `zarr`: an `s3://` or `https://` URL or a local path (absolute, or relative to the samplesheet) of an OME-Zarr image, read in place. `raw`: an `http(s)://`, `ftp://` or `s3://` URL (already URL-encoded, e.g. `%23` for `#`) or a local path of a raw image that bioformats2raw opens; `http(s)://` and `ftp://` files are copied and published under `<outdir>/raw/<dataset>/`, a `.companion.ome` brings the files it references from the same folder. Converted images are published to `<outdir>/zarr/<image_id>.ome.zarr` and analysed in the same run. Every run writes `<outdir>/samplesheet.csv` with the OME-Zarr location of each image, valid as `--input` for a later run. Unknown columns are rejected. See [usage docs](https://nf-co.re/smfishquant/usage#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "zarr_anon": {
@@ -67,37 +59,6 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
-                }
-            }
-        },
-        "ingest_options": {
-            "title": "Ingest options",
-            "type": "object",
-            "fa_icon": "fas fa-cloud-download-alt",
-            "description": "Used with `--mode ingest` and `--mode full` only: copy raw images, convert them to OME-Zarr with bioformats2raw and write a samplesheet for the analysis mode.",
-            "properties": {
-                "ingest_manifest": {
-                    "type": "string",
-                    "format": "file-path",
-                    "exists": true,
-                    "mimetype": "text/tab-separated-values",
-                    "pattern": "^\\S+\\.tsv$",
-                    "description": "Tab-separated manifest with one row per image (columns image_id, image_name, dataset, timepoint, replicate, companion). Default: assets/idr0047_manifest.tsv.",
-                    "help_text": "Validated against `assets/schema_ingest_manifest.json` in the ingest mode only. `companion` is the file bioformats2raw opens, relative to `--ingest_source`; a `.companion.ome` file brings the files it references from the same folder. The default is the 337 raw idr0047 images, made by `bin/make_idr0047_manifest.py`.",
-                    "fa_icon": "fas fa-file-alt"
-                },
-                "ingest_source": {
-                    "type": "string",
-                    "default": "http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp",
-                    "description": "Base location of the raw files named in the manifest.",
-                    "help_text": "An `http://`, `https://` or `ftp://` URL: each file is copied by a task and published under `<outdir>/raw/<dataset>/`. A local path or `s3://` URL: the files are used in place and not copied. The default is the idr0047 folder on the EBI FTP over HTTP (`ftp.ebi.ac.uk:443` has refused connections from AWS).",
-                    "fa_icon": "fas fa-globe"
-                },
-                "ingest_images": {
-                    "type": ["string", "integer"],
-                    "pattern": "^\\S+(,\\S+)*$",
-                    "description": "Comma-separated image IDs to ingest, for a small run (e.g. `4496763,4496770`). Default: every manifest row.",
-                    "fa_icon": "fas fa-filter"
                 }
             }
         },
@@ -371,9 +332,6 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
-        },
-        {
-            "$ref": "#/$defs/ingest_options"
         },
         {
             "$ref": "#/$defs/image_options"

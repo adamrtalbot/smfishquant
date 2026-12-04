@@ -1,11 +1,38 @@
 {
-    "synthetic companion: bioformats2raw keeps channel names and physical sizes": {
+    "raw row: synthetic companion is converted, analysed and written to the samplesheet": {
         "content": [
             {
                 "BIOFORMATS2RAW": {
                     "bio-formats": "8.5.0",
                     "bioformats2raw": "0.12.1",
                     "ngff": 0.4
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
                 },
                 "Workflow": {
                     "nf-core/smfishquant": "v1.0.0"
@@ -29,10 +56,10 @@
                 "METADATA.ome.xml:md5,c33c00efe91b8daba6679e637d4026d1"
             ]
         ],
-        "timestamp": "2026-12-03T18:31:10.20525129",
+        "timestamp": "2026-12-04T14:35:34.395280602",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nextflow": "26.10.7"
         }
     }
 }

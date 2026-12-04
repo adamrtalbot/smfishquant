@@ -15,8 +15,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { SMFISHQUANT  } from './workflows/smfishquant'
-include { INGEST       } from './workflows/ingest'
+include { SMFISHQUANT             } from './workflows/smfishquant'
+include { CONVERT_RAW             } from './workflows/convert_raw'
+include { WRITE_SAMPLESHEET       } from './subworkflows/local/write_samplesheet'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
@@ -39,12 +40,12 @@ params.fasta = getGenomeAttribute('fasta')
 */
 
 //
-// WORKFLOW: Run main analysis pipeline depending on type of input
+// WORKFLOW: Detect spots in each image of the samplesheet
 //
 workflow NFCORE_SMFISHQUANT {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
+    samplesheet // channel: [ val(meta), val(zarr) ], one row per image to analyse
 
     main:
 
@@ -92,46 +93,32 @@ workflow {
         params.input,
         params.help,
         params.help_full,
-        params.show_hidden,
-        params.mode,
-        params.ingest_manifest ?: "${projectDir}/assets/idr0047_manifest.tsv"
+        params.show_hidden
     )
 
-    def ch_io          = channel.empty()
-    def ch_spots       = channel.empty()
-    def ch_labels_tif  = channel.empty()
-    def ch_labels_zarr = channel.empty()
-    def ch_overlay     = channel.empty()
-    def ch_summary     = channel.empty()
-    def multiqc_report = channel.empty()
-    def versions_yml   = channel.empty()
-    if (params.mode in ['ingest', 'full']) {
-        //
-        // WORKFLOW: Copy raw images, convert them to OME-Zarr and write a samplesheet
-        //
-        INGEST (
-            PIPELINE_INITIALISATION.out.ingest_manifest,
-            params.ingest_source,
-            params.ingest_images,
-            params.outdir
-        )
-    }
-    if (params.mode != 'ingest') {
-        //
-        // WORKFLOW: Run main workflow on --input (analysis) or on the Zarr that INGEST wrote (full)
-        //
-        NFCORE_SMFISHQUANT (
-            params.mode == 'full' ? INGEST.out.locations : PIPELINE_INITIALISATION.out.samplesheet
-        )
-        ch_io          = NFCORE_SMFISHQUANT.out.io
-        ch_spots       = NFCORE_SMFISHQUANT.out.spots
-        ch_labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
-        ch_labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
-        ch_overlay     = NFCORE_SMFISHQUANT.out.overlay
-        ch_summary     = NFCORE_SMFISHQUANT.out.summary
-        multiqc_report = NFCORE_SMFISHQUANT.out.multiqc_report
-        versions_yml   = NFCORE_SMFISHQUANT.out.versions_yml
-    }
+    //
+    // WORKFLOW: Copy (http, ftp) and convert the samplesheet's raw rows to OME-Zarr
+    //
+    CONVERT_RAW (
+        PIPELINE_INITIALISATION.out.raw,
+        params.outdir
+    )
+
+    //
+    // WORKFLOW: Detect spots in the zarr rows and in the converted raw rows (read from the conversion task's output)
+    //
+    NFCORE_SMFISHQUANT (
+        PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.locations)
+    )
+
+    //
+    // SUBWORKFLOW: Write the samplesheet of the OME-Zarr this run used (converted rows at their published location)
+    //
+    WRITE_SAMPLESHEET (
+        PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.published),
+        params.outdir
+    )
+
     //
     // SUBWORKFLOW: Run completion tasks
     //
@@ -141,22 +128,23 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        multiqc_report
+        NFCORE_SMFISHQUANT.out.multiqc_report
     )
 
     publish:
-    io          = ch_io
-    spots       = ch_spots
-    labels_tif  = ch_labels_tif
-    labels_zarr = ch_labels_zarr
-    overlay     = ch_overlay
-    versions    = versions_yml
-    summary     = ch_summary
+    io          = NFCORE_SMFISHQUANT.out.io
+    spots       = NFCORE_SMFISHQUANT.out.spots
+    labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
+    labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
+    overlay     = NFCORE_SMFISHQUANT.out.overlay
+    versions    = NFCORE_SMFISHQUANT.out.versions_yml
+    summary     = NFCORE_SMFISHQUANT.out.summary
+    samplesheet = WRITE_SAMPLESHEET.out.samplesheet
 }
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/
+    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet.csv in <outdir>
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
@@ -181,6 +169,9 @@ output {
     }
     summary {
         path 'summary'
+    }
+    samplesheet {
+        path '.'
     }
 }
 

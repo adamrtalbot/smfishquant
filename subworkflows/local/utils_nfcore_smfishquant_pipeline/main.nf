@@ -35,8 +35,6 @@ workflow PIPELINE_INITIALISATION {
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
-    mode              //  string: 'analysis', 'ingest' or 'full'
-    ingest_manifest   //  string: Path to the ingest manifest (TSV), read in the ingest and full modes
 
     main:
 
@@ -110,26 +108,31 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    // One row per image: [ meta, zarr ]. The zarr location is a string and is never staged.
-    // A relative zarr path is resolved against the samplesheet's directory.
-    def ch_samplesheet = mode == 'analysis'
-        ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-            .map { meta, zarr ->
-                def location = resolveZarrLocation(zarr, file(input).parent)
-                [ meta, preflightZarr(meta.id, location, params.skip_zarr_check, params.zarr_anon, { String url -> file(url).exists() }) ]
-            }
-        : channel.empty()
+    // One row per image, with exactly one of zarr and raw (assets/schema_input.json). nf-schema reads numeric
+    // image IDs as integers, so meta.id is made a string. Locations are strings and are never staged here:
+    // URLs and absolute paths are kept as given, a relative path is resolved against the samplesheet's directory.
+    def ch_rows = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        .map { meta, zarr, raw -> [ meta + [ id: meta.id.toString() ], zarr, raw ] }
+        .branch { _meta, zarr_value, _raw_value ->
+            zarr: zarr_value
+            raw: true
+        }
 
-    // Ingest and full modes: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
-    def ch_ingest_manifest = mode in ['ingest', 'full']
-        ? channel.fromList(samplesheetToList(ingest_manifest, "${projectDir}/assets/schema_ingest_manifest.json"))
-            .map { meta, companion -> [ meta + [ id: meta.id.toString() ], companion ] }
-        : channel.empty()
+    // zarr rows: [ meta, zarr ], analysed directly
+    def ch_zarr = ch_rows.zarr
+        .map { meta, zarr, _raw ->
+            def location = resolveLocation(zarr, file(input).parent)
+            [ meta, preflightZarr(meta.id, location, params.skip_zarr_check, params.zarr_anon, { String url -> file(url).exists() }) ]
+        }
+
+    // raw rows: [ meta, raw ], converted to OME-Zarr, then analysed
+    def ch_raw = ch_rows.raw
+        .map { meta, _zarr, raw -> [ meta, resolveLocation(raw, file(input).parent) ] }
 
     emit:
-    samplesheet     = ch_samplesheet
-    ingest_manifest = ch_ingest_manifest
-    versions    = ch_versions
+    zarr     = ch_zarr     // channel: [ val(meta), val(zarr) ]
+    raw      = ch_raw      // channel: [ val(meta), val(raw) ]
+    versions = ch_versions
 }
 
 /*
@@ -184,10 +187,10 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
-// URLs and absolute paths are kept as given; a relative path is resolved against the samplesheet's directory
+// zarr or raw location: URLs and absolute paths are kept as given; a relative path is resolved against the samplesheet's directory
 //
-def resolveZarrLocation(zarr, samplesheet_dir) {
-    return zarr ==~ /^(s3:\/\/|https:\/\/|\/).*/ ? zarr : samplesheet_dir.resolve(zarr).normalize().toUriString()
+def resolveLocation(location, samplesheet_dir) {
+    return location ==~ /^([a-z][a-z0-9+.-]*:\/\/|\/).*/ ? location : samplesheet_dir.resolve(location).normalize().toUriString()
 }
 
 //
@@ -239,9 +242,6 @@ def preflightZarr(image_id, zarr, skip, anon, Closure exists) {
 //
 def validateInputParameters() {
     genomeExistsError()
-    if (params.mode == 'analysis' && !params.input) {
-        error("The analysis mode needs a samplesheet: set --input (see docs/usage.md).")
-    }
 }
 
 //

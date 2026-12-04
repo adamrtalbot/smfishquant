@@ -1,0 +1,172 @@
+nextflow_pipeline {
+
+    name "Test pipeline: per-row samplesheet (zarr rows analysed, raw rows converted then analysed)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "samplesheet_rows"
+
+    test("schema rejects a row with both zarr and raw") {
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/both.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def out = workflow.stdout.join('\n') + workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                // the error names the row (Entry 2) and says what is wrong with it
+                { assert out.contains("-> Entry 2: Value does not match against any of the schemas (Each row needs exactly one of the columns 'zarr'") },
+                { assert !out.contains('Entry 1') }
+            )
+        }
+    }
+
+    test("schema rejects a row with neither zarr nor raw") {
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/neither.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def out = workflow.stdout.join('\n') + workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert out.contains("-> Entry 2: Value does not match against any of the schemas (Each row needs exactly one of the columns 'zarr'") },
+                { assert !out.contains('Entry 1') }
+            )
+        }
+    }
+
+    test("raw row: synthetic companion is converted, analysed and written to the samplesheet") {
+
+        // tests/data/synthetic_companion (tests/data/make_synthetic_companion.py): channels TMR and DAPI, 3 z,
+        // 64 x 48 px, PhysicalSize X/Y/Z 0.11/0.13/0.2 um. Its samplesheet_synthetic.csv has one raw row with a path
+        // relative to the samplesheet; a local raw file is used in place, so no copy task runs.
+        when {
+            params {
+                input  = "${projectDir}/tests/data/synthetic_companion/samplesheet_synthetic.csv"
+                z      = 1
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def image = new groovy.json.JsonSlurper().parse(file("${outputDir}/zarr/9000001.ome.zarr/0/.zattrs"))
+            def multiscale = image.multiscales[0]
+            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            assertAll(
+                { assert workflow.success },
+                { assert tasks.count { t -> t.contains('ARIA2') } == 0 },
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
+                { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 1 },
+                { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
+                // channel labels in order, and pixel ranges that match the generator (1000*c + 100*z + (x + 2*y) % 97)
+                { assert image.omero.channels*.label == [ 'TMR', 'DAPI' ] },
+                { assert image.omero.channels*.window*.min == [ 0.0, 1000.0 ] },
+                { assert image.omero.channels*.window*.max == [ 296.0, 1296.0 ] },
+                // physical sizes: scale is t, c, z, y, x
+                { assert multiscale.axes*.name == [ 't', 'c', 'z', 'y', 'x' ] },
+                { assert multiscale.axes.findAll { a -> a.type == 'space' }*.unit == [ 'micrometer' ] * 3 },
+                { assert multiscale.datasets[0].coordinateTransformations[0].scale == [ 1.0, 1.0, 0.2, 0.13, 0.11 ] },
+                { assert multiscale.name == 'Synth_rep1_10min_im1' },
+                // written samplesheet: the published Zarr, no raw column, so it is valid --input
+                { assert sheet == [
+                    'image_id,zarr,dataset,timepoint,replicate',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString()
+                ] },
+                // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 1 images, valid against assets/schema_input.json") },
+                { assert snapshot(
+                    // Nextflow version removed: CI tests on several Nextflow versions. The conversion tools are listed
+                    // with the analysis tools: there is one versions file per run.
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    // zarr arrays and OME-XML, including the chunks' md5: the pixel data of the conversion
+                    getAllFilesFromDir("${outputDir}/zarr")
+                ).match() }
+            )
+        }
+    }
+
+    test("raw http rows -stub: test_full samplesheet, copied, converted and written to the samplesheet") {
+
+        options "-stub"
+        config "./raw_stub.config"
+
+        when {
+            params {
+                input  = "${projectDir}/assets/samplesheet_test_full.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            assertAll(
+                { assert workflow.success },
+                // one copy task per raw file, published under raw/<dataset>/ with the file's own (decoded) name
+                { assert tasks.count { t -> t.contains('ARIA2') } == 2 },
+                { assert path("${outputDir}/raw/Exp1_rep1/Exp1_rep1_0min_im1.tif").exists() },
+                { assert path("${outputDir}/raw/Exp1_rep1/Exp1_rep1_10min_im1.tif").exists() },
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 2 },
+                { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
+                // Exp1_rep1_0min_im1 = 4496763, Exp1_rep1_10min_im1 = 4496770 (the tutorial image)
+                { assert sheet == [
+                    'image_id,zarr,dataset,timepoint,replicate',
+                    "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1".toString(),
+                    "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1".toString()
+                ] },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 2 images, valid against assets/schema_input.json") }
+            )
+        }
+    }
+
+    test("mixed rows: fixture zarr row analysed, synthetic raw row converted then analysed") {
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/mixed.csv"
+                // the synthetic image has 3 z
+                z      = 1
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def io = new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/9000001.io.json")).toString()
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
+            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            assertAll(
+                { assert workflow.success },
+                // one conversion, analysis of both images
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
+                { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
+                { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') } == 2 },
+                { assert file("${outputDir}/fixture_4496763/fixture_4496763.spots.tsv").exists() },
+                { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
+                { assert path("${outputDir}/summary/spot_summary.tsv").readLines().size() == 3 },
+                // ordering: the analysis read the conversion task's own output (work directory), which exists once
+                // the task is done, and not <outdir>/zarr, whose publishDir copy is not ordered before downstream tasks
+                { assert io.contains("/work/") && io.contains("9000001.ome.zarr/0") },
+                { assert !io.contains("${outputDir}/zarr") },
+                // written samplesheet: zarr row at its resolved (absolute) location, raw row at its published Zarr
+                { assert sheet == [
+                    'image_id,zarr,dataset,timepoint,replicate',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1".toString()
+                ] }
+            )
+        }
+    }
+}
