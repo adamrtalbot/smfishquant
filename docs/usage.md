@@ -34,6 +34,13 @@ Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv
 
 A relative local `zarr` path is resolved against the directory of the samplesheet. [`assets/samplesheet_test.csv`](../assets/samplesheet_test.csv), which the `test` profile uses, points at `../tests/data/fixture.ome.zarr` this way (two rows on the same fixture). A local OME-Zarr is bind-mounted read-only into the plane reader's container; it is only readable where the tasks run on the same file system, so use `s3://` or `https://` URLs on cloud executors.
 
+### OME-Zarr access parameters
+
+- `--zarr_anon` (default `false`): read `s3://` URLs anonymously, without AWS credentials, for public buckets. `https://` URLs and local paths ignore it.
+- `--zarr_mount` (default `true`): bind-mount an absolute local `zarr` path read-only into the plane reader's container (`--volume` for Docker and Podman, `--bind` for Singularity and Apptainer). Set `--zarr_mount false` if your site forbids user bind paths or the path is already visible in the container. The mount is always skipped on the Kubernetes (`k8s`) executor, where the OME-Zarr must be on a PVC under `k8s.storageMountPath`.
+
+If a local path is not visible inside the task, the plane reader fails with a message that names the path and these fixes.
+
 Each image is processed independently: read the plane (only its chunks are fetched), CLAHE, LoG spot detection, label image, overlay. See [output](output.md) for the files.
 
 ## Image and spot detection parameters

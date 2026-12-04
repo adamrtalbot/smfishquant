@@ -162,6 +162,30 @@ nextflow_process {
         }
     }
 
+    test("missing local path fails with the mount hint") {
+
+        // relative path: the test config mounts only absolute paths, and it does not exist in the task dir
+        when {
+            process {
+                """
+                input[0] = [ [ id:'missing' ], "does_not_exist.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            def hint = "local OME-Zarr path 'does_not_exist.ome.zarr' does not exist inside the task. On a container engine (docker, podman, singularity, apptainer), check that --zarr_mount is true"
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains(hint) } || process.errorReport.contains(hint) },
+                { assert process.errorReport.contains('k8s.storageMountPath') && process.errorReport.contains('s3:// or https:// URL') }
+            )
+        }
+    }
+
     test("fixture - TMR - z10 - stub") {
 
         options "-stub"

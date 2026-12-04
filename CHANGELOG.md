@@ -14,6 +14,7 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 - Create verification fixtures and Galaxy-tool expected outputs for idr0047 planes ([#2](https://github.com/adamrtalbot/smfishquant/pull/2))
 - All 337 idr0047 images ingested to `s3://scidev-playground-permanent/smfishquant/idr0047/` (run `smfishquant-ingest-full-2`); `test_full` reads its samplesheet, copied to `assets/samplesheet_idr0047.csv`
 - Samplesheet schema (`image_id`, `zarr`, `dataset`, `timepoint`, `replicate`), image and spot detection parameters, a placeholder workflow, test profiles, CI and nf-test tests
+- `--zarr_anon` (anonymous `s3://` reads) and `--zarr_mount` (turn off the read-only bind mount of local OME-Zarr paths; always off on `k8s`) parameters; `OMEZARR_READPLANE` applies `anon` to `s3://` only and fails on a missing local path with a message that names the fixes
 - `DETECT_SPOTS` subworkflow (plane reader, CLAHE, LoG spot detection, label image, overlay) called from the main workflow; per-image outputs published under `<outdir>/<image_id>/` through the workflow `output` block; `test` profile runs on `tests/data/fixture.ome.zarr`; relative `zarr` paths resolve against the samplesheet directory
 
 ### `Fixed`
