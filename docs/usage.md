@@ -157,7 +157,7 @@ nextflow run nf-core/smfishquant -profile test_full,docker --outdir ./test_full_
 nextflow run nf-core/smfishquant -profile test_full,docker --outdir s3://<your-bucket>/smfishquant/test_full
 ```
 
-`test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk`, converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. It is not yet run with the new interface: the earlier runs used the removed `--mode full`. The offline `tests/full.nf.test` covers the wiring on synthetic data. A real run copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
+`test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk`, converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. It needs no credentials. The offline `tests/full.nf.test` covers the wiring on synthetic data. A real run copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
 
 To only convert the two images, add `--convert_only`, then analyse the written samplesheet:
 

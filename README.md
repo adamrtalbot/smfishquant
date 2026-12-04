@@ -25,7 +25,7 @@
 
 **nf-core/smfishquant** detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It is a Nextflow port of the Galaxy Training Network workflow "2D spot detection". The requirements are in [docs/requirements.md](docs/requirements.md).
 
-One samplesheet decides what runs: rows with an OME-Zarr (`zarr`) are analysed, rows with a raw image (`raw`) are converted to OME-Zarr and then analysed, and one samplesheet can mix both. Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`. `--convert_only` stops after converting raw rows and writing it. `-profile test_full` converts and analyses two public idr0047 raw images into your own `--outdir`; it is not yet run with this interface. See [docs/usage.md](docs/usage.md).
+One samplesheet decides what runs: rows with an OME-Zarr (`zarr`) are analysed, rows with a raw image (`raw`) are converted to OME-Zarr and then analysed, and one samplesheet can mix both. Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`. `--convert_only` stops after converting raw rows and writing it. `-profile test_full` converts and analyses two public idr0047 raw images into your own `--outdir`. It needs no credentials and no Seqera Platform: anyone can run it. See [docs/usage.md](docs/usage.md).
 
 > [!NOTE]
 > This is a skeleton: the analysis stages are being added. The main workflow currently reads the samplesheet and runs a placeholder per image.
