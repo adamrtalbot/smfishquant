@@ -1,0 +1,113 @@
+nextflow_function {
+
+    name "Test checkZarrLocation"
+    script "../main.nf"
+    tag "subworkflows"
+    tag "utils_nfcore_smfishquant_pipeline"
+
+    test("Local fixture is reachable") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img1'
+                input[1] = file("${projectDir}/tests/data/fixture.ome.zarr").toUriString()
+                input[2] = { String url -> file(url).exists() }
+                input[3] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'ok' }
+            )
+        }
+    }
+
+    test("Missing https location is an error with image_id and URL") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img2'
+                input[1] = 'https://example.org/a.zarr'
+                input[2] = { String url -> false }
+                input[3] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'error' },
+                { assert function.result.message.contains('img2') },
+                { assert function.result.message.contains('https://example.org/a.zarr') }
+            )
+        }
+    }
+
+    test("Missing s3 location is an error with image_id and URL") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img3'
+                input[1] = 's3://bucket/a.zarr'
+                input[2] = { String url -> false }
+                input[3] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'error' },
+                { assert function.result.message.contains('img3') },
+                { assert function.result.message.contains('s3://bucket/a.zarr') }
+            )
+        }
+    }
+
+    test("Missing local path only warns") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img4'
+                input[1] = '/no/such/a.zarr'
+                input[2] = { String url -> file(url).exists() }
+                input[3] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'warn' },
+                { assert function.result.message.contains('img4') }
+            )
+        }
+    }
+
+    test("skip_zarr_check: a missing location gives no error and the location is unchanged") {
+        function "preflightZarr"
+        when {
+            function {
+                """
+                input[0] = 'img5'
+                input[1] = 's3://bucket/a.zarr'
+                input[2] = true
+                input[3] = false
+                input[4] = { String url -> throw new Exception('must not be called') }
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == 's3://bucket/a.zarr' }
+            )
+        }
+    }
+}

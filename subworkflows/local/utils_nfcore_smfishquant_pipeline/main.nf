@@ -114,7 +114,10 @@ workflow PIPELINE_INITIALISATION {
     // A relative zarr path is resolved against the samplesheet's directory.
     def ch_samplesheet = mode == 'analysis'
         ? channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-            .map { meta, zarr -> [ meta, resolveZarrLocation(zarr, file(input).parent) ] }
+            .map { meta, zarr ->
+                def location = resolveZarrLocation(zarr, file(input).parent)
+                [ meta, preflightZarr(meta.id, location, params.skip_zarr_check, params.zarr_anon, { String url -> file(url).exists() }) ]
+            }
         : channel.empty()
 
     // Ingest mode: one row per image: [ meta, companion ]. nf-schema reads IDR image IDs as integers.
@@ -185,6 +188,50 @@ workflow PIPELINE_COMPLETION {
 //
 def resolveZarrLocation(zarr, samplesheet_dir) {
     return zarr ==~ /^(s3:\/\/|https:\/\/|\/).*/ ? zarr : samplesheet_dir.resolve(zarr).normalize().toUriString()
+}
+
+//
+// Preflight check, on the head node, that <zarr>/.zattrs exists. Returns [level, message] with level
+// 'ok', 'warn' or 'error'; reportZarrCheck acts on it. exists is a closure (String -> boolean), injectable for tests.
+// Known limit: the head node uses Nextflow's credential chain, the task reads with fsspec and its own
+// credentials, so the two can disagree. Only a clean "does not exist" on s3:// or https:// is an error;
+// local paths (the workers may not share the file system), --zarr_anon on s3:// and exceptions only warn.
+//
+def checkZarrLocation(image_id, zarr, Closure exists, anon = false) {
+    def attrs = "${zarr.toString().replaceAll('/+$', '')}/.zattrs".toString()
+    def remote = zarr ==~ /^(s3:\/\/|https:\/\/).*/
+    def found
+    try {
+        found = exists.call(attrs)
+    } catch (Exception e) {
+        return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} (${attrs}) from the head node: ${e.message}. The task may still be able to read it."]
+    }
+    if (found) {
+        return [level: 'ok', message: '']
+    }
+    if (!remote) {
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) on the head node. The path must be visible on the compute nodes (bind mount or PVC), or give a URL instead."]
+    }
+    if (anon && zarr.startsWith('s3://')) {
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) with the head node's credentials; --zarr_anon is set, so the task may still read it."]
+    }
+    return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: no .zattrs. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
+}
+
+//
+// Run the check unless skipped; error or warn as the result says. Returns the location unchanged.
+//
+def preflightZarr(image_id, zarr, skip, anon, Closure exists) {
+    if (!skip) {
+        def result = checkZarrLocation(image_id, zarr, exists, anon)
+        if (result.level == 'error') {
+            error(result.message)
+        }
+        if (result.level == 'warn') {
+            log.warn(result.message)
+        }
+    }
+    return zarr
 }
 
 //

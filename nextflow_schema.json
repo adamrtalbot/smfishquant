@@ -37,6 +37,12 @@
                     "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` URLs only; `https://` URLs and local paths ignore it. Without it, `s3://` uses the default AWS credential chain.",
                     "fa_icon": "fas fa-user-secret"
                 },
+                "skip_zarr_check": {
+                    "type": "boolean",
+                    "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs`.",
+                    "help_text": "By default the head node makes one request per samplesheet row (337 for idr0047) to check that `<zarr>/.zattrs` exists. Set this on offline head nodes or for large samplesheets.",
+                    "fa_icon": "fas fa-forward"
+                },
                 "zarr_mount": {
                     "type": "boolean",
                     "default": true,
