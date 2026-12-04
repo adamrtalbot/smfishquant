@@ -41,6 +41,12 @@ A relative local `zarr` path is resolved against the directory of the sampleshee
 
 If a local path is not visible inside the task, the plane reader fails with a message that names the path and these fixes.
 
+### Preflight check of the OME-Zarr locations
+
+When the samplesheet is read, the head node checks that `<zarr>/.zattrs` exists for every row (one request per image, so 337 for idr0047). A missing `s3://` or `https://` location stops the run with an error that names the `image_id` and the URL. A missing local path only warns, because the compute nodes may not share the head node's file system: the path must be visible there (bind mount or PVC), or give a URL. The reader keeps its own `no .zattrs` error.
+
+Limits: the check uses Nextflow's credential chain on the head node, while the task reads with fsspec and its own credentials, so they can disagree (private buckets, a head node without the compute role). If the check throws, or if `--zarr_anon` is set and an `s3://` location is missing, it only warns. Use `--skip_zarr_check` (default `false`) on offline head nodes or for large samplesheets.
+
 ## Where the OME-Zarr can live
 
 The `zarr` column is never staged. A relative path is resolved against the samplesheet's directory (`resolveZarrLocation` in `subworkflows/local/utils_nfcore_smfishquant_pipeline/main.nf`). The `OMEZARR_READPLANE` module reads only the metadata and the chunks of one plane with fsspec.
