@@ -3,15 +3,11 @@
         "content": [
             {
                 "versions": [
-                    [
-                        "SPOTSUMMARY",
-                        "python",
-                        "3.9.23"
-                    ]
+                    "versions.yml:md5,1a632edcad1b8f13d99703aeccb24f67"
                 ]
             }
         ],
-        "timestamp": "2026-12-03T19:20:40.604267012",
+        "timestamp": "2026-12-04T09:27:54.118831501",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

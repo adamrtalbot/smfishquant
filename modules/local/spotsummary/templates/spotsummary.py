@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """One row per image: metadata, spot count and intensity statistics of its Galaxy spot table.
 
-Usage: spotsummary.py rows.json PREFIX. Statistics are plain Python
+Rendered by Nextflow (template directive) with PREFIX and ROWS_B64. Statistics are plain Python
 (statistics module); sd is the sample standard deviation (n-1) and is empty for fewer than
 two spots. An image without spots (empty table, no header) has count 0 and empty statistics.
 """
 
+import base64
 import csv
 import json
+import platform
 import statistics
-import sys
 
-ROWS = json.load(open(sys.argv[1]))
-PREFIX = sys.argv[2]
+# The rows (one per image: meta columns and staged TSV name) arrive base64-encoded, so that
+# backslashes or quotes in a meta value can never break the rendered Python string literal.
+ROWS = json.loads(base64.b64decode("${rows_b64}").decode("utf-8"))
+PREFIX = "${prefix}"
+TASK_PROCESS = "${task.process}"
 
 COLUMNS = ["image_id", "dataset", "timepoint", "replicate", "channel", "z",
            "spot_count", "intensity_mean", "intensity_median", "intensity_sd",
@@ -28,7 +32,7 @@ def intensities(path):
         lines = [ln for ln in fh.read().splitlines() if ln.strip()]
     if not lines:
         return []
-    reader = csv.DictReader(lines, delimiter="\t")
+    reader = csv.DictReader(lines, delimiter="\\t")
     return [float(r["intensity"]) for r in reader]
 
 
@@ -46,7 +50,7 @@ for image_id, dataset, timepoint, replicate, channel, z, tsv in ROWS:
     table.append([image_id, dataset, timepoint, replicate, channel, z, n] + [fmt(s) for s in stats])
 
 with open(f"{PREFIX}.tsv", "w", newline="") as fh:
-    w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+    w = csv.writer(fh, delimiter="\\t", lineterminator="\\n")
     w.writerow(COLUMNS)
     w.writerows(table)
 
@@ -61,6 +65,10 @@ header = """# id: 'spot_summary'
 """
 with open(f"{PREFIX}_mqc.tsv", "w", newline="") as fh:
     fh.write(header)
-    w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+    w = csv.writer(fh, delimiter="\\t", lineterminator="\\n")
     w.writerow(["Image"] + COLUMNS[1:])
     w.writerows(table)
+
+with open("versions.yml", "w") as fh:
+    fh.write(f'"{TASK_PROCESS}":\\n')
+    fh.write(f"    python: {platform.python_version()}\\n")

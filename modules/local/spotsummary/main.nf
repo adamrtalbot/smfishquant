@@ -12,7 +12,7 @@ process SPOTSUMMARY {
     output:
     path "${prefix}.tsv", emit: tsv
     path "${prefix}_mqc.tsv", emit: mqc
-    tuple val("${task.process}"), val('python'), eval("python3 -c 'import platform; print(platform.python_version())'"), topic: versions, emit: versions
+    path "versions.yml", topic: versions, emit: versions
 
     script:
     prefix = task.ext.prefix ?: 'spot_summary'
@@ -24,17 +24,18 @@ process SPOTSUMMARY {
             [meta.id] + ['dataset', 'timepoint', 'replicate', 'channel', 'z'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name]
         }
     )
-    """
-    cat <<'END_ROWS' > rows.json
-    ${rows_json}
-    END_ROWS
-    spotsummary.py rows.json ${prefix}
-    """
+    // base64 keeps the JSON safe inside the string literal that the template renders
+    rows_b64 = rows_json.bytes.encodeBase64().toString()
+    template('spotsummary.py')
 
     stub:
     prefix = task.ext.prefix ?: 'spot_summary'
     """
     printf 'image_id\\tdataset\\ttimepoint\\treplicate\\tchannel\\tz\\tspot_count\\tintensity_mean\\tintensity_median\\tintensity_sd\\tintensity_min\\tintensity_max\\n' > ${prefix}.tsv
     cp ${prefix}.tsv ${prefix}_mqc.tsv
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        python: stub
+    END_VERSIONS
     """
 }
