@@ -1,0 +1,36 @@
+{
+    "idr0047 raw samplesheet -stub: 337 images, copied from EBI and converted": {
+        "content": [
+            {
+                "ARIA2": {
+                    "aria2": null
+                },
+                "BIOFORMATS2RAW": {
+                    "bio-formats": null,
+                    "bioformats2raw": null,
+                    "ngff": null
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "nf-core/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-04T15:59:07.371211638",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
