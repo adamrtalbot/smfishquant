@@ -137,11 +137,12 @@ workflow {
     def by_id = { meta, file -> [ meta.id, file ] }
     def ch_samples = ch_zarr_written
         .map { meta, zarr -> [ meta.id, meta, zarr ] }
-        .join(NFCORE_SMFISHQUANT.out.io.map(by_id), failOnDuplicate: true)
-        .join(NFCORE_SMFISHQUANT.out.spots.map(by_id), failOnDuplicate: true)
-        .join(NFCORE_SMFISHQUANT.out.labels_tif.map(by_id), remainder: true)
-        .join(NFCORE_SMFISHQUANT.out.labels_zarr.map(by_id), remainder: true)
-        .join(NFCORE_SMFISHQUANT.out.overlay.map(by_id), remainder: true)
+        // every analysed image has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
+        .join(NFCORE_SMFISHQUANT.out.io.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
+        .join(NFCORE_SMFISHQUANT.out.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .join(NFCORE_SMFISHQUANT.out.labels_tif.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(NFCORE_SMFISHQUANT.out.labels_zarr.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(NFCORE_SMFISHQUANT.out.overlay.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
         .map { _id, meta, zarr, io, spots, labels_tif, labels_zarr, overlay ->
             [
                 image_id   : meta.id,
