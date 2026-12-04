@@ -70,6 +70,10 @@ The label is a standalone image, not a group under the source's `labels/`. The s
 
 The module validates its own output on every run: after writing, the script reads the OME-Zarr back with `ome-zarr` 0.9.0 (`ome_zarr.reader.Reader`) and fails unless the node has the `Label` and `Multiscales` specs and level 0 has the input plane's shape. The module's nf-test additionally checks that level 0 equals the Galaxy label TIFF pixel for pixel, the `smfishquant:source` block, the scale transformation (a source pixel size of `0.1,0.1` in the meta gives `[0.1, 0.1]`) and the versions of the tool, `zarr` and `ome-zarr`, which the script reads from the container at runtime. The `z: max` value is passed through as text like any other `z` and is not tested separately.
 
+### Full mode
+
+`--mode full` publishes everything of the ingest mode below (`raw/`, `zarr/`, `samplesheet.csv`, the ingest versions file) and, in the same `--outdir`, the per-image analysis results and the summary and MultiQC report of the analysis mode. The analysis reads the Zarr in `zarr/<image_id>.ome.zarr/0`.
+
 ### Ingest mode
 
 <details markdown="1">

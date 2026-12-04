@@ -80,11 +80,44 @@ The ingest is a mode of the main pipeline, not a separate main script, because:
 
 `companion` is the file that bioformats2raw opens, relative to `--ingest_source`. If it is a `.companion.ome` file, the files its `TiffData`/`UUID FileName` elements name are fetched from the same folder and staged beside it (`tests/data/make_synthetic_companion.py` writes such an image). The idr0047 raw images are single Micro-Manager OME-TIFFs, so for them `companion` is the raw `.tif` itself: the study's companion `.ome` files describe only the processed images (see `docs/data_facts.md`).
 
-`ARIA2` runs at most 6 downloads at a time with 2 connections each and retries a failed download up to 3 times (`conf/base.config`), because `ftp.ebi.ac.uk` refuses connections when hundreds of downloads start at once. The full idr0047 ingest takes about 1 h 40 min on AWS Batch, and its output is already in `s3://scidev-playground-permanent/smfishquant/idr0047/` (`docs/runs.md`); `-profile test_full` reads its samplesheet.
+`ARIA2` runs at most 6 downloads at a time with 2 connections each and retries a failed download up to 3 times (`conf/base.config`), because `ftp.ebi.ac.uk` refuses connections when hundreds of downloads start at once. The full idr0047 ingest takes about 1 h 40 min on AWS Batch. Its output is in a private bucket (see [the 337-image profile](#optional-337-images-from-a-private-bucket)); you can reproduce it in your own bucket with `--mode ingest --outdir s3://<your-bucket>/idr0047/`.
 
 The default manifest lists the 337 raw idr0047 images in 5 datasets. `bin/make_idr0047_manifest.py` writes it from IDR's public JSON API (image IDs, which IDR's OMERO assigned on import) and checks it against the study annotations at a pinned commit of [IDR/idr0047-neuert-yeastmRNA](https://github.com/IDR/idr0047-neuert-yeastmRNA). Runs read the committed manifest and do not call the IDR API. `timepoint` and `replicate` come from the image and dataset names (`Exp2_rep3_10min_im1` → `10min`, `3`).
 
 The samplesheet's `zarr` column points at `<outdir>/zarr/<image_id>.ome.zarr/0`: bioformats2raw writes its `bioformats2raw.layout` root group with the image (series 0) in `0/`. That image is NGFF 0.4 with axes `t, c, z, y, x`, channel names in `omero.channels[].label`, and physical sizes in the level scales where the source has them (idr0047 has a z step of 0.2 µm and no x/y pixel size). `--outdir` must be absolute or a URL; a relative path is made absolute.
+
+## Full mode: ingest and analysis in one run
+
+`--mode full` runs the ingest and then the analysis in the same run, with no second invocation and no samplesheet to write by hand. The manifest rows are copied, converted to `<outdir>/zarr/<image_id>.ome.zarr`, and the analysis reads each converted image from that published location (`<outdir>/zarr/<image_id>.ome.zarr/0`, the same string as the ingest samplesheet) as soon as that image's `bioformats2raw` task has finished. Results are published as in the analysis mode, next to `zarr/`, `raw/` and `samplesheet.csv`. It takes the ingest parameters (`--ingest_manifest`, `--ingest_source`, `--ingest_images`) and the image and spot detection parameters; `--input` is ignored. `--mode ingest` and `--mode analysis` are unchanged.
+
+A local `--outdir` is bind-mounted read-only into the plane reader's container, so on a cloud executor use an `s3://` `--outdir`.
+
+## Test profiles
+
+| Profile             | Mode       | Input                                                                                                     | Needs                         |
+| ------------------- | ---------- | --------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `test`              | `analysis` | two rows on the committed fixture (`assets/samplesheet_test.csv`)                                         | nothing (offline, used by CI) |
+| `test_full`         | `full`     | two public idr0047 raw TIFFs (`assets/idr0047_manifest_test_full.tsv`: 4496763 and 4496770, 0.84 GB each) | a writable `--outdir`         |
+| `test_full_idr0047` | `analysis` | all 337 images already converted, in a private bucket                                                     | read access to that bucket    |
+
+```bash
+nextflow run nf-core/smfishquant -profile test_full,docker --outdir ./test_full_results
+nextflow run nf-core/smfishquant -profile test_full,docker --outdir s3://<your-bucket>/smfishquant/test_full
+```
+
+`test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk` (checked: the files answer `200 OK` without credentials), converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. The profile has not been run end to end yet by an independent user; the offline `tests/full.nf.test` covers the wiring on synthetic data, and the real run is recorded in `docs/runs.md` once done. It copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
+
+### Quick remote-streaming demo
+
+To run the analysis alone on the one idr0047 image that is public as OME-Zarr (only the chunks of one plane are read, about 6 MB):
+
+```bash
+nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_ebi_4496763.csv --outdir ./ebi_results
+```
+
+### Optional: 337 images from a private bucket
+
+`-profile test_full_idr0047` runs the analysis on all 337 idr0047 images, converted by the ingest run `smfishquant-ingest-full-2` (`docs/runs.md`) into `s3://scidev-playground-permanent/smfishquant/idr0047/`. That bucket is private and is not made public, so the profile only works with read access to it. CI and `test_full` never use it. `assets/samplesheet_idr0047.csv` is a copy of its samplesheet. To get the same 337 images without access, run the full ingest from IDR into your own bucket (`--mode ingest --outdir s3://<your-bucket>/idr0047/`, about 1 h 40 min, 253 GB of OME-Zarr) and pass the `samplesheet.csv` it writes as `--input`.
 
 ## Running the pipeline
 

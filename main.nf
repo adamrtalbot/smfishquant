@@ -105,7 +105,7 @@ workflow {
     def ch_summary     = channel.empty()
     def multiqc_report = channel.empty()
     def versions_yml   = channel.empty()
-    if (params.mode == 'ingest') {
+    if (params.mode in ['ingest', 'full']) {
         //
         // WORKFLOW: Copy raw images, convert them to OME-Zarr and write a samplesheet
         //
@@ -115,12 +115,13 @@ workflow {
             params.ingest_images,
             params.outdir
         )
-    } else {
+    }
+    if (params.mode != 'ingest') {
         //
-        // WORKFLOW: Run main workflow
+        // WORKFLOW: Run main workflow on --input (analysis) or on the Zarr that INGEST wrote (full)
         //
         NFCORE_SMFISHQUANT (
-            PIPELINE_INITIALISATION.out.samplesheet
+            params.mode == 'full' ? INGEST.out.locations : PIPELINE_INITIALISATION.out.samplesheet
         )
         ch_io          = NFCORE_SMFISHQUANT.out.io
         ch_spots       = NFCORE_SMFISHQUANT.out.spots

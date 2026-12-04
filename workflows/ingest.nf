@@ -64,9 +64,15 @@ workflow INGEST {
     def zarr_base = outdir ==~ /^[a-z][a-z0-9+.-]*:\/\/.+/
         ? outdir.toString().replaceAll('/+$', '')
         : file(outdir).toAbsolutePath().toString()
-    def ch_samplesheet = BIOFORMATS2RAW.out.omezarr
+    // [ meta, location ]: the published Zarr, the same string as the samplesheet's zarr column. The analysis
+    // of --mode full reads this location, and a value is only emitted once BIOFORMATS2RAW has finished the task.
+    def ch_locations = BIOFORMATS2RAW.out.omezarr
         .map { meta, zarr ->
-            [ meta.id, "${zarr_base}/zarr/${zarr.name}/0", meta.dataset, meta.timepoint, meta.replicate ].join(',')
+            [ [ id: meta.id, dataset: meta.dataset, timepoint: meta.timepoint, replicate: meta.replicate ], "${zarr_base}/zarr/${zarr.name}/0".toString() ]
+        }
+    def ch_samplesheet = ch_locations
+        .map { meta, location ->
+            [ meta.id, location, meta.dataset, meta.timepoint, meta.replicate ].join(',')
         }
         .collectFile(
             name: 'samplesheet.csv',
@@ -111,6 +117,7 @@ workflow INGEST {
 
     emit:
     omezarr     = BIOFORMATS2RAW.out.omezarr // channel: [ val(meta), path(ome.zarr) ]
+    locations   = ch_locations               // channel: [ val(meta), val(zarr location) ], input of the analysis
     samplesheet = ch_samplesheet             // channel: path(samplesheet.csv)
 }
 
