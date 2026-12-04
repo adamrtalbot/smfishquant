@@ -22,7 +22,7 @@ nextflow_pipeline {
 
         then {
             def tasks = workflow.trace.tasks()*.name
-            def zarr_location = "${outputDir}/zarr/9000001.ome.zarr/0".toString()
+            def io = new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/9000001.io.json")).toString()
             assertAll(
                 { assert workflow.success },
                 // ingest and analysis tasks both ran, once for the one image
@@ -30,11 +30,13 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 1 },
                 { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') } == 1 },
                 // ingest outputs: the Zarr in <outdir>/zarr and its samplesheet
-                { assert file("${zarr_location}/.zattrs").exists() },
+                { assert file("${outputDir}/zarr/9000001.ome.zarr/0/.zattrs").exists() },
                 { assert path("${outputDir}/samplesheet.csv").readLines().size() == 2 },
-                // analysis outputs, read from the published Zarr location
+                // ordering: the analysis read the ingest task's own output (work directory), which exists when the
+                // task is done, and not <outdir>/zarr, whose publishDir copy is not ordered before downstream tasks
+                { assert io.contains("/work/") && io.contains(".ome.zarr/0") },
+                { assert !io.contains("${outputDir}/zarr") },
                 { assert file("${outputDir}/9000001/9000001.io.json").exists() },
-                { assert new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/9000001.io.json")).toString().contains(zarr_location) },
                 { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
                 { assert path("${outputDir}/summary/spot_summary.tsv").readLines().size() == 2 },
                 { assert snapshot(
