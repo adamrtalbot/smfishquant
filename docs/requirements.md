@@ -50,6 +50,7 @@ Store the ingested study under `s3://scidev-playground-permanent/smfishquant/idr
 ## Pipeline
 
 - Input: a samplesheet with one row per image. Each row gives an OME-Zarr location (`s3://` or `https://`), an image ID and metadata. It must work both on the ingested copy and directly on the public IDR OME-Zarr (`4496763.zarr`) from EBI's endpoint.
+- Supported OME-Zarr locations: a local path or `https://` URL (Docker, Podman, Conda), `s3://` (public with `--zarr_anon`, or private, including AWS Batch), an HPC shared directory (Singularity or Apptainer) and a Kubernetes PVC. Azure (`az://`) and Google Cloud Storage (`gs://`) are not supported. See `docs/usage.md`.
 - Plane selection by parameter: channel by name (default `TMR`), and z-plane (default 10, to match the tutorial). Also support a maximum projection over z as an option.
 - Read only the selected chunks from OME-Zarr. Do not copy whole images into the task when one plane is needed. Show this, for example with bytes read or the task's I/O.
 - Steps 2–5 of the reference analysis, per image.

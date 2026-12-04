@@ -48,7 +48,7 @@ image_id,zarr,dataset,timepoint,replicate
 Exp1_rep1_0min_im1,s3://bucket/idr0047/4496763.zarr,idr0047,0min,1
 ```
 
-See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets.
+See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets. The OME-Zarr can be a local path, an `https://` or `s3://` URL, an HPC shared directory or a Kubernetes PVC: see [Where the OME-Zarr can live](docs/usage.md#where-the-ome-zarr-can-live).
 
 Now, you can run the pipeline using:
 

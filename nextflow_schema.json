@@ -31,6 +31,19 @@
                     "help_text": "Required columns: `image_id` (unique) and `zarr` (an `s3://` or `https://` URL or an absolute local path to an OME-Zarr image). Optional columns: `dataset`, `timepoint`, `replicate`. Unknown columns are rejected. See [usage docs](https://nf-co.re/smfishquant/usage#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
+                "zarr_anon": {
+                    "type": "boolean",
+                    "description": "Read `s3://` OME-Zarr URLs anonymously (no AWS credentials), for public buckets.",
+                    "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` URLs only; `https://` URLs and local paths ignore it. Without it, `s3://` uses the default AWS credential chain.",
+                    "fa_icon": "fas fa-user-secret"
+                },
+                "zarr_mount": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Bind-mount local OME-Zarr paths read-only into the plane reader's container.",
+                    "help_text": "The `zarr` column is a value that Nextflow never stages, so an absolute local path is mounted with `--volume` (Docker, Podman) or `--bind` (Singularity, Apptainer). Set `--zarr_mount false` where the path is already visible in the container or where the site forbids user bind paths. The mount is always skipped on the Kubernetes (`k8s`) executor: put the OME-Zarr on a PVC under `k8s.storageMountPath` instead.",
+                    "fa_icon": "fas fa-hdd"
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",

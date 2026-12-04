@@ -1,8 +1,9 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Vendored from the Galaxy tool spot_detection_2d 0.1+galaxy0
 # Source: https://github.com/BMCV/galaxy-image-analysis/blob/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/spot_detection_2d/spot_detection_2d.py
 # Licence: MIT, Copyright (c) 2016-2022 Biomedical Computer Vision Group, Heidelberg University
-# The code below is unmodified.
+# Nextflow template: the Galaxy code is verbatim except the entry point (argparse replaced by template
+# variables, plus versions.yml) and `\t` written as `\\t` so the rendered script holds `\t`.
 """
 Copyright 2021-2022 Biomedical Computer Vision Group, Heidelberg University.
 Authors:
@@ -100,34 +101,24 @@ def spot_detection(
 
     # Build and save dataframe
     df = pd.DataFrame.from_dict(detections)
-    df.to_csv(fn_out, index=False, float_format='%.2f', sep="\t")
+    df.to_csv(fn_out, index=False, float_format='%.2f', sep="\\t")
 
 
 if __name__ == "__main__":
 
-    parser = argparse.ArgumentParser(description="Spot detection")
-
-    parser.add_argument("fn_in", help="Name of input image or image stack.")
-    parser.add_argument("fn_out", help="Name of output file to write the detections into.")
-    parser.add_argument("frame_1st", type=int, help="Index for the starting frame to detect spots (1 for first frame of the stack).")
-    parser.add_argument("frame_end", type=int, help="Index for the last frame to detect spots (0 for the last frame of the stack).")
-    parser.add_argument("filter_type", help="Detection filter")
-    parser.add_argument("min_scale", type=float, help="The minimum scale to consider for multi-scale detection.")
-    parser.add_argument("max_scale", type=float, help="The maximum scale to consider for multi-scale detection.")
-    parser.add_argument("abs_threshold", type=float, help=(
-        "Filter responses below this threshold will be ignored. Only filter responses above this thresholding will be considered as blobs. "
-        "This threshold is ignored if the relative threshold (below) corresponds to a higher response.")
+    # Called as in the tool XML: all frames (1, 0), then filter, scales, thresholds, boundary.
+    spot_detection(
+        "${plane}", "${prefix}.tsv",
+        frame_1st=1, frame_end=0,
+        filter_type="${filter_type}",
+        min_scale=float("${scale_min}"), max_scale=float("${scale_max}"),
+        abs_threshold=float("${abs_threshold}"), rel_threshold=float("${rel_threshold}"),
+        boundary=int("${boundary}"),
     )
-    parser.add_argument("rel_threshold", type=float, help=(
-        "Same as the absolute threshold (above), but as a fraction of the overall maximal filter response of an image. "
-        "This threshold is ignored if it corresponds to a response below the absolute threshold.")
-    )
-    parser.add_argument("boundary", type=int, help="Width of image boundaries (in pixel) where spots will be ignored.")
 
-    args = parser.parse_args()
-    spot_detection(args.fn_in, args.fn_out,
-                   frame_1st=args.frame_1st, frame_end=args.frame_end,
-                   filter_type=args.filter_type,
-                   min_scale=args.min_scale, max_scale=args.max_scale,
-                   abs_threshold=args.abs_threshold, rel_threshold=args.rel_threshold,
-                   boundary=args.boundary)
+    import skimage
+
+    with open("versions.yml", "w") as fh:
+        fh.write('"${task.process}":\\n')
+        fh.write("    galaxy spot_detection_2d: 0.1+galaxy0\\n")
+        fh.write(f"    scikit-image: {skimage.__version__}\\n")
