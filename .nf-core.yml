@@ -9,7 +9,7 @@ lint:
     - docs/images/nf-core-smfishquant_logo_light.png # same
 
   multiqc_config:
-    - report_comment # the expected comment links to nf-co.re/smfishquant, which does not exist for a non-nf-core pipeline
+    - report_comment # the expected comment links to the nf-co.re page of the pipeline, which does not exist for a non-nf-core pipeline
 
   included_configs: false # no pipeline/smfishquant.config exists in nf-core/configs; including it makes every run fail on a 404
 
