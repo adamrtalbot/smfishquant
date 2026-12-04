@@ -34,7 +34,10 @@ nextflow_pipeline {
                 // one copy task and one conversion per raw file
                 { assert tasks.count { t -> t.contains('ARIA2') } == 337 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 337 },
-                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 337 images, valid against assets/schema_input.json") }
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 337 images, valid against assets/schema_input.json") },
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                ).match() }
             )
         }
     }

@@ -118,3 +118,28 @@ Head 2687e96 is the merge of origin/dev (b48b9bb) into the ticket branch, pushed
 | `Run nf-test` on b48b9bb, run [47351141506](https://github.com/adamrtalbot/smfishquant/actions/runs/47351141506)                   | success, the same 7 shards                                                                                                      |
 
 On a pull_request event the shard selection compares against the PR base, so all 7 shards ran (the whole suite is split across them). Each shard's job result was checked, not only the workflow conclusion, so no shard was skipped.
+
+## Integration check after replacing `--mode` with the per-row samplesheet (base commit b3e5158, 2026-12-04)
+
+Run on the Factory host with the host Nextflow (26.10.7) and with `NXF_VER=26.04.0` (the CI pin). nf-test 0.9.5, nf-core/tools 4.2.2.
+
+| Check                                                                       | Result                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `nf-test test` (whole suite, host Nextflow 26.10.7)                         | 35 tests, 0 failures, 657 s                                                                  |
+| `NXF_VER=26.04.0 nf-test test` (whole suite)                                | 35 tests, 0 failures, 630 s                                                                  |
+| `nf-core pipelines lint`                                                    | 0 failed, 322 passed, 43 warnings, 3 ignored, 1 fixed (no file changed)                      |
+| `nextflow lint .` (after deleting `results/`)                               | 0 errors, 4 warnings in 57 files (same as the baseline)                                      |
+| `nextflow run . -profile test,docker --outdir results` (26.04.0)            | success, 12 tasks, 0 failed, 30 s; `samplesheet_zarr.csv` published through the output block |
+| `rocrate-validator validate -p workflow-run-crate-0.5 results`              | valid (57/57 checks)                                                                         |
+| `nextflow run . -profile test,docker -stub --outdir results_stub` (26.04.0) | success, 8 tasks, 0 failed, 19 s                                                             |
+| `nextflow config -profile test`, `test_full`, `test_full_idr0047`           | all three resolve                                                                            |
+| `grep -rn 'params.mode' .` (outside `.git`, `.nf-test`, `work`, `results`)  | no match                                                                                     |
+
+**Test count (24 in the knowledge-base baseline, 35 now).** The ingest and full-mode pipeline tests were replaced by `tests/samplesheet_rows.nf.test` (5 tests: schema rejects both-columns and neither-column rows, a raw row, the test_full samplesheet as a stub, mixed rows), `tests/convert_only.nf.test` (2), and the 337-row stub test `tests/idr0047_raw.nf.test` (1); with `tests/default.nf.test` (2) and `tests/zarr_access.nf.test` (3) that is 13 pipeline tests. The other 22 are module and subworkflow tests.
+
+**Failures found and fixed in this check**
+
+- `tests/data/samplesheet_rows/zarr_only.csv`, used by the second `--convert_only` test, was never committed, so that test failed on schema validation. Added it (`git add -f`, because `.gitignore` has a `data/` line).
+- `nf-core pipelines lint` failed `nf_test_content` because `tests/idr0047_raw.nf.test` did not snapshot `versions.yml`. The stub test now snapshots the versions file (with the Nextflow version removed).
+
+Tooling note: `rocrate-validator` (PyPI `roc-validator`) is not installed on the host; it was run from a throwaway virtual environment.
