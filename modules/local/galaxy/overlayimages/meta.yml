@@ -47,26 +47,13 @@ output:
           pattern: "*.png"
           ontologies:
             - edam: "http://edamontology.org/format_3603" # PNG
-  versions_galaxy:
-    - - "${task.process}":
-          type: string
-          description: The name of the process
-      - "galaxy overlay_images":
-          type: string
-          description: The name of the tool
-      - "0.0.4+galaxy4":
-          type: string
-          description: The Galaxy tool version
-  versions_skimage:
-    - - "${task.process}":
-          type: string
-          description: The name of the process
-      - "scikit-image":
-          type: string
-          description: The name of the tool
-      - "python -c 'import skimage; print(skimage.__version__)'":
-          type: eval
-          description: The expression to obtain the version of the tool
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
 
 topics:
   versions:

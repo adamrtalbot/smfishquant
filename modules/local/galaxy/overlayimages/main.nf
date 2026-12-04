@@ -9,21 +9,21 @@ process GALAXY_OVERLAYIMAGES {
     tuple val(meta), path(clahe), path(labels)
 
     output:
-    tuple val(meta), path("*.png"), emit: png
-    tuple val("${task.process}"), val('galaxy overlay_images'), val('0.0.4+galaxy4'), topic: versions, emit: versions_galaxy
-    tuple val("${task.process}"), val('scikit-image'), eval("python -c 'import skimage; print(skimage.__version__)'"), topic: versions, emit: versions_skimage
+    tuple val(meta), path("${prefix}.png"), emit: png
+    path "versions.yml", topic: versions, emit: versions
 
     script:
-    def prefix = task.ext.prefix ?: "${meta.id}"
-    // The Galaxy tool's own script with the GTN workflow's settings: contours, thickness 2, red, no labels.
-    """
-    overlay_images.py ${clahe} ${labels} ${prefix}.png \\
-        --method seg_contour --thickness 2 --color '#ff0000' --label_color '#ffff00'
-    """
+    prefix = task.ext.prefix ?: "${meta.id}"
+    template('overlay_images.py')
 
     stub:
-    def prefix = task.ext.prefix ?: "${meta.id}"
+    prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}.png
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        galaxy overlay_images: 0.0.4+galaxy4
+        scikit-image: stub
+    END_VERSIONS
     """
 }
