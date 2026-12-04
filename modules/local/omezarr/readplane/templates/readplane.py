@@ -8,6 +8,7 @@ compressed, size). Values below are filled in by Nextflow's template engine.
 """
 
 import json
+import os
 import re
 import sys
 from collections.abc import MutableMapping
@@ -23,7 +24,7 @@ Z_RAW = "${z}"
 PROJECTION = "${projection}"
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
-ARGS = "${task.ext.args ?: ''}".split()  # e.g. --anon for anonymous s3://
+ARGS = "${task.ext.args ?: ''}".split()  # e.g. --anon for anonymous s3:// (ignored for other protocols)
 
 
 def fail(msg):
@@ -100,7 +101,18 @@ def pick_channel(labels, wanted):
 def main():
     if PROJECTION not in ("none", "max"):
         fail(f"projection must be 'none' or 'max', got '{PROJECTION}'")
-    storage_options = {"anon": True} if "--anon" in ARGS else {}
+    protocol, path = fsspec.core.split_protocol(ZARR_URL)
+    if protocol in (None, "file") and not os.path.exists(path):
+        # zarr_url is a val, never staged: a local path is only visible if the executor mounts it
+        fail(
+            f"local OME-Zarr path '{path}' does not exist inside the task. "
+            "On a container engine (docker, podman, singularity, apptainer), check that --zarr_mount is true "
+            "and that the path is absolute and visible on the compute node. "
+            "On Kubernetes (k8s), put the OME-Zarr under k8s.storageMountPath on a PVC (k8s.storageClaimName). "
+            "On cloud executors (e.g. AWS Batch), use an s3:// or https:// URL."
+        )
+    # anon is an s3fs option: other filesystems (https, local) reject or ignore it
+    storage_options = {"anon": True} if "--anon" in ARGS and protocol in ("s3", "s3a") else {}
     store = CountingStore(ZARR_URL, storage_options)
 
     try:

@@ -1,0 +1,81 @@
+nextflow_pipeline {
+
+    name "OME-Zarr access parameters (zarr_mount, zarr_anon)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "zarr_access"
+
+    // These tests use the real conf/modules.config (the test profile on tests/data/fixture.ome.zarr) and
+    // read the OMEZARR_READPLANE task scripts that Nextflow rendered. The k8s branch of containerOptions
+    // cannot run here.
+
+    test("wiring check (stub): default zarr_mount bind-mounts the local OME-Zarr read-only") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
+            // .command.run of every OMEZARR_READPLANE task in this test's work directory
+            def readplaneRuns = new File("${outputDir}/../work").listFiles().collectMany { d -> d.listFiles().toList() }
+                .collect { new File(it, '.command.run') }
+                .findAll { it.exists() && it.text.contains(':OMEZARR_READPLANE (') }
+            assertAll(
+                { assert workflow.success },
+                { assert readplaneRuns.size() == 2 },
+                { assert readplaneRuns.every { it.text.contains("--volume ${fixture}:${fixture}:ro") } }
+            )
+        }
+    }
+
+    test("wiring check (stub): zarr_mount false adds no mount") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir     = "$outputDir"
+                zarr_mount = false
+            }
+        }
+
+        then {
+            def readplaneRuns = new File("${outputDir}/../work").listFiles().collectMany { d -> d.listFiles().toList() }
+                .collect { new File(it, '.command.run') }
+                .findAll { it.exists() && it.text.contains(':OMEZARR_READPLANE (') }
+            assertAll(
+                { assert workflow.success },
+                { assert readplaneRuns.size() == 2 },
+                { assert readplaneRuns.every { !it.text.contains('fixture.ome.zarr') && !it.text.contains(':ro ') } }
+            )
+        }
+    }
+
+    test("zarr_anon passes --anon to the reader, which ignores it for a local path") {
+
+        when {
+            params {
+                outdir    = "$outputDir"
+                zarr_anon = true
+            }
+        }
+
+        then {
+            def readplaneTasks = new File("${outputDir}/../work").listFiles().collectMany { d -> d.listFiles().toList() }
+                .findAll { new File(it, '.command.run').exists() && new File(it, '.command.run').text.contains(':OMEZARR_READPLANE (') }
+            assertAll(
+                // real run on the local fixture: anon is not passed to the local filesystem, so the reads succeed
+                { assert workflow.success },
+                { assert readplaneTasks.size() == 2 },
+                // the rendered template got ext.args from params.zarr_anon
+                { assert readplaneTasks.every { new File(it, '.command.sh').text.contains('ARGS = "--anon".split()') } },
+                { assert path("$outputDir/fixture_4496763/fixture_4496763.spots.tsv").exists() }
+            )
+        }
+    }
+}
