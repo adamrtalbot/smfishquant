@@ -54,7 +54,7 @@ input:
   - z:
       type: integer
       description: |
-        0-based z index (the OME-Zarr z index; see docs/galaxy_tools.md). Ignored when
+        0-based z index (the OME-Zarr z index). Ignored when
         `projection` is `max`. Out of range fails with the valid range.
   - projection:
       type: string

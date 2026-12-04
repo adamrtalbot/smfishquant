@@ -1,0 +1,57 @@
+%% Metro map of smfishquant, drawn from main.nf, workflows/ and subworkflows/local/.
+%% Regenerate the SVG from the repository root with nf-metro 3.3.0 (pip install nf-metro==3.3.0):
+%%   nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant_metro_map.svg
+%%metro title: smfishquant
+%%metro line: zarr | OME-Zarr rows (zarr column) | #24B064
+%%metro line: copied | Raw rows at http(s):// or ftp:// URLs | #0570b0
+%%metro line: in_place | Raw rows at s3:// URLs or local paths | #f5a623
+%%metro file: zarr_in | OME-Zarr | samplesheet
+%%metro file: raw_in | TIFF | samplesheet
+%%metro file: zarr_out | CSV | samplesheet_zarr.csv
+%%metro file: spots_out | TSV | spot table
+%%metro file: overlay_out | PNG | overlay
+%%metro file: labels_out | TIFF, OME-Zarr | label image
+%%metro file: report_out | HTML | MultiQC report
+
+graph LR
+    subgraph convert [Convert raw images]
+        raw_in[ ]
+        aria2[aria2: copy]
+        bioformats2raw[bioformats2raw: convert]
+        zarr_out[ ]
+    end
+
+    subgraph detect [Detect spots]
+        zarr_in[ ]
+        readplane[Read plane]
+        clahe[CLAHE]
+        spotdetect[Spot detection]
+        points2label[Label image]
+        overlay[Overlay]
+        spots_out[ ]
+        labels_out[ ]
+        overlay_out[ ]
+    end
+
+    subgraph report [Report]
+        spotsummary[Spot summary]
+        multiqc[MultiQC]
+        report_out[ ]
+    end
+
+    raw_in -->|copied| aria2
+    aria2 -->|copied| bioformats2raw
+    raw_in -->|in_place| bioformats2raw
+    bioformats2raw -->|copied,in_place| zarr_out
+    bioformats2raw -->|copied,in_place| readplane
+    zarr_in -->|zarr| readplane
+    readplane -->|zarr,copied,in_place| clahe
+    clahe -->|zarr,copied,in_place| spotdetect
+    spotdetect -->|zarr,copied,in_place| points2label
+    points2label -->|zarr,copied,in_place| overlay
+    points2label -->|zarr,copied,in_place| labels_out
+    overlay -->|zarr,copied,in_place| overlay_out
+    spotdetect -->|zarr,copied,in_place| spots_out
+    spotdetect -->|zarr,copied,in_place| spotsummary
+    spotsummary -->|zarr,copied,in_place| multiqc
+    multiqc -->|zarr,copied,in_place| report_out

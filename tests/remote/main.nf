@@ -14,7 +14,7 @@ params.zarr_url = 'https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/449676
 params.channel = 'TMR'
 params.z = 10
 params.fixture = "${projectDir}/../data/fixture.ome.zarr"
-// sum of object sizes under the public 4496763.zarr (all levels), `aws s3 ls --recursive --summarize`, 2026-12-03
+// sum of object sizes under the public 4496763.zarr (all levels), `aws s3 ls --recursive --summarize`
 params.total_stored_bytes = 739547806
 params.outdir = 'results_remote'
 
