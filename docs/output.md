@@ -2,30 +2,63 @@
 
 ## Introduction
 
-This document describes the output produced by the pipeline. Most of the plots are taken from the MultiQC report, which summarises results at the end of the pipeline.
+This page describes what the pipeline writes to `--outdir`. All paths are relative to that folder.
 
-The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
+A `-profile test,docker` run writes this tree (two images, `fixture_4496763` and `fixture_4496763_copy`; the second folder is the same as the first):
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
+```console
+results/
+├── fixture_4496763/
+│   ├── fixture_4496763.io.json
+│   ├── fixture_4496763.labels.ome.zarr/
+│   ├── fixture_4496763.labels.tif
+│   ├── fixture_4496763.overlay.png
+│   └── fixture_4496763.spots.tsv
+├── fixture_4496763_copy/
+├── multiqc/
+│   ├── multiqc_data/
+│   ├── multiqc_plots/
+│   └── multiqc_report.html
+├── pipeline_info/
+│   ├── execution_report_<timestamp>.html
+│   ├── execution_timeline_<timestamp>.html
+│   ├── execution_trace_<timestamp>.txt
+│   ├── nf_core_smfishquant_software_mqc_versions.yml
+│   ├── params_<timestamp>.json
+│   └── pipeline_dag_<timestamp>.html
+├── summary/
+│   └── spot_summary.tsv
+├── README.md
+├── main.nf
+├── nextflow.config
+├── nextflow_schema.json
+├── ro-crate-metadata.json
+├── samplesheet_test.csv
+└── samplesheet_zarr.csv
+```
+
+A run with `raw` rows also writes `raw/` and `zarr/`.
 
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/). For each samplesheet row it runs `subworkflows/local/detect_spots`:
+For each image, the pipeline:
 
-1. `OMEZARR_READPLANE`: read the selected channel and z-plane (or the maximum projection over z) from level 0 of the OME-Zarr, fetching only the metadata keys and the plane's chunks.
-2. `GALAXY_HISTOGRAMEQUALIZATION`: CLAHE (Galaxy `2d_histogram_equalization` 0.18.1+galaxy0).
-3. `GALAXY_SPOTDETECTION2D`: LoG spot detection on the CLAHE plane (Galaxy `spot_detection_2d` 0.1+galaxy0), settings from `--spot_*`.
-4. `GALAXY_POINTS2LABELIMAGE`: label image from the spot table (Galaxy `points2labelimage` 0.4+galaxy0), as TIFF and OME-Zarr.
-5. `GALAXY_OVERLAYIMAGES`: red spot contours on the CLAHE plane (Galaxy `overlay_images` 0.0.4+galaxy4).
+1. Reads one plane (the `--channel` at `--z`, or the maximum projection over z) from level 0 of the OME-Zarr. It fetches only the metadata and that plane's chunks.
+2. Applies CLAHE (contrast-limited adaptive histogram equalisation) to the plane.
+3. Detects spots with a Laplacian of Gaussian (LoG) filter, using the `--spot_*` settings.
+4. Draws a label image with one disk per spot.
+5. Draws the spot contours in red over the CLAHE plane.
 
-Then:
+The plane TIFF and the CLAHE image are intermediate files. They stay in the work directory and are not published.
 
-- [Spot summary](#spot-summary) - one table row per image, also shown in MultiQC
-- [Per-image results](#per-image-results) - spot table, label image, overlay and reader I/O record, in one folder per image
-- [Converted raw rows and the written samplesheet](#converted-raw-rows-and-the-written-samplesheet) - Raw image copy, OME-Zarr conversion and `samplesheet_zarr.csv`
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Provenance](#provenance) - Workflow Run RO-Crate of the run
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+Then, for the whole run, the pipeline writes:
+
+- [Per-image results](#per-image-results): spot table, label image, overlay and reader record, one folder per image.
+- [Spot summary](#spot-summary): one row per image, also shown in MultiQC.
+- [Converted raw rows and the written samplesheet](#converted-raw-rows-and-the-written-samplesheet): raw copies, OME-Zarr conversions and `samplesheet_zarr.csv`.
+- [MultiQC](#multiqc): a report of the whole run.
+- [Provenance](#provenance): a Workflow Run RO-Crate of the run.
+- [Pipeline information](#pipeline-information): Nextflow reports and software versions.
 
 ### Per-image results
 
@@ -33,15 +66,15 @@ Then:
 <summary>Output files</summary>
 
 - `<image_id>/`
-  - `<image_id>.spots.tsv`: spot table with columns `frame`, `pos_x`, `pos_y`, `scale`, `radius`, `intensity` (`intensity` is the mean of the CLAHE plane in the spot). A plane without spots gives a file with a single empty line and no header, as Galaxy writes it.
-  - `<image_id>.labels.tif`: uint16 label image; spot _i_ (row order) is a disk of label _i_. Absent when no spot was found.
-  - `<image_id>.labels.ome.zarr/`: the same label image as OME-Zarr, see [below](#label-image-and-its-link-to-the-source-image). Absent when no spot was found.
-  - `<image_id>.overlay.png`: CLAHE plane with the spot contours in red (thickness 2). Absent when no spot was found.
-  - `<image_id>.io.json`: what the plane reader did: requested and matched channel label, z or projection, source shape and chunks, pixel sizes, every key fetched with its size, the chunk keys and the bytes read.
+  - `<image_id>.spots.tsv`: spot table with columns `frame`, `pos_x`, `pos_y`, `scale`, `radius` and `intensity`. `intensity` is the mean of the CLAHE plane in the spot. A plane without spots gives a file with one empty line and no header, as Galaxy writes it.
+  - `<image_id>.labels.tif`: 16-bit label image. Spot _i_ (in table order) is a disk with value _i_.
+  - `<image_id>.labels.ome.zarr/`: the same label image as OME-Zarr. See [below](#label-image-and-its-source).
+  - `<image_id>.overlay.png`: the CLAHE plane with the spot contours in red.
+  - `<image_id>.io.json`: what the plane reader did: the requested and matched channel label, the z index or projection, the source shape, chunks and pixel sizes, and every key it fetched with its size in bytes.
 
 </details>
 
-The image folder is named after the samplesheet `image_id`. These files are published through the workflow `output` block in `main.nf`. The raw and CLAHE planes are intermediate and stay in the work directory. On the test fixture (TMR, z=10, tutorial values) the spot table, label TIFF and overlay PNG are byte-identical to the outputs of the Galaxy tools' own scripts in `tests/data/expected/`.
+The folder is named after the samplesheet `image_id`. The pipeline writes the label image and overlay only for images with at least one spot.
 
 ### Spot summary
 
@@ -53,35 +86,41 @@ The image folder is named after the samplesheet `image_id`. These files are publ
 
 </details>
 
-Columns: `image_id`, `dataset`, `timepoint`, `replicate` (from the samplesheet; empty when not given), `channel`, `z` (0-based z index or `max`), `spot_count`, and `intensity_mean`, `intensity_median`, `intensity_sd`, `intensity_min`, `intensity_max`. The intensity is the `intensity` column of the Galaxy spot table (the mean of the CLAHE image in the spot). `intensity_sd` is the sample standard deviation (n-1), empty for fewer than two spots. An image without spots has `spot_count` 0 and empty statistics. `SPOTSUMMARY` writes the same table in MultiQC custom-content format, which `multiqc/multiqc_report.html` shows as the "Spot summary" section.
+Columns:
 
-### Label image and its link to the source image
+- `image_id`, `dataset`, `timepoint`, `replicate`: from the samplesheet, empty when not given.
+- `channel`, `z`: the plane analysed. `z` is the 0-based index, or `max` for the maximum projection.
+- `spot_count`: the number of spots.
+- `intensity_mean`, `intensity_median`, `intensity_sd`, `intensity_min`, `intensity_max`: statistics of the spot table's `intensity` column. `intensity_sd` is the sample standard deviation and is empty for fewer than two spots.
 
-`GALAXY_POINTS2LABELIMAGE` turns a spot table into a label image identical to Galaxy `points2labelimage` 0.4+galaxy0 (header row, no XY swap, not binary; spot _i_ is a disk of label _i_ with the spot's radius). It takes the image shape from the input plane (2048 × 2048 on idr0047). The label image is written twice:
+An image without spots has `spot_count` 0 and empty statistics. The MultiQC report shows the same table as its "Spot summary" section.
 
-- `<id>.labels.tif`: uint16 TIFF.
-- `<id>.labels.ome.zarr`: a standalone [OME-Zarr](https://ngff.openmicroscopy.org/0.4/) (NGFF 0.4) image with axes `y`, `x`, one level-0 array (`0`, uint16, one uncompressed chunk) equal to the TIFF.
+### Label image and its source
 
-The label is a standalone image, not a group under the source's `labels/`. The source is public and read-only, and a 2D label cannot sit in the `labels/` group of the 4D (`c`, `z`, `y`, `x`) image, which requires matching dimensions. Instead, `.zattrs` holds:
+The label image has the plane's shape (2048 × 2048 for idr0047). The OME-Zarr copy is a standalone NGFF 0.4 image with axes `y` and `x` and one level, `0`, equal to the TIFF.
 
-- `multiscales`: version 0.4, axes `y`, `x`, one scale transformation. The scale is the source's physical pixel size when the source has one and `[1.0, 1.0]` otherwise (idr0047 images have no x/y pixel size).
-- `image-label`: `{"version": "0.4"}`, which marks the image as a label image. Its optional `source.image` link is not set, because it is a relative path inside the same zarr hierarchy and the source is remote.
-- `smfishquant:source`: custom block that links the label to its source: `url` (source OME-Zarr), `image_id` (the samplesheet `image_id`), `channel` (the `--channel` value, e.g. `TMR`; the matched label, e.g. `5-TMR`, is in `<image_id>.io.json`) and `z` (0-based z index, or `max` for the maximum projection).
+It is not stored in the source image's `labels/` group, because the source is usually read-only and remote. Instead, its `.zattrs` holds:
 
-The module validates its own output on every run: after writing, the script reads the OME-Zarr back with `ome-zarr` 0.9.0 (`ome_zarr.reader.Reader`) and fails unless the node has the `Label` and `Multiscales` specs and level 0 has the input plane's shape. The module's nf-test additionally checks that level 0 equals the Galaxy label TIFF pixel for pixel, the `smfishquant:source` block, the scale transformation (a source pixel size of `0.1,0.1` in the meta gives `[0.1, 0.1]`) and the versions of the tool, `zarr` and `ome-zarr`, which the script reads from the container at runtime. The `z: max` value is passed through as text like any other `z` and is not tested separately.
+- `multiscales`: the source's pixel size as the scale, or `[1.0, 1.0]` when the source has none (idr0047 has none).
+- `image-label`: marks the image as a label image.
+- `smfishquant:source`: links the label to its source, with `url` (the source OME-Zarr), `image_id`, `channel` (the `--channel` value) and `z` (the z index or `max`). The matched channel label, for example `5-TMR`, is in `<image_id>.io.json`.
 
 ### Converted raw rows and the written samplesheet
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `raw/<dataset>/`: the raw files of `raw` rows with an `http(s)://` or `ftp://` location, copied by the run (`raw/<image_id>/` for a row without a dataset). Not written for local or `s3://` raw files, which are used in place.
-- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per `raw` row, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t, c, z, y, x`, channel names and physical sizes in `0/.zattrs`); `OME/METADATA.ome.xml` holds the full OME-XML.
-- `samplesheet_zarr.csv`: always written. One row per image, columns `image_id,zarr,dataset,timepoint,replicate`: `zarr` rows at their resolved location, converted rows at `<outdir>/zarr/<image_id>.ome.zarr/0`. It is checked against `assets/schema_input.json` at the end of the run and is valid as `--input` of a later run, which analyses every image without converting again.
+- `raw/<dataset>/`: copies of raw files that the pipeline downloaded (`http(s)://` and `ftp://` rows). A row without a dataset uses `raw/<image_id>/`. Local and `s3://` raw files are not copied.
+- `zarr/<image_id>.ome.zarr/`: one OME-Zarr per `raw` row, written by bioformats2raw. The image is in `0/` (NGFF 0.4, axes `t`, `c`, `z`, `y`, `x`). `OME/METADATA.ome.xml` holds the full OME-XML.
+- `samplesheet_zarr.csv`: written by every run. One row per image, with columns `image_id,zarr,dataset,timepoint,replicate`.
 
 </details>
 
-The file is called `samplesheet_zarr.csv`, not `samplesheet.csv`, because the nf-prov plugin copies the `--input` file into the outdir under its own name, so a file written as `samplesheet.csv` would be overwritten by an input of that name. With `--convert_only` the run stops after these files: there are no per-image results, summary or MultiQC report.
+The spot detection of the same run reads the conversion from the work directory. The published `zarr/` folder and `samplesheet_zarr.csv` are for later runs. In `samplesheet_zarr.csv`, `zarr` rows keep their resolved location and converted rows point at `<outdir>/zarr/<image_id>.ome.zarr/0`. Pass it as `--input` to analyse every image again without converting.
+
+The file is called `samplesheet_zarr.csv`, not `samplesheet.csv`, because the provenance plugin copies the `--input` file into the outdir under its own name (`samplesheet_test.csv` in the tree above).
+
+With `--convert_only`, the run writes only these files, `pipeline_info/` and the provenance files: no per-image results, summary or MultiQC report.
 
 ### MultiQC
 
@@ -89,33 +128,25 @@ The file is called `samplesheet_zarr.csv`, not `samplesheet.csv`, because the nf
 <summary>Output files</summary>
 
 - `multiqc/`
-  - `multiqc_report.html`: a standalone HTML file that can be viewed in your web browser.
-  - `multiqc_data/`: directory containing parsed statistics from the different tools used in the pipeline.
-  - `multiqc_plots/`: directory containing static images from the report in various formats.
+  - `multiqc_report.html`: a standalone HTML report that you can open in a web browser.
+  - `multiqc_data/`: the parsed data behind the report.
+  - `multiqc_plots/`: static images of the report's plots.
 
 </details>
 
-[MultiQC](http://multiqc.info) is a visualization tool that generates a single HTML report summarising all samples in your project. Most of the pipeline QC results are visualised in the report and further statistics are available in the report data directory.
-
-Results generated by MultiQC collate pipeline QC from supported tools e.g. FastQC. The pipeline has special steps which also allow the software versions to be reported in the MultiQC output for future traceability. For more information about how to use MultiQC reports, see <http://multiqc.info>.
+[MultiQC](https://multiqc.info) collects the spot summary and the software versions of every tool in one report.
 
 ### Provenance
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `ro-crate-metadata.json`
-  - [Workflow Run RO-Crate](https://www.researchobject.org/workflow-run-crate/) of the run, written by the [nf-prov](https://github.com/nextflow-io/nf-prov) plugin (`wrroc` format, pinned in `nextflow.config`).
+- `ro-crate-metadata.json`: a [Workflow Run RO-Crate](https://www.researchobject.org/workflow-run-crate/) of the run, written by the [nf-prov](https://github.com/nextflow-io/nf-prov) plugin.
+- `README.md`, `main.nf`, `nextflow.config`, `nextflow_schema.json` and the `--input` samplesheet: copies that the crate refers to.
 
 </details>
 
-The crate records the run's parameters, the workflow, one step per task and the published outputs. `OMEZARR_READPLANE` takes the zarr location as a value, so no task stages the zarr and nf-prov cannot list it as an input file. The zarr locations are in the crate three ways:
-
-1. The samplesheet given by `--input` is a `File` entity (for example `samplesheet_test.csv`), and it lists every zarr URL.
-2. The `input` parameter appears among the run parameters (`PropertyValue` entities of the run's `CreateAction`).
-3. Each published `<id>/<id>.io.json` is a `File` entity, and its content names the source zarr URL.
-
-The crate passes all 57 checks of `rocrate-validator validate -p workflow-run-crate-0.5 <outdir>` (roc-validator 0.14.0). The software versions file is published through the workflow `output` block, not `storeDir`, so that nf-prov lists it relative to the crate root. The newer 0.6 profile is not checked, because nf-prov 1.7.0 does not target it. nf-prov 1.8.0 needs Nextflow 26.10.
+The crate records the run's parameters, the workflow, one step per task and the published outputs. The pipeline reads OME-Zarr images in place, so they are not files in the crate. Their locations are in the `--input` samplesheet copy, in the `input` parameter and in each published `<image_id>.io.json`.
 
 ### Pipeline information
 
@@ -123,11 +154,11 @@ The crate passes all 57 checks of `rocrate-validator validate -p workflow-run-cr
 <summary>Output files</summary>
 
 - `pipeline_info/`
-  - Reports generated by Nextflow: `execution_report.html`, `execution_timeline.html`, `execution_trace.txt` and `pipeline_dag.dot`/`pipeline_dag.svg`.
-  - Reports generated by the pipeline: `pipeline_report.html`, `pipeline_report.txt` and `software_versions.yml`. The `pipeline_report*` files will only be present if the `--email` / `--email_on_fail` parameter's are used when running the pipeline.
-  - Reformatted samplesheet files used as input to the pipeline: `samplesheet.valid.csv`.
-  - Parameters used by the pipeline run: `params.json`.
+  - Nextflow reports: `execution_report_<timestamp>.html`, `execution_timeline_<timestamp>.html`, `execution_trace_<timestamp>.txt` and `pipeline_dag_<timestamp>.html`.
+  - `nf_core_smfishquant_software_mqc_versions.yml`: the version of every tool used.
+  - `params_<timestamp>.json`: the parameters of the run.
+  - `pipeline_report.html` and `pipeline_report.txt`: only written when you set `--email` or `--email_on_fail`.
 
 </details>
 
-[Nextflow](https://docs.seqera.io/platform-cloud/reports/overview) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
+Use these reports to troubleshoot failed tasks and to see run times and resource usage.

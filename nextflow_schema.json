@@ -77,7 +77,7 @@
                 "channel": {
                     "type": "string",
                     "default": "TMR",
-                    "description": "Name of the channel to analyse.",
+                    "description": "Channel to analyse: an exact OME-Zarr channel label, or the label without its leading number and dash (`TMR` selects `5-TMR`).",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "z": {
@@ -141,7 +141,7 @@
                     "type": "string",
                     "default": "LoG",
                     "enum": ["LoG"],
-                    "description": "Spot filter.",
+                    "description": "Spot filter: `LoG` (Laplacian of Gaussian), the only filter offered.",
                     "fa_icon": "fas fa-filter"
                 }
             }
