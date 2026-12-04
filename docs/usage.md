@@ -172,7 +172,7 @@ nextflow run nf-core/smfishquant -profile docker --input ./ingest/samplesheet.cs
 
 Run on Platform as `smfishquant-test_full_ingest-verify-1` (4 tasks, 2-row samplesheet), followed by the analysis on that samplesheet (`smfishquant-test_full_ingest-analysis-verify-1`); its spot TSVs are byte-identical to the `test_full` ones (`docs/runs.md`).
 
-It has not been run end to end through this profile yet (the verification is recorded in `docs/runs.md` once done); the same pair ran as `smfishquant-ingest-smoke-1` on Seqera Platform (9 min 42 s, 1.68 GB downloaded, about 1.47 GB of OME-Zarr written). Every `--mode ingest` run prints this follow-up command in its log.
+The same pair also ran earlier as `smfishquant-ingest-smoke-1` on Seqera Platform (9 min 42 s, 1.68 GB downloaded, about 1.47 GB of OME-Zarr written). Every `--mode ingest` run prints this follow-up command in its log.
 
 ### Quick remote-streaming demo
 
