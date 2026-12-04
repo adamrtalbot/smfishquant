@@ -40,7 +40,7 @@ params.fasta = getGenomeAttribute('fasta')
 //
 // WORKFLOW: Detect spots in each image of the samplesheet
 //
-workflow NFCORE_SMFISHQUANT {
+workflow ADAMRTALBOT_SMFISHQUANT {
 
     take:
     samplesheet // channel: [ val(meta), val(zarr) ], one row per image to analyse
@@ -113,7 +113,7 @@ workflow {
     //
     // WORKFLOW: Detect spots in the zarr rows and in the converted raw rows (read from the conversion task's output)
     //
-    NFCORE_SMFISHQUANT (
+    ADAMRTALBOT_SMFISHQUANT (
         PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.locations)
     )
 
@@ -136,11 +136,11 @@ workflow {
     def ch_samples = ch_zarr_written
         .map { meta, zarr -> [ meta.id, meta, zarr ] }
         // every analysed image has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
-        .join(NFCORE_SMFISHQUANT.out.io.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
-        .join(NFCORE_SMFISHQUANT.out.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
-        .join(NFCORE_SMFISHQUANT.out.labels_tif.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
-        .join(NFCORE_SMFISHQUANT.out.labels_zarr.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
-        .join(NFCORE_SMFISHQUANT.out.overlay.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.io.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.labels_tif.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.labels_zarr.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.overlay.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
         .map { _id, meta, zarr, io, spots, labels_tif, labels_zarr, overlay ->
             [
                 image_id   : meta.id,
@@ -165,13 +165,13 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NFCORE_SMFISHQUANT.out.multiqc_report
+        ADAMRTALBOT_SMFISHQUANT.out.multiqc_report
     )
 
     publish:
     samples     = ch_samples
-    versions    = NFCORE_SMFISHQUANT.out.versions_yml
-    summary     = NFCORE_SMFISHQUANT.out.summary
+    versions    = ADAMRTALBOT_SMFISHQUANT.out.versions_yml
+    summary     = ADAMRTALBOT_SMFISHQUANT.out.summary
     samplesheet = WRITE_SAMPLESHEET.out.samplesheet
     raw_images  = CONVERT_RAW.out.raw
     zarr        = CONVERT_RAW.out.omezarr
