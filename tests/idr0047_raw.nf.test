@@ -35,8 +35,12 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('ARIA2') } == 337 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 337 },
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 337 images, valid against assets/schema_input.json") },
+                // The stub runs without containers, so ARIA2 and BIOFORMATS2RAW evaluate their version commands on the
+                // host (aria2c: null here, 1.37.0 on a GitHub runner). Both are left out of the snapshot; the rest of the
+                // versions file does not depend on the host.
                 { assert snapshot(
                     removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                        .findAll { k, v -> !(k in ['ARIA2', 'BIOFORMATS2RAW']) }
                 ).match() }
             )
         }
