@@ -110,10 +110,10 @@ if __name__ == "__main__":
     spot_detection(
         "${plane}", "${prefix}.tsv",
         frame_1st=1, frame_end=0,
-        filter_type="${filter_type}",
-        min_scale=float("${scale_min}"), max_scale=float("${scale_max}"),
-        abs_threshold=float("${abs_threshold}"), rel_threshold=float("${rel_threshold}"),
-        boundary=int("${boundary}"),
+        filter_type="${task.ext.spot_filter ?: 'LoG'}",
+        min_scale=float("${task.ext.spot_scale_min != null ? task.ext.spot_scale_min : 1}"), max_scale=float("${task.ext.spot_scale_max != null ? task.ext.spot_scale_max : 2}"),
+        abs_threshold=float("${task.ext.spot_abs_threshold != null ? task.ext.spot_abs_threshold : 0.25}"), rel_threshold=float("${task.ext.spot_rel_threshold != null ? task.ext.spot_rel_threshold : 0}"),
+        boundary=int("${task.ext.spot_boundary != null ? task.ext.spot_boundary : 10}"),
     )
 
     import skimage
