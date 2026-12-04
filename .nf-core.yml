@@ -22,4 +22,4 @@ template:
   version: 1.0.0
   force: true
   outdir: /tmp/factory-pipeline-heAnBN
-  is_nfcore: true
+  is_nfcore: false
