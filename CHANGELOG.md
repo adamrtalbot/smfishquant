@@ -9,6 +9,7 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 
 ### `Added`
 
+- `<outdir>/samples.csv`: an index with one row per analysed image (`image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay`), written by the workflow `output` block. File columns are absolute published paths; an image without spots has empty `labels_tif`, `labels_zarr` and `overlay` cells; `--convert_only` writes no index. The per-image files keep their names and folders
 - `Run nf-test` workflow runs on GitHub-hosted `ubuntu-latest` runners instead of nf-core's self-hosted RunsOn labels, which do not exist outside the nf-core organisation
 - Raw rows: a samplesheet row with a `raw` image is copied from EBI (nf-core `aria2`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`, patched for companion files) and analysed; every run writes `<outdir>/samplesheet_zarr.csv`; samplesheet of the 337 raw images (`assets/samplesheet_idr0047_raw.csv`, `bin/make_idr0047_samplesheet.py`)
 - `OMEZARR_READPLANE` local module: reads one channel of an OME-Zarr (s3, https or local) as one z-plane or a max projection over z, fetching only the needed chunks and logging bytes read; `tests/remote/main.nf` remote check

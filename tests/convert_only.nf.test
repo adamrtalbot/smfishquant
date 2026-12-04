@@ -27,6 +27,8 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('MULTIQC') } == 0 },
                 { assert !file("${outputDir}/9000001/9000001.spots.tsv").exists() },
                 { assert file("${outputDir}/zarr/9000001.ome.zarr").exists() },
+                // no analysis, so no samples.csv index (samplesheet_zarr.csv lists the converted Zarr)
+                { assert !file("${outputDir}/samples.csv").exists() },
                 { assert sheet == [
                     'image_id,zarr,dataset,timepoint,replicate',
                     "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString(),

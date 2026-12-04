@@ -33,6 +33,7 @@ results/
 ├── nextflow.config
 ├── nextflow_schema.json
 ├── ro-crate-metadata.json
+├── samples.csv
 ├── samplesheet_test.csv
 └── samplesheet_zarr.csv
 ```
@@ -54,6 +55,7 @@ The plane TIFF and the CLAHE image are intermediate files. They stay in the work
 Then, for the whole run, the pipeline writes:
 
 - [Per-image results](#per-image-results): spot table, label image, overlay and reader record, one folder per image.
+- [Sample index](#sample-index): `samples.csv`, one row per analysed image with its metadata, its OME-Zarr and its result files.
 - [Spot summary](#spot-summary): one row per image, also shown in MultiQC.
 - [Converted raw rows and the written samplesheet](#converted-raw-rows-and-the-written-samplesheet): raw copies, OME-Zarr conversions and `samplesheet_zarr.csv`.
 - [MultiQC](#multiqc): a report of the whole run.
@@ -75,6 +77,44 @@ Then, for the whole run, the pipeline writes:
 </details>
 
 The folder is named after the samplesheet `image_id`. The pipeline writes the label image and overlay only for images with at least one spot.
+
+### Sample index
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `samples.csv`: one row per analysed image, with a header.
+
+</details>
+
+Columns:
+
+- `image_id`, `dataset`, `timepoint`, `replicate`: from the samplesheet, empty when not given.
+- `zarr`: the OME-Zarr the image was read from. A `zarr` row keeps its location as the pipeline resolved it (relative paths become absolute). A converted `raw` row lists its published copy, `<outdir>/zarr/<image_id>.ome.zarr/0`, as `samplesheet_zarr.csv` does.
+- `io`, `spots`, `labels_tif`, `labels_zarr`, `overlay`: the image's `<image_id>.io.json`, `<image_id>.spots.tsv`, `<image_id>.labels.tif`, `<image_id>.labels.ome.zarr` and `<image_id>.overlay.png`. `labels_tif`, `labels_zarr` and `overlay` are empty for an image without spots.
+
+Example row of a `-profile test` run with `--outdir /data/results`:
+
+```csv title="samples.csv"
+image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay
+fixture_4496763,idr0047,0min,1,/data/smfishquant/tests/data/fixture.ome.zarr,/data/results/fixture_4496763/fixture_4496763.io.json,/data/results/fixture_4496763/fixture_4496763.spots.tsv,/data/results/fixture_4496763/fixture_4496763.labels.tif,/data/results/fixture_4496763/fixture_4496763.labels.ome.zarr,/data/results/fixture_4496763/fixture_4496763.overlay.png
+```
+
+The file paths are absolute: Nextflow writes the published location of each file, an `s3://` URI when `--outdir` is on S3. The file is therefore tied to where the outdir lives. If you move or copy the outdir, the paths still point at the old location. Rows are in the order the images finished, not sorted. Nextflow 26.04 puts double quotes around every value, and later versions only around values that need them; CSV readers accept both.
+
+Read it from the shell or from Python:
+
+```bash
+cut -d, -f1,7 results/samples.csv | tr -d '"'   # image_id and spot table of each image
+```
+
+```python
+import pandas as pd; samples = pd.read_csv("results/samples.csv").sort_values("image_id")
+```
+
+`samples.csv` is not valid `--input`: the samplesheet schema rejects its result columns. To analyse the same images again, use `samplesheet_zarr.csv`.
+
+With `--convert_only`, no image is analysed and the pipeline writes no `samples.csv`. `samplesheet_zarr.csv` lists the converted OME-Zarr.
 
 ### Spot summary
 
@@ -120,7 +160,7 @@ The spot detection of the same run reads the conversion from the work directory.
 
 The file is called `samplesheet_zarr.csv`, not `samplesheet.csv`, because the provenance plugin copies the `--input` file into the outdir under its own name (`samplesheet_test.csv` in the tree above).
 
-With `--convert_only`, the run writes only these files, `pipeline_info/` and the provenance files: no per-image results, summary or MultiQC report.
+With `--convert_only`, the run writes only these files, `pipeline_info/` and the provenance files: no per-image results, `samples.csv`, summary or MultiQC report.
 
 ### MultiQC
 

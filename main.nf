@@ -119,13 +119,43 @@ workflow {
         PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.locations)
     )
 
+    // [ meta, zarr ]: zarr rows as resolved, converted raw rows at their published location (<outdir>/zarr/<id>.ome.zarr/0)
+    def ch_zarr_written = PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.published)
+
     //
     // SUBWORKFLOW: Write the samplesheet of the OME-Zarr this run used (converted rows at their published location)
     //
     WRITE_SAMPLESHEET (
-        PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.published),
+        ch_zarr_written,
         params.outdir
     )
+
+    //
+    // One record per analysed image: samplesheet metadata, the zarr location (a String, so it is not published)
+    // and its result files. Images without spots have no label image or overlay: those values are null.
+    //
+    def by_id = { meta, file -> [ meta.id, file ] }
+    def ch_samples = ch_zarr_written
+        .map { meta, zarr -> [ meta.id, meta, zarr ] }
+        .join(NFCORE_SMFISHQUANT.out.io.map(by_id), failOnDuplicate: true)
+        .join(NFCORE_SMFISHQUANT.out.spots.map(by_id), failOnDuplicate: true)
+        .join(NFCORE_SMFISHQUANT.out.labels_tif.map(by_id), remainder: true)
+        .join(NFCORE_SMFISHQUANT.out.labels_zarr.map(by_id), remainder: true)
+        .join(NFCORE_SMFISHQUANT.out.overlay.map(by_id), remainder: true)
+        .map { _id, meta, zarr, io, spots, labels_tif, labels_zarr, overlay ->
+            [
+                image_id   : meta.id,
+                dataset    : meta.dataset,
+                timepoint  : meta.timepoint,
+                replicate  : meta.replicate,
+                zarr       : zarr.toString(),
+                io         : io,
+                spots      : spots,
+                labels_tif : labels_tif,
+                labels_zarr: labels_zarr,
+                overlay    : overlay,
+            ]
+        }
 
     //
     // SUBWORKFLOW: Run completion tasks
@@ -140,11 +170,7 @@ workflow {
     )
 
     publish:
-    io          = NFCORE_SMFISHQUANT.out.io
-    spots       = NFCORE_SMFISHQUANT.out.spots
-    labels_tif  = NFCORE_SMFISHQUANT.out.labels_tif
-    labels_zarr = NFCORE_SMFISHQUANT.out.labels_zarr
-    overlay     = NFCORE_SMFISHQUANT.out.overlay
+    samples     = ch_samples
     versions    = NFCORE_SMFISHQUANT.out.versions_yml
     summary     = NFCORE_SMFISHQUANT.out.summary
     samplesheet = WRITE_SAMPLESHEET.out.samplesheet
@@ -154,26 +180,28 @@ workflow {
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet_zarr.csv in <outdir>,
+    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/ indexed by <outdir>/samples.csv, samplesheet_zarr.csv in <outdir>,
     copied raw images under <outdir>/raw/<dataset>/, converted OME-Zarr under <outdir>/zarr/
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
 output {
-    io {
-        path { meta, _io -> "${meta.id}/" }
-    }
-    spots {
-        path { meta, _tsv -> "${meta.id}/" }
-    }
-    labels_tif {
-        path { meta, _tif -> "${meta.id}/" }
-    }
-    labels_zarr {
-        path { meta, _zarr -> "${meta.id}/" }
-    }
-    overlay {
-        path { meta, _png -> "${meta.id}/" }
+    samples {
+        // no analysis under --convert_only: no samples.csv (an empty target would still write a 0-byte index)
+        enabled !params.convert_only
+        // every result file of an image under <image_id>/, with its own name; the zarr String is not published
+        path { s ->
+            s.io >> "${s.image_id}/"
+            s.spots >> "${s.image_id}/"
+            s.labels_tif >> "${s.image_id}/"
+            s.labels_zarr >> "${s.image_id}/"
+            s.overlay >> "${s.image_id}/"
+        }
+        // <outdir>/samples.csv: one row per analysed image, file values as absolute published paths, null as an empty cell
+        index {
+            path 'samples.csv'
+            header true
+        }
     }
     versions {
         path 'pipeline_info'
