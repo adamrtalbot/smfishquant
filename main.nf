@@ -61,6 +61,7 @@ workflow NFCORE_SMFISHQUANT {
         params.multiqc_logo,
         params.multiqc_methods_description,
         params.outdir,
+        params.convert_only,
     )
     emit:
     io             = SMFISHQUANT.out.io             // channel: [ val(meta), path(io.json) ]
@@ -103,6 +104,13 @@ workflow {
         PIPELINE_INITIALISATION.out.raw,
         params.outdir
     )
+
+    if (params.convert_only) {
+        PIPELINE_INITIALISATION.out.raw
+            .count()
+            .filter { n -> n == 0 }
+            .subscribe { _n -> log.warn "--convert_only: the samplesheet has no raw rows, so there is nothing to convert. Only the samplesheet is written." }
+    }
 
     //
     // WORKFLOW: Detect spots in the zarr rows and in the converted raw rows (read from the conversion task's output)
