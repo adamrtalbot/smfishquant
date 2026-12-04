@@ -1,0 +1,211 @@
+import groovy.json.JsonSlurper
+import javax.imageio.ImageIO
+
+nextflow_process {
+
+    name "Test Process OMEZARR_READPLANE"
+    script "../main.nf"
+    process "OMEZARR_READPLANE"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "omezarr"
+    tag "omezarr/readplane"
+
+    test("fixture - TMR - z10") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            // pixels of a single-channel TIFF as [width, height, data type, int[]] (javax.imageio reads 16-bit grey TIFF)
+            def tiffPixels = { p ->
+                def img = ImageIO.read(new File(p.toString()))
+                assert img != null : "javax.imageio could not read ${p}"
+                def r = img.getRaster()
+                [r.getWidth(), r.getHeight(), r.getSampleModel().getDataType(), r.getPixels(0, 0, r.getWidth(), r.getHeight(), (int[]) null)]
+            }
+            def zarr = new File("${projectDir}/tests/data/fixture.ome.zarr")
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            def meta_bytes = ['.zattrs', '0/.zarray'].sum { new File(zarr, it).length() }
+            def chunk_bytes = new File(zarr, '0/1/10/0/0').length()
+            def got = tiffPixels(process.out.tif[0][1])
+            def expected = tiffPixels("${projectDir}/tests/data/expected/fixture_TMR_z10_raw.tif")
+            assertAll(
+                { assert process.success },
+                // pixel-equal (and same uint16 type) to the raw z=10 plane in tests/data/expected
+                { assert got[0..2] == [256, 256, java.awt.image.DataBuffer.TYPE_USHORT] },
+                { assert got == expected },
+                // only the metadata keys and the single TMR z=10 chunk were fetched
+                { assert io.keys_fetched*.key == ['.zattrs', '0/.zarray', '0/1/10/0/0'] },
+                { assert io.chunk_keys == ['0/1/10/0/0'] },
+                { assert io.bytes_read <= chunk_bytes + meta_bytes },
+                { assert io.bytes_read_chunks == chunk_bytes },
+                { assert io.channel_label == '5-TMR' && io.channel_index == 1 && io.z == 10 && io.projection == 'none' },
+                { assert io.dtype == 'uint16' && io.pixel_sizes.z.size == 0.20000000000000018 },
+                { assert snapshot(
+                    process.out.tif,
+                    process.out.findAll { key, val -> key == 'versions' }
+                ).match() }
+            )
+        }
+    }
+
+    test("bioformats2raw output (Blosc typesize, 5D, 4 chunks per plane) - TMR - z1") {
+
+        // tests/data/synthetic_ingested.ome.zarr is bioformats2raw 0.12.1 (the ingest's container) run on
+        // tests/data/synthetic_companion with --tile_width 32 --tile_height 32. Its .zarray has a Blosc
+        // 'typesize', which numcodecs < 0.16 rejects; the full-size ingested images have the same metadata.
+        when {
+            process {
+                """
+                input[0] = [ [ id:'synthetic_TMR_z1' ], "${projectDir}/tests/data/synthetic_ingested.ome.zarr/0" ]
+                input[1] = 'TMR'
+                input[2] = 1
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            // [width, height, data type, int[]] of TIFF page `index` (javax.imageio reads 16-bit grey TIFF)
+            def tiffPage = { p, int index ->
+                def stream = ImageIO.createImageInputStream(new File(p.toString()))
+                def reader = ImageIO.getImageReaders(stream).next()
+                reader.setInput(stream)
+                def r = reader.read(index).getRaster()
+                stream.close()
+                [r.getWidth(), r.getHeight(), r.getSampleModel().getDataType(), r.getPixels(0, 0, r.getWidth(), r.getHeight(), (int[]) null)]
+            }
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            def got = tiffPage(process.out.tif[0][1], 0)
+            // independent reference: page z=1 of the TMR source TIFF that bioformats2raw converted
+            def expected = tiffPage("${projectDir}/tests/data/synthetic_companion/synth_C0.ome.tif", 1)
+            assertAll(
+                { assert process.success },
+                { assert got[0..2] == [64, 48, java.awt.image.DataBuffer.TYPE_USHORT] },
+                { assert got == expected },
+                { assert io.channel_label == 'TMR' && io.channel_index == 0 && io.z == 1 },
+                { assert io.chunk_keys == ['0/0/0/1/0/0', '0/0/0/1/0/1', '0/0/0/1/1/0', '0/0/0/1/1/1'] }
+            )
+        }
+    }
+
+    test("fixture - TMR - max") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'max'
+                """
+            }
+        }
+
+        then {
+            // pixels of a single-channel TIFF as [width, height, data type, int[]] (javax.imageio reads 16-bit grey TIFF)
+            def tiffPixels = { p ->
+                def img = ImageIO.read(new File(p.toString()))
+                assert img != null : "javax.imageio could not read ${p}"
+                def r = img.getRaster()
+                [r.getWidth(), r.getHeight(), r.getSampleModel().getDataType(), r.getPixels(0, 0, r.getWidth(), r.getHeight(), (int[]) null)]
+            }
+            def zarr = new File("${projectDir}/tests/data/fixture.ome.zarr")
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            def tmr_chunks = (0..24).collect { "0/1/${it}/0/0".toString() }
+            def got = tiffPixels(process.out.tif[0][1])
+            def expected = tiffPixels("${projectDir}/tests/data/expected/fixture_TMR_max_raw.tif")
+            assertAll(
+                { assert process.success },
+                { assert got[0..2] == [256, 256, java.awt.image.DataBuffer.TYPE_USHORT] },
+                { assert got == expected },
+                // only the 25 TMR chunks (plus metadata) were fetched
+                { assert io.chunk_keys == tmr_chunks },
+                { assert io.keys_fetched*.key == ['.zattrs', '0/.zarray'] + tmr_chunks },
+                { assert io.bytes_read_chunks == tmr_chunks.sum { new File(zarr, it).length() } },
+                { assert io.z == null && io.projection == 'max' },
+                { assert snapshot(process.out.tif).match() }
+            )
+        }
+    }
+
+    test("fixture - unknown channel FOO fails with the labels") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_FOO' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
+                input[1] = 'FOO'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") } ||
+                         process.errorReport.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") }
+            )
+        }
+    }
+
+    test("missing local path fails with the mount hint") {
+
+        // relative path: the test config mounts only absolute paths, and it does not exist in the task dir
+        when {
+            process {
+                """
+                input[0] = [ [ id:'missing' ], "does_not_exist.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            def hint = "local OME-Zarr path 'does_not_exist.ome.zarr' does not exist inside the task. On a container engine (docker, podman, singularity, apptainer), check that --zarr_mount is true"
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains(hint) } || process.errorReport.contains(hint) },
+                { assert process.errorReport.contains('k8s.storageMountPath') && process.errorReport.contains('s3:// or https:// URL') }
+            )
+        }
+    }
+
+    test("fixture - TMR - z10 - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

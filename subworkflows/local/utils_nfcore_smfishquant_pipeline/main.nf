@@ -1,5 +1,5 @@
 //
-// Subworkflow with functionality specific to the nf-core/smfishquant pipeline
+// Subworkflow with functionality specific to the adamrtalbot/smfishquant pipeline
 //
 
 /*
@@ -63,7 +63,7 @@ workflow PIPELINE_INITIALISATION {
 \033[0;34m  |\\ | |__  __ /  ` /  \\ |__) |__         \033[0;33m}  {\033[0m
 \033[0;34m  | \\| |       \\__, \\__/ |  \\ |___     \033[0;32m\\`-._,-`-,\033[0m
                                         \033[0;32m`._,._,\'\033[0m
-\033[0;35m  nf-core/smfishquant ${workflow.manifest.version}\033[0m
+\033[0;35m  adamrtalbot/smfishquant ${workflow.manifest.version}\033[0m
 -\033[2m----------------------------------------------------\033[0m-
 """
     after_text = """${workflow.manifest.doi ? "\n* The pipeline\n" : ""}${workflow.manifest.doi.tokenize(",").collect { doi -> "    https://doi.org/${doi.trim().replace('https://doi.org/','')}"}.join("\n")}${workflow.manifest.doi ? "\n" : ""}
@@ -71,7 +71,7 @@ workflow PIPELINE_INITIALISATION {
     https://doi.org/10.1038/s41587-020-0439-x
 
 * Software dependencies
-    https://github.com/nf-core/smfishquant/blob/master/CITATIONS.md
+    https://github.com/adamrtalbot/smfishquant/blob/master/CITATIONS.md
 """
     if (monochrome_logs) {
         before_text = before_text.replaceAll(/\033\[[0-9;]*m/, '')
@@ -108,12 +108,31 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    // One row per image: [ meta, zarr ]. The zarr location is a string and is never staged.
-    def ch_samplesheet = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+    // One row per image, with exactly one of zarr and raw (assets/schema_input.json). nf-schema reads numeric
+    // image IDs as integers, so meta.id is made a string. Locations are strings and are never staged here:
+    // URLs and absolute paths are kept as given, a relative path is resolved against the samplesheet's directory.
+    def ch_rows = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        .map { meta, zarr, raw -> [ meta + [ id: meta.id.toString() ], zarr, raw ] }
+        .branch { _meta, zarr_value, _raw_value ->
+            zarr: zarr_value
+            raw: true
+        }
+
+    // zarr rows: [ meta, zarr ], analysed directly
+    def ch_zarr = ch_rows.zarr
+        .map { meta, zarr, _raw ->
+            def location = resolveLocation(zarr, file(input).parent)
+            [ meta, preflightZarr(meta.id, location, params.skip_zarr_check, params.zarr_anon, { String url -> file(url).exists() }) ]
+        }
+
+    // raw rows: [ meta, raw ], converted to OME-Zarr, then analysed
+    def ch_raw = ch_rows.raw
+        .map { meta, _zarr, raw -> [ meta, resolveLocation(raw, file(input).parent) ] }
 
     emit:
-    samplesheet = ch_samplesheet
-    versions    = ch_versions
+    zarr     = ch_zarr     // channel: [ val(meta), val(zarr) ]
+    raw      = ch_raw      // channel: [ val(meta), val(raw) ]
+    versions = ch_versions
 }
 
 /*
@@ -166,6 +185,58 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+
+//
+// zarr or raw location: URLs and absolute paths are kept as given; a relative path is resolved against the samplesheet's directory
+//
+def resolveLocation(location, samplesheet_dir) {
+    return location ==~ /^([a-z][a-z0-9+.-]*:\/\/|\/).*/ ? location : samplesheet_dir.resolve(location).normalize().toUriString()
+}
+
+//
+// Preflight check, on the head node, that <zarr>/.zattrs exists. Returns [level, message] with level
+// 'ok', 'warn' or 'error'; reportZarrCheck acts on it. exists is a closure (String -> boolean), injectable for tests.
+// Known limit: the head node uses Nextflow's credential chain, the task reads with fsspec and its own
+// credentials, so the two can disagree. Only a clean "does not exist" on s3:// or https:// is an error;
+// local paths (the workers may not share the file system), --zarr_anon on s3:// and exceptions only warn.
+//
+def checkZarrLocation(image_id, zarr, Closure exists, anon = false) {
+    def attrs = "${zarr.toString().replaceAll('/+$', '')}/.zattrs".toString()
+    def remote = zarr ==~ /^(s3:\/\/|https:\/\/).*/
+    def found
+    try {
+        found = exists.call(attrs)
+    } catch (Exception e) {
+        return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} (${attrs}) from the head node: ${e.message}. The task may still be able to read it."]
+    }
+    if (found) {
+        return [level: 'ok', message: '']
+    }
+    if (!remote) {
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) on the head node. The path must be visible on the compute nodes (bind mount or PVC), or give a URL instead."]
+    }
+    if (anon && zarr.startsWith('s3://')) {
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) with the head node's credentials; --zarr_anon is set, so the task may still read it."]
+    }
+    return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: no .zattrs. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
+}
+
+//
+// Run the check unless skipped; error or warn as the result says. Returns the location unchanged.
+//
+def preflightZarr(image_id, zarr, skip, anon, Closure exists) {
+    if (!skip) {
+        def result = checkZarrLocation(image_id, zarr, exists, anon)
+        if (result.level == 'error') {
+            error(result.message)
+        }
+        if (result.level == 'warn') {
+            log.warn(result.message)
+        }
+    }
+    return zarr
+}
+
 //
 // Check and validate pipeline parameters
 //

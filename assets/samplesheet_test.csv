@@ -1,0 +1,3 @@
+image_id,zarr,dataset,timepoint,replicate
+fixture_4496763,../tests/data/fixture.ome.zarr,idr0047,0min,1
+fixture_4496763_copy,../tests/data/fixture.ome.zarr,idr0047,0min,1

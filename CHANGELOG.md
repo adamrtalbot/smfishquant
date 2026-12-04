@@ -1,18 +1,50 @@
-# nf-core/smfishquant: Changelog
+# adamrtalbot/smfishquant: Changelog
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## v1.0.0 - [2026-12-03]
 
-Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co.re/) template.
+Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://nf-co.re/) template.
+
+### `Changed`
+
+- Renamed the pipeline org from nf-core to adamrtalbot: `adamrtalbot/smfishquant` in the manifest, `.nf-core.yml`, schemas, banners, GitHub templates and docs. The pipeline is hosted at github.com/adamrtalbot/smfishquant and is not an nf-core release. `manifest.defaultBranch` is `main`.
 
 ### `Added`
 
-- Create verification fixtures and Galaxy-tool expected outputs for idr0047 planes ([#2](https://github.com/adamrtalbot/smfishquant/pull/2))
-- Samplesheet schema (`image_id`, `zarr`, `dataset`, `timepoint`, `replicate`), image and spot detection parameters, a placeholder workflow, test profiles, CI and nf-test tests
+- Spot detection per image (`DETECT_SPOTS`): plane reading from OME-Zarr (`OMEZARR_READPLANE`), CLAHE, LoG spot detection, label image and overlay, reproducing the Galaxy "2D spot detection" tools; per-image outputs under `<outdir>/<image_id>/`
+- `OMEZARR_READPLANE` reads one channel of an OME-Zarr (`s3://`, `https://` or local) as one z-plane or a maximum projection over z, fetching only the chunks it needs and logging bytes read
+- Samplesheet schema (`image_id`, `zarr`, `raw`, `dataset`, `timepoint`, `replicate`); relative paths resolve against the samplesheet directory
+- Raw rows: a raw image is copied (nf-core `aria2`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`) and analysed in the same run
+- Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`
+- `<outdir>/samples.csv`: one row per analysed image (`image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay`) with absolute paths to its published files; images without spots have empty `labels_tif`, `labels_zarr` and `overlay` cells; not written with `--convert_only`
+- `--convert_only`: stop after converting raw rows and writing `<outdir>/samplesheet_zarr.csv`
+- `--zarr_anon` (anonymous `s3://` reads), `--zarr_mount` (bind mount for local OME-Zarr paths) and `--skip_zarr_check` (preflight check that each `zarr` exists)
+- `test_full` profile: two public idr0047 raw images, no credentials needed; optional `test_full_idr0047` profile for all 337 converted images in a private bucket
+- Samplesheet of the 337 idr0047 raw images (`assets/samplesheet_idr0047_raw.csv`)
+- Usage section on where the OME-Zarr can live (local, S3, HPC, Kubernetes)
+
+### `Changed`
+
+- Each samplesheet row has exactly one of `zarr` and `raw`; the rows decide what runs. Existing zarr-only samplesheets stay valid.
+
+### `Removed`
+
+Old commands that break, with their new equivalents:
+
+- `--mode analysis`: a plain run on zarr rows; `--mode ingest`: `--convert_only`; `--mode full`: a samplesheet with raw rows.
+- `--ingest_manifest`, `--ingest_source`, `--ingest_images`: put the full URL of each raw file in the `raw` column; select images by choosing rows.
+- `assets/idr0047_manifest.tsv`, `assets/idr0047_manifest_test_full.tsv` and `assets/schema_ingest_manifest.json`: use `assets/samplesheet_idr0047_raw.csv` and `assets/samplesheet_test_full.csv`.
+- `-profile test_full_ingest`: use `-profile test_full --convert_only`.
+- `pipeline_info/nf_core_smfishquant_ingest_software_versions.yml`: all tool versions are in the single `pipeline_info/` versions file.
+
+Removed from docs/: the development records (run log, verification notes, full-size report, data facts, Galaxy tool notes) and the `evidence/` folder; their user-facing content is in `docs/usage.md` and `docs/output.md`.
 
 ### `Fixed`
+
+- `OMEZARR_READPLANE` reads OME-Zarr written by bioformats2raw (its Blosc `typesize` key is dropped on read)
+- Raw image downloads: at most 6 at a time, with retries, because `ftp.ebi.ac.uk` refuses many parallel connections
 
 ### `Dependencies`
 

@@ -1,0 +1,44 @@
+{
+    "zarr_anon passes --anon to the reader, which ignores it for a local path": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            "fixture_4496763.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6"
+        ],
+        "timestamp": "2026-12-04T09:23:03.173631819",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

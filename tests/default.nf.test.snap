@@ -1,27 +1,130 @@
 {
-    "-profile test -stub": {
+    "-profile test": {
         "content": [
             {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0"
+                    "adamrtalbot/smfishquant": "v1.0.0"
                 }
             },
             [
+                "fixture_4496763",
+                "fixture_4496763/fixture_4496763.io.json",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr/.zattrs",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr/.zgroup",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr/0",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr/0/.zarray",
+                "fixture_4496763/fixture_4496763.labels.ome.zarr/0/0.0",
+                "fixture_4496763/fixture_4496763.labels.tif",
+                "fixture_4496763/fixture_4496763.overlay.png",
+                "fixture_4496763/fixture_4496763.spots.tsv",
+                "fixture_4496763_copy",
+                "fixture_4496763_copy/fixture_4496763_copy.io.json",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr/.zattrs",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr/.zgroup",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr/0",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr/0/.zarray",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.ome.zarr/0/0.0",
+                "fixture_4496763_copy/fixture_4496763_copy.labels.tif",
+                "fixture_4496763_copy/fixture_4496763_copy.overlay.png",
+                "fixture_4496763_copy/fixture_4496763_copy.spots.tsv",
                 "multiqc",
                 "multiqc/multiqc_data",
-                "multiqc/multiqc_data/.stub",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_data/multiqc_spot_summary_table.txt",
                 "multiqc/multiqc_plots",
-                "multiqc/multiqc_plots/.stub",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/spot_summary_table.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/spot_summary_table.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/spot_summary_table.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/nf_core_smfishquant_software_mqc_versions.yml",
-                "placeholder",
-                "placeholder/Exp1_rep1_0min_im1.txt",
-                "placeholder/Exp1_rep1_0min_im2.txt",
-                "placeholder/local_image.txt"
+                "samples.csv",
+                "samplesheet_zarr.csv",
+                "summary",
+                "summary/spot_summary.tsv"
+            ],
+            [
+                "fixture_4496763.labels.tif:md5,e77dfef86fa628a8f958b74288c595f9",
+                "fixture_4496763.overlay.png:md5,7f25e87e1331cbd48b8ba070060a124f",
+                "fixture_4496763.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6",
+                "fixture_4496763_copy.labels.tif:md5,e77dfef86fa628a8f958b74288c595f9",
+                "fixture_4496763_copy.overlay.png:md5,7f25e87e1331cbd48b8ba070060a124f",
+                "fixture_4496763_copy.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6",
+                "spot_summary.tsv:md5,935deff2c500304fd71d83034edb0cbf"
             ]
         ],
-        "timestamp": "2026-12-03T16:34:42.882361401",
+        "timestamp": "2026-12-04T16:53:44.578020384",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "-profile test --projection max: zero-spot images keep a samples.csv row without label image or overlay": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            "fixture_4496763.spots.tsv:md5,68b329da9893e34099c7d8ad5cb9c940"
+        ],
+        "timestamp": "2026-12-04T16:54:11.395139067",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

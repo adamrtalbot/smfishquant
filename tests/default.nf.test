@@ -4,9 +4,7 @@ nextflow_pipeline {
     script "../main.nf"
     tag "pipeline"
 
-    test("-profile test -stub") {
-
-        options "-stub"
+    test("-profile test") {
 
         when {
             params {
@@ -15,15 +13,87 @@ nextflow_pipeline {
         }
 
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            // stable_name: All files + folders in ${params.outdir}/ with a stable name
+            def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: [
+                'pipeline_info/*.{html,json,txt}',
+                // nf-prov writes the crate and copies the workflow files and the samplesheet next to it; the crate holds timestamps and absolute paths and is asserted below
+                'ro-crate-metadata.json', 'README.md', 'main.nf', 'nextflow.config', 'nextflow_schema.json', 'samplesheet_test.csv'
+            ])
+            // stable_path: per-image files whose content is stable (the Galaxy tools' outputs are byte-reproducible)
+            def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*.spots.tsv', '*/*.labels.tif', '*/*.overlay.png', 'summary/spot_summary.tsv'])
             assert workflow.success
+            // the MultiQC report exists and holds the spot summary table section and the software versions
+            def report = file("$outputDir/multiqc/multiqc_report.html")
+            assert report.exists()
+            assert report.text.contains('spot_summary')
+            assert report.text.contains('Spot summary')
+            assert path("$outputDir/summary/spot_summary.tsv").readLines().size() == file("${projectDir}/assets/samplesheet_test.csv").readLines().size()
+            // samples.csv: one row per input image (rows sorted: the index is written in emission order), the documented header,
+            // every file cell an existing absolute path under <image_id>/
+            // CSV fields: Nextflow 26.04 quotes every value of an index, 26.10 only values that need it
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def index = path("$outputDir/samples.csv").readLines()
+            def rows = index.drop(1).collect(fields).sort { r -> r[0] }
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
             assertAll(
+                { assert fields(index[0]).join(',') == 'image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay' },
+                { assert rows*.getAt(0) == file("${projectDir}/assets/samplesheet_test.csv").readLines().drop(1)*.tokenize(',')*.getAt(0).sort() },
+                { assert rows.every { r -> r.size() == 10 && r[1..3] == [ 'idr0047', '0min', '1' ] && r[4] == fixture } },
+                { assert rows.every { r -> r[5..9].every { cell -> cell.startsWith("${outputDir}/${r[0]}/") && file(cell).exists() } } }
+            )
+            assertAll(
+                // Workflow Run RO-Crate (nf-prov) with the samplesheet, the input parameter and the per-image outputs
+                { assert file("${params.outdir}/ro-crate-metadata.json").exists() },
+                {
+                    def graph = new groovy.json.JsonSlurper().parse(file("${params.outdir}/ro-crate-metadata.json"))['@graph']
+                    def ids = graph.collect { it['@id'] }
+                    assert 'samplesheet_test.csv' in ids
+                    assert ids.any { it.endsWith('/input/value') }
+                    // every image in the test samplesheet
+                    ['fixture_4496763', 'fixture_4496763_copy'].each { id ->
+                        assert "${id}/${id}.io.json".toString() in ids
+                        assert "${id}/${id}.spots.tsv".toString() in ids
+                    }
+                    // relative to the crate root, so the crate validates as workflow-run-crate-0.5
+                    assert 'pipeline_info/nf_core_smfishquant_software_mqc_versions.yml' in ids
+                },
                 { assert snapshot(
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
                     // All stable path name, with a relative path
+                    stable_name,
+                    // md5 of the per-image outputs with stable content
                     stable_path
+                ).match() }
+            )
+        }
+    }
+
+    test("-profile test --projection max: zero-spot images keep a samples.csv row without label image or overlay") {
+
+        // With the tutorial values (0.25/10) the fixture's TMR maximum projection has no spots, so no label image and no overlay
+        when {
+            params {
+                projection = 'max'
+                outdir     = "$outputDir"
+            }
+        }
+
+        then {
+            // CSV fields: Nextflow 26.04 quotes every value of an index, 26.10 only values that need it
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def index = path("$outputDir/samples.csv").readLines()
+            def rows = index.drop(1).collect(fields).sort { r -> r[0] }
+            assertAll(
+                { assert workflow.success },
+                { assert fields(index[0]).join(',') == 'image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay' },
+                { assert rows*.getAt(0) == [ 'fixture_4496763', 'fixture_4496763_copy' ] },
+                { assert rows.every { r -> r.size() == 10 && r[7..9] == [ '', '', '' ] } },
+                { assert rows.every { r -> r[5..6].every { cell -> file(cell).exists() } } },
+                { assert !file("$outputDir/fixture_4496763/fixture_4496763.labels.tif").exists() },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    path("$outputDir/fixture_4496763/fixture_4496763.spots.tsv")
                 ).match() }
             )
         }

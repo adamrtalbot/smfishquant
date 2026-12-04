@@ -1,0 +1,90 @@
+{
+    "fixture - TMR - z10": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "fixture_TMR_z10"
+                    },
+                    "fixture_TMR_z10.tif:md5,00b924b32bd903de8e728cab0e6f6a88"
+                ]
+            ],
+            {
+                "versions": [
+                    "versions.yml:md5,23df693c037d74092be16a581d7b38e5"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:06:08.302971295",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "fixture - TMR - max": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "fixture_TMR_max"
+                    },
+                    "fixture_TMR_max.tif:md5,2889a6d62200347f3879d1da410b1ebe"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-03T18:06:16.060282128",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "fixture - TMR - z10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.io.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,249e998bc36799994a383665ecaa1c64"
+                ],
+                "io": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.io.json:md5,8a80554c91d9fca8acb82f023de02f11"
+                    ]
+                ],
+                "tif": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,249e998bc36799994a383665ecaa1c64"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:04:51.423529925",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

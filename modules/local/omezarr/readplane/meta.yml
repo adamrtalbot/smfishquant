@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "omezarr_readplane"
+description: |
+  Read one channel of an OME-Zarr image (multiscales level 0) at s3://, https:// or a local path, and
+  write one z-plane or the maximum projection over z as a TIFF in the source dtype. Only the metadata
+  keys and the chunks of the selected plane(s) are fetched; every fetch is logged with its stored size
+  in a JSON sidecar.
+keywords:
+  - ome-zarr
+  - zarr
+  - microscopy
+  - imaging
+  - plane
+  - projection
+tools:
+  - "zarr":
+      description: "Chunked, compressed N-dimensional arrays for Python (zarr v2 format, read through fsspec)"
+      homepage: "https://zarr.dev"
+      documentation: "https://zarr.readthedocs.io"
+      tool_dev_url: "https://github.com/zarr-developers/zarr-python"
+      doi: "10.5281/zenodo.3773449"
+      licence: ["MIT"]
+      identifier: ""
+  - "tifffile":
+      description: "Read and write TIFF files"
+      homepage: "https://github.com/cgohlke/tifffile"
+      documentation: "https://github.com/cgohlke/tifffile"
+      tool_dev_url: "https://github.com/cgohlke/tifffile"
+      licence: ["BSD-3-Clause"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'4496763' ]`
+    - zarr_url:
+        type: string
+        description: |
+          Location of the OME-Zarr image group (`s3://`, `https://` or local path), passed as a
+          value so that Nextflow never stages the image directory. `s3://` uses the default AWS
+          credential chain (instance credentials on AWS Batch); add `--anon` to `ext.args` for
+          anonymous S3 access (ignored for other protocols; the pipeline sets it from
+          `--zarr_anon`). A local path must be visible inside the container (bind-mount it,
+          see tests/nextflow.config); a missing local path fails before any read, with hints.
+  - channel:
+      type: string
+      description: |
+        Channel to read, matched against `omero.channels[].label`. An exact match wins; otherwise
+        a label whose leading `<digits>-` filter-block prefix is removed must match exactly and
+        uniquely (so `TMR` selects `5-TMR` in idr0047). An unknown channel fails with the list of
+        valid labels.
+  - z:
+      type: integer
+      description: |
+        0-based z index (the OME-Zarr z index). Ignored when
+        `projection` is `max`. Out of range fails with the valid range.
+  - projection:
+      type: string
+      description: "`none` (read plane `z`) or `max` (maximum projection over all z)"
+      enum: ["none", "max"]
+
+output:
+  tif:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'4496763' ]`
+      - "${prefix}.tif":
+          type: file
+          description: 2D plane (y, x) in the source dtype (uint16 for idr0047), for both modes
+          pattern: "*.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  io:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'4496763' ]`
+      - "${prefix}.io.json":
+          type: file
+          description: |
+            Sidecar with the source URL, level path, channel (requested, label, index), z or
+            projection, source shape and chunks, dtype, pixel sizes (scale and unit per z/y/x
+            from the level-0 coordinateTransformations), every key fetched with its byte count,
+            the chunk keys, missing keys and total bytes read.
+          pattern: "*.io.json"
+          ontologies:
+            - edam: "http://edamontology.org/format_3464" # JSON
+  versions:
+    - "versions.yml":
+        type: file
+        description: File containing software versions (python, zarr, fsspec, tifffile, numpy)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - "versions.yml":
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"

@@ -1,0 +1,113 @@
+{
+    "raw row: synthetic companion is converted, analysed and written to the samplesheet": {
+        "content": [
+            {
+                "BIOFORMATS2RAW": {
+                    "bio-formats": "8.5.0",
+                    "bioformats2raw": "0.12.1",
+                    "ngff": 0.4
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            [
+                ".zattrs:md5,0f555c99bd492a556541fdce218fd189",
+                ".zgroup:md5,7edf56b472f9b79a67c08ae204f2b0f7",
+                ".zattrs:md5,91851ac266a8efeb5c14edacc8278c50",
+                ".zgroup:md5,7edf56b472f9b79a67c08ae204f2b0f7",
+                ".zarray:md5,260aa2e501ca8b27d28a517ef0bf9e8b",
+                ".zattrs:md5,67c1890df55a3fda9bfa59ed880bdd0c",
+                "0:md5,940306c0523e2cef0b923f89daa71991",
+                "0:md5,7845794502fa5b52302f8746dc0e5546",
+                "0:md5,9be96ab09cd474333546ca2461992531",
+                "0:md5,337d3bcc71a82200503495c0efb5a7d9",
+                "0:md5,9774092bdc0a95749c96c8c78d9e7f7b",
+                "0:md5,cc68ae94f81cb74a9970e6ce6e162b51",
+                ".zattrs:md5,871cfcc6df1babdb10aabbebf02414a9",
+                ".zgroup:md5,7edf56b472f9b79a67c08ae204f2b0f7",
+                "METADATA.ome.xml:md5,c33c00efe91b8daba6679e637d4026d1"
+            ]
+        ],
+        "timestamp": "2026-12-04T14:35:34.395280602",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "mixed rows: fixture zarr row analysed, synthetic raw row converted then analysed": {
+        "content": [
+            "fixture_4496763.spots.tsv:md5,98cc363e44e06ed2a2c7126c18091efb",
+            "9000001.spots.tsv:md5,e1624e999d20be5e08831d6ef4c9ee81",
+            {
+                "BIOFORMATS2RAW": {
+                    "bio-formats": "8.5.0",
+                    "bioformats2raw": "0.12.1",
+                    "ngff": 0.4
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2025.3.0",
+                    "numpy": "2.2.4",
+                    "python": "3.12.9",
+                    "tifffile": "2025.3.30",
+                    "zarr": "2.18.7"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-04T14:59:23.895816642",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

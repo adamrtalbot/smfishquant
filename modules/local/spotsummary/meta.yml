@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "spotsummary"
+description: One row per image with the spot count and the mean, median, sample standard deviation, minimum and maximum of the spot intensity, read from the Galaxy spot_detection_2d tables. Writes a plain TSV and the same table as MultiQC custom content.
+keywords:
+  - spot detection
+  - summary
+  - multiqc
+  - table
+tools:
+  - "python":
+      description: "Python standard library (csv, statistics)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/library/statistics.html"
+      licence: ["PSF-2.0"]
+      identifier: ""
+
+input:
+  - - metas:
+        type: list
+        description: |
+          List of Groovy Maps, one per spot table and in the same order, with keys id and
+          optionally dataset, timepoint, replicate, channel and z
+    - tsvs:
+        type: file
+        description: Spot tables (columns frame, pos_x, pos_y, scale, radius, intensity; an empty file means no spots)
+        pattern: "*.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+
+output:
+  tsv:
+    - spot_summary.tsv:
+        type: file
+        description: "Table with columns image_id, dataset, timepoint, replicate, channel, z, spot_count, intensity_mean, intensity_median, intensity_sd, intensity_min, intensity_max"
+        pattern: "*.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+  mqc:
+    - spot_summary_mqc.tsv:
+        type: file
+        description: The same table as MultiQC custom content (table with a comment header)
+        pattern: "*_mqc.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
