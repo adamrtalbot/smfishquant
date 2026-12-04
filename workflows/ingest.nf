@@ -92,7 +92,7 @@ workflow INGEST {
         .map { sheet ->
             // Same check as --input in the analysis mode, so the samplesheet is known to be valid
             def rows = samplesheetToList(sheet, "${projectDir}/assets/schema_input.json")
-            log.info "Ingest samplesheet ${sheet}: ${rows.size()} images, valid against assets/schema_input.json"
+            log.info "Ingest samplesheet ${sheet}: ${rows.size()} images, valid against assets/schema_input.json\n    Next, detect spots on these images: nextflow run ${workflow.manifest.name ?: projectDir} -profile <docker/singularity/...> --input ${sheet} --outdir <results>"
             sheet
         }
 

@@ -14,6 +14,7 @@ Initial release of nf-core/smfishquant, created with the [nf-core](https://nf-co
 - Create verification fixtures and Galaxy-tool expected outputs for idr0047 planes ([#2](https://github.com/adamrtalbot/smfishquant/pull/2))
 - `--mode full`: ingest and analysis in one run; the analysis reads each Zarr from its `bioformats2raw` task output, so it never waits on the `publishDir` copy to `<outdir>/zarr`
 - `test_full` runs `--mode full` on two public idr0047 raw TIFFs (`assets/idr0047_manifest_test_full.tsv`) into the user's `--outdir`, with no credentials for reading
+- `test_full_ingest` profile: ingests two public idr0047 raw TIFFs into the user's `--outdir`; every ingest run now logs the follow-up analysis command for the samplesheet it wrote
 - All 337 idr0047 images ingested to a private bucket (run `smfishquant-ingest-full-2`); the optional `test_full_idr0047` profile reads its samplesheet, copied to `assets/samplesheet_idr0047.csv`
 - Samplesheet schema (`image_id`, `zarr`, `dataset`, `timepoint`, `replicate`), image and spot detection parameters, a placeholder workflow, test profiles, CI and nf-test tests
 - `--zarr_anon` (anonymous `s3://` reads) and `--zarr_mount` (turn off the read-only bind mount of local OME-Zarr paths; always off on `k8s`) parameters; `OMEZARR_READPLANE` applies `anon` to `s3://` only and fails on a missing local path with a message that names the fixes

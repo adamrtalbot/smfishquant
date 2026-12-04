@@ -111,6 +111,7 @@ A plane with no detected spots gets an empty spot table and no label image or ov
 nextflow run nf-core/smfishquant -profile docker --mode ingest --outdir s3://scidev-playground-permanent/smfishquant/idr0047/
 # a small run: two images
 nextflow run nf-core/smfishquant -profile docker --mode ingest --ingest_images 4496763,4496770 --outdir ./ingest
+# or the same with `-profile test_full_ingest,docker`; then run the analysis with --input ./ingest/samplesheet.csv
 ```
 
 The ingest is a mode of the main pipeline, not a separate main script, because:
@@ -146,6 +147,7 @@ A local `--outdir` is bind-mounted read-only into the plane reader's container, 
 | ------------------- | ---------- | --------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `test`              | `analysis` | two rows on the committed fixture (`assets/samplesheet_test.csv`)                                         | nothing (offline, used by CI) |
 | `test_full`         | `full`     | two public idr0047 raw TIFFs (`assets/idr0047_manifest_test_full.tsv`: 4496763 and 4496770, 0.84 GB each) | a writable `--outdir`         |
+| `test_full_ingest`  | `ingest`   | the same two public raw TIFFs, converted only                                                             | a writable `--outdir`         |
 | `test_full_idr0047` | `analysis` | all 337 images already converted, in a private bucket                                                     | read access to that bucket    |
 
 ```bash
@@ -154,6 +156,15 @@ nextflow run nf-core/smfishquant -profile test_full,docker --outdir s3://<your-b
 ```
 
 `test_full` reads the two raw images anonymously over `http://ftp.ebi.ac.uk` (checked: the files answer `200 OK` without credentials), converts them with bioformats2raw into your `--outdir`, and detects spots on that Zarr. The profile has not been run end to end yet by an independent user; the offline `tests/full.nf.test` covers the wiring on synthetic data, and the real run is recorded in `docs/runs.md` once done. It copies about 1.7 GB of raw TIFFs and writes about 1.4 GB of OME-Zarr plus the raw copies (`raw/`).
+
+`test_full_ingest` is the two-step version: it only ingests the same two images (`--ingest_images 4496763,4496770` on the default manifest) into your `--outdir`, then prints the analysis command for the samplesheet it wrote:
+
+```bash
+nextflow run nf-core/smfishquant -profile test_full_ingest,docker --outdir ./ingest
+nextflow run nf-core/smfishquant -profile docker --input ./ingest/samplesheet.csv --outdir ./results
+```
+
+It has not been run end to end through this profile yet (the verification is recorded in `docs/runs.md` once done); the same pair ran as `smfishquant-ingest-smoke-1` on Seqera Platform (9 min 42 s, 1.68 GB downloaded, about 1.47 GB of OME-Zarr written). Every `--mode ingest` run prints this follow-up command in its log.
 
 ### Quick remote-streaming demo
 
