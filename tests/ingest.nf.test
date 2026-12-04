@@ -22,7 +22,7 @@ nextflow_pipeline {
         then {
             def image = new groovy.json.JsonSlurper().parse(file("${outputDir}/zarr/9000001.ome.zarr/0/.zattrs"))
             def multiscale = image.multiscales[0]
-            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
                 { assert workflow.trace.tasks().size() == 1 },
@@ -41,7 +41,7 @@ nextflow_pipeline {
                     "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString()
                 ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
-                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 1 images, valid against assets/schema_input.json") },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 1 images, valid against assets/schema_input.json") },
                 { assert snapshot(
                     // Nextflow version removed: CI tests on several Nextflow versions
                     removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_ingest_software_versions.yml"),
@@ -65,7 +65,7 @@ nextflow_pipeline {
         }
 
         then {
-            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             def rows = sheet.drop(1)*.tokenize(',')
             def by_id = rows.collectEntries { r -> [ (r[0]): r ] }
             assertAll(
@@ -77,7 +77,7 @@ nextflow_pipeline {
                 { assert by_id['4496763'] == [ '4496763', "${outputDir}/zarr/4496763.ome.zarr/0".toString(), 'Exp1_rep1', '0min', '1' ] },
                 { assert by_id['4496770'] == [ '4496770', "${outputDir}/zarr/4496770.ome.zarr/0".toString(), 'Exp1_rep1', '10min', '1' ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
-                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 337 images, valid against assets/schema_input.json") },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 337 images, valid against assets/schema_input.json") },
                 // one copy task per raw file
                 { assert workflow.trace.tasks().count { t -> t.name.contains('ARIA2') } == 337 },
                 { assert path("${outputDir}/raw/Exp1_rep1/Exp1_rep1_0min_im1.tif").exists() },

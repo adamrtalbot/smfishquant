@@ -117,7 +117,7 @@ A plane with no detected spots gets an empty spot table and no label image or ov
 nextflow run nf-core/smfishquant -profile docker --mode ingest --outdir s3://scidev-playground-permanent/smfishquant/idr0047/
 # a small run: two images
 nextflow run nf-core/smfishquant -profile docker --mode ingest --ingest_images 4496763,4496770 --outdir ./ingest
-# or the same with `-profile test_full_ingest,docker`; then run the analysis with --input ./ingest/samplesheet.csv
+# or the same with `-profile test_full_ingest,docker`; then run the analysis with --input ./ingest/samplesheet_zarr.csv
 ```
 
 The ingest is a mode of the main pipeline, not a separate main script, because:
@@ -143,7 +143,7 @@ The samplesheet's `zarr` column points at `<outdir>/zarr/<image_id>.ome.zarr/0`:
 
 ## Full mode: ingest and analysis in one run
 
-`--mode full` runs the ingest and then the analysis in the same run, with no second invocation and no samplesheet to write by hand. The manifest rows are copied, converted to `<outdir>/zarr/<image_id>.ome.zarr`, and the analysis reads each converted image from the output of its own `bioformats2raw` task (in the work directory, so the order is a channel dependency). It does not read `<outdir>/zarr`, because Nextflow does not order the `publishDir` copy before downstream tasks; the published copy is the one `samplesheet.csv` lists (`<outdir>/zarr/<image_id>.ome.zarr/0`) for later `--mode analysis` runs. Results are published as in the analysis mode, next to `zarr/`, `raw/` and `samplesheet.csv`. It takes the ingest parameters (`--ingest_manifest`, `--ingest_source`, `--ingest_images`) and the image and spot detection parameters; `--input` is ignored. `--mode ingest` and `--mode analysis` are unchanged.
+`--mode full` runs the ingest and then the analysis in the same run, with no second invocation and no samplesheet to write by hand. The manifest rows are copied, converted to `<outdir>/zarr/<image_id>.ome.zarr`, and the analysis reads each converted image from the output of its own `bioformats2raw` task (in the work directory, so the order is a channel dependency). It does not read `<outdir>/zarr`, because Nextflow does not order the `publishDir` copy before downstream tasks; the published copy is the one `samplesheet_zarr.csv` lists (`<outdir>/zarr/<image_id>.ome.zarr/0`) for later `--mode analysis` runs. Results are published as in the analysis mode, next to `zarr/`, `raw/` and `samplesheet_zarr.csv`. It takes the ingest parameters (`--ingest_manifest`, `--ingest_source`, `--ingest_images`) and the image and spot detection parameters; `--input` is ignored. `--mode ingest` and `--mode analysis` are unchanged.
 
 A local `--outdir` is bind-mounted read-only into the plane reader's container, so on a cloud executor use an `s3://` `--outdir`.
 
@@ -167,7 +167,7 @@ nextflow run nf-core/smfishquant -profile test_full,docker --outdir s3://<your-b
 
 ```bash
 nextflow run nf-core/smfishquant -profile test_full_ingest,docker --outdir ./ingest
-nextflow run nf-core/smfishquant -profile docker --input ./ingest/samplesheet.csv --outdir ./results
+nextflow run nf-core/smfishquant -profile docker --input ./ingest/samplesheet_zarr.csv --outdir ./results
 ```
 
 Run on Platform as `smfishquant-test_full_ingest-verify-1` (4 tasks, 2-row samplesheet), followed by the analysis on that samplesheet (`smfishquant-test_full_ingest-analysis-verify-1`); its spot TSVs are byte-identical to the `test_full` ones (`docs/runs.md`).
@@ -184,7 +184,7 @@ nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_ebi_
 
 ### Optional: 337 images from a private bucket
 
-`-profile test_full_idr0047` runs the analysis on all 337 idr0047 images, converted by the ingest run `smfishquant-ingest-full-2` (`docs/runs.md`) into `s3://scidev-playground-permanent/smfishquant/idr0047/`. That bucket is private and is not made public, so the profile only works with read access to it. CI and `test_full` never use it. `assets/samplesheet_idr0047.csv` is a copy of its samplesheet. To get the same 337 images without access, run the full ingest from IDR into your own bucket (`--mode ingest --outdir s3://<your-bucket>/idr0047/`, about 1 h 40 min, 253 GB of OME-Zarr) and pass the `samplesheet.csv` it writes as `--input`.
+`-profile test_full_idr0047` runs the analysis on all 337 idr0047 images, converted by the ingest run `smfishquant-ingest-full-2` (`docs/runs.md`) into `s3://scidev-playground-permanent/smfishquant/idr0047/`. That bucket is private and is not made public, so the profile only works with read access to it. CI and `test_full` never use it. `assets/samplesheet_idr0047.csv` is a copy of its samplesheet. To get the same 337 images without access, run the full ingest from IDR into your own bucket (`--mode ingest --outdir s3://<your-bucket>/idr0047/`, about 1 h 40 min, 253 GB of OME-Zarr) and pass the `samplesheet_zarr.csv` it writes as `--input`.
 
 ## Running the pipeline
 
