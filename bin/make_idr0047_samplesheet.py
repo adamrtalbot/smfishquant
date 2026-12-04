@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Write assets/idr0047_manifest.tsv: one row per raw idr0047 image.
+"""Write assets/samplesheet_idr0047_raw.csv: one `raw` row per raw idr0047 image.
 
-Run by a developer, not by the pipeline (ingest mode reads the committed manifest,
-so runs do not depend on the IDR API). Standard library only.
+Run by a developer, not by the pipeline (runs read the committed samplesheet, so they
+do not depend on the IDR API). Standard library only.
 
 Sources (metadata only):
   - IDR's public JSON API, the list of images and the IDs that OMERO assigned on import:
@@ -12,15 +12,14 @@ Sources (metadata only):
     experimentA/idr0047-experimentA-annotation.csv, matched on dataset and image name as a
     cross-check; differences are printed
 
-Columns: image_id, image_name, dataset, timepoint, replicate, companion
+Columns: image_id,raw,dataset,timepoint,replicate (the pipeline's samplesheet format)
+  raw        URL of the raw Micro-Manager OME-TIFF in the EBI FTP folder, over http (port 443
+             of ftp.ebi.ac.uk refuses some hosts), already URL-encoded: the pipeline does not
+             encode row values, so '#' in '#1_Raw_Images' is written %23
   timepoint  from the image name, e.g. Exp1_rep1_10min_im1.tif -> 10min
   replicate  from the dataset name, e.g. Exp2_rep3 -> 3
-  companion  path of the file that bioformats2raw opens, relative to the EBI FTP folder
-             20181016-ftp/. The raw images are single Micro-Manager OME-TIFFs that IDR
-             imports directly (experimentA/readers.txt); the study's companion .ome files
-             describe only the processed images, so for idr0047 this is the raw TIFF.
 
-Usage: bin/make_idr0047_manifest.py [OUTPUT]   (default assets/idr0047_manifest.tsv)
+Usage: bin/make_idr0047_samplesheet.py [OUTPUT]   (default assets/samplesheet_idr0047_raw.csv)
 """
 
 import csv
@@ -38,6 +37,7 @@ ANNOTATION_URL = (
 )
 API = "https://idr.openmicroscopy.org/api/v0/m"
 PROJECT_NAME = "idr0047-neuert-yeastmrna/experimentA"
+RAW_BASE = "http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp"
 NAME_RE = re.compile(r"^(?P<dataset>Exp\d+_rep(?P<rep>\d+))_(?P<tp>\d+min)_im\d+\.tif$")
 
 
@@ -57,7 +57,7 @@ def paged(url):
 
 
 def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "assets/idr0047_manifest.tsv")
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "assets/samplesheet_idr0047_raw.csv")
 
     annotations = [
         row
@@ -88,8 +88,7 @@ def main():
         if not m or m["dataset"] != dataset:
             sys.exit(f"unexpected image name {name} in IDR dataset {dataset}")
         rows.append(
-            [image_id, name.removesuffix(".tif"), dataset, m["tp"], int(m["rep"]),
-             f"{dataset}/#1_Raw_Images/{name}"]
+            [image_id, f"{RAW_BASE}/{dataset}/%231_Raw_Images/{name}", dataset, m["tp"], int(m["rep"])]
         )
     for key in sorted(set(ids) - annotated):
         print(f"in IDR, no annotation row: {'/'.join(key)}", file=sys.stderr)
@@ -98,8 +97,8 @@ def main():
 
     rows.sort(key=lambda r: r[0])
     with out.open("w", newline="") as fh:
-        writer = csv.writer(fh, delimiter="\t", lineterminator="\n")
-        writer.writerow(["image_id", "image_name", "dataset", "timepoint", "replicate", "companion"])
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(["image_id", "raw", "dataset", "timepoint", "replicate"])
         writer.writerows(rows)
     print(f"{out}: {len(rows)} images in {len({r[2] for r in rows})} datasets", file=sys.stderr)
 
