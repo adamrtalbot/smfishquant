@@ -1,6 +1,4 @@
-# nf-core/smfishquant: Usage
-
-## :warning: Please read this documentation on the nf-core website: [https://nf-co.re/smfishquant/usage](https://nf-co.re/smfishquant/usage)
+# adamrtalbot/smfishquant: Usage
 
 > _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
 
@@ -87,19 +85,19 @@ Downloads run at most 6 at a time and retry up to 3 times, because some servers 
 Run the test profile first. It needs no network access to image data and finishes in a few minutes:
 
 ```bash
-nextflow run nf-core/smfishquant -profile test,docker --outdir ./results
+nextflow run adamrtalbot/smfishquant -profile test,docker --outdir ./results
 ```
 
 Then run your own samplesheet:
 
 ```bash
-nextflow run nf-core/smfishquant -profile docker --input samplesheet.csv --outdir ./results
+nextflow run adamrtalbot/smfishquant -profile docker --input samplesheet.csv --outdir ./results
 ```
 
 To analyse the one idr0047 image that is public as OME-Zarr (the pipeline reads about 6 MB of it):
 
 ```bash
-nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_ebi_4496763.csv --outdir ./ebi_results
+nextflow run adamrtalbot/smfishquant -profile docker --input assets/samplesheet_ebi_4496763.csv --outdir ./ebi_results
 ```
 
 ## Where the OME-Zarr can live
@@ -122,13 +120,13 @@ Examples:
 
 ```bash
 # Local: relative paths in the samplesheet resolve against its folder
-nextflow run nf-core/smfishquant -profile docker --input samplesheet.csv --outdir results
+nextflow run adamrtalbot/smfishquant -profile docker --input samplesheet.csv --outdir results
 
 # Public S3 bucket, no credentials. For a private bucket, drop --zarr_anon and provide credentials
-nextflow run nf-core/smfishquant -profile docker --zarr_anon --input samplesheet_s3.csv --outdir s3://bucket/results
+nextflow run adamrtalbot/smfishquant -profile docker --zarr_anon --input samplesheet_s3.csv --outdir s3://bucket/results
 
 # HPC: absolute paths in the samplesheet
-nextflow run nf-core/smfishquant -profile singularity --input samplesheet_abs.csv --outdir results
+nextflow run adamrtalbot/smfishquant -profile singularity --input samplesheet_abs.csv --outdir results
 ```
 
 ```groovy title="k8s.config"
@@ -149,7 +147,7 @@ Limits:
 
 ## Key parameters
 
-The [parameter reference](https://nf-co.re/smfishquant/parameters) lists every parameter. These are the ones you will most often set.
+The [parameter reference](../nextflow_schema.json) lists every parameter. These are the ones you will most often set.
 
 ### Plane selection
 
@@ -186,10 +184,10 @@ Use it to convert once and analyse many times:
 
 ```bash
 # Convert the 337 idr0047 raw images into your bucket
-nextflow run nf-core/smfishquant -profile docker --input assets/samplesheet_idr0047_raw.csv --convert_only --outdir s3://<your-bucket>/idr0047/
+nextflow run adamrtalbot/smfishquant -profile docker --input assets/samplesheet_idr0047_raw.csv --convert_only --outdir s3://<your-bucket>/idr0047/
 
 # Analyse them, with any plane or spot settings, without converting again
-nextflow run nf-core/smfishquant -profile docker --input s3://<your-bucket>/idr0047/samplesheet_zarr.csv --outdir ./results
+nextflow run adamrtalbot/smfishquant -profile docker --input s3://<your-bucket>/idr0047/samplesheet_zarr.csv --outdir ./results
 ```
 
 Every run writes `samplesheet_zarr.csv`, not only `--convert_only` runs. Its paths point into the outdir, so move it with the outdir.
@@ -205,7 +203,7 @@ Every run writes `samplesheet_zarr.csv`, not only `--convert_only` runs. Its pat
 `test_full` downloads the two raw images from `http://ftp.ebi.ac.uk`, converts them and detects spots. It copies about 1.7 GB and writes about 1.4 GB of OME-Zarr plus the raw copies. Add `--convert_only` to stop after conversion.
 
 ```bash
-nextflow run nf-core/smfishquant -profile test_full,docker --outdir ./test_full_results
+nextflow run adamrtalbot/smfishquant -profile test_full,docker --outdir ./test_full_results
 ```
 
 To analyse all 337 images without access to the private bucket, convert them into your own bucket as shown in [Convert only](#convert-only).
@@ -241,7 +239,7 @@ The test fixtures are cut from the public IDR study idr0047 (images 4496770 and 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run nf-core/smfishquant --input ./samplesheet.csv --outdir ./results -profile docker
+nextflow run adamrtalbot/smfishquant --input ./samplesheet.csv --outdir ./results -profile docker
 ```
 
 Nextflow creates a `work` folder for intermediate files and a `.nextflow` folder and `.nextflow.log` file in the launch folder. Results go to `--outdir`.
@@ -256,7 +254,7 @@ z: 10
 ```
 
 ```bash
-nextflow run nf-core/smfishquant -profile docker -params-file params.yaml
+nextflow run adamrtalbot/smfishquant -profile docker -params-file params.yaml
 ```
 
 > [!WARNING]
@@ -267,7 +265,7 @@ nextflow run nf-core/smfishquant -profile docker -params-file params.yaml
 Nextflow caches the pipeline code. Pull the latest version with:
 
 ```bash
-nextflow pull nf-core/smfishquant
+nextflow pull adamrtalbot/smfishquant
 ```
 
 ### Reproducibility

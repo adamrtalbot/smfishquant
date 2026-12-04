@@ -8,10 +8,13 @@ lint:
     - assets/nf-core-smfishquant_logo_light.png # logo is fetched from nf-co.re at lint time and differs byte-wise from the committed copy
     - docs/images/nf-core-smfishquant_logo_light.png # same
 
+  multiqc_config:
+    - report_comment # the expected comment links to nf-co.re/smfishquant, which does not exist for a non-nf-core pipeline
+
   included_configs: false # no pipeline/smfishquant.config exists in nf-core/configs; including it makes every run fail on a 404
 
 template:
-  org: nf-core
+  org: adamrtalbot
   name: smfishquant
   description: 2D smFISH spot detection on OME-Zarr images, a Nextflow port of the
     GTN 2D spot detection workflow

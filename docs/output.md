@@ -1,4 +1,4 @@
-# nf-core/smfishquant: Output
+# adamrtalbot/smfishquant: Output
 
 ## Introduction
 

@@ -35,7 +35,7 @@
                     "python": "3.9.23"
                 },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0"
+                    "adamrtalbot/smfishquant": "v1.0.0"
                 }
             },
             [
@@ -100,7 +100,7 @@
                     "python": "3.9.23"
                 },
                 "Workflow": {
-                    "nf-core/smfishquant": "v1.0.0"
+                    "adamrtalbot/smfishquant": "v1.0.0"
                 }
             }
         ],
