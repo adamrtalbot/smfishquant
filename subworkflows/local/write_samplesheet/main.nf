@@ -1,5 +1,5 @@
 //
-// Write <outdir>/samplesheet.csv: one row per image of the run, with the OME-Zarr location a later run can read
+// Write <outdir>/samplesheet_zarr.csv: one row per image of the run, with the OME-Zarr location a later run can read
 //
 
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -8,7 +8,7 @@ workflow WRITE_SAMPLESHEET {
 
     take:
     ch_rows // channel: [ val(meta), val(zarr) ], zarr rows as resolved and converted rows as published
-    outdir  //  string: output directory, where the output block publishes samplesheet.csv
+    outdir  //  string: output directory, where the output block publishes samplesheet_zarr.csv
 
     main:
 
@@ -17,7 +17,7 @@ workflow WRITE_SAMPLESHEET {
             [ meta.id, zarr, meta.dataset ?: '', meta.timepoint ?: '', meta.replicate ?: '' ].join(',')
         }
         .collectFile(
-            name: 'samplesheet.csv',
+            name: 'samplesheet_zarr.csv',
             seed: 'image_id,zarr,dataset,timepoint,replicate',
             newLine: true,
             sort: true
@@ -25,11 +25,11 @@ workflow WRITE_SAMPLESHEET {
         .map { sheet ->
             // Same check as --input, so the written samplesheet is known to be valid input
             def rows = samplesheetToList(sheet, "${projectDir}/assets/schema_input.json")
-            def written = "${outdir.toString().replaceAll('/+$', '')}/samplesheet.csv"
+            def written = "${outdir.toString().replaceAll('/+$', '')}/samplesheet_zarr.csv"
             log.info "Samplesheet ${written}: ${rows.size()} images, valid against assets/schema_input.json\n    To analyse these OME-Zarr again without converting: nextflow run ${workflow.manifest.name ?: projectDir} -profile <docker/singularity/...> --input ${written} --outdir <results>"
             sheet
         }
 
     emit:
-    samplesheet = ch_samplesheet // channel: path(samplesheet.csv)
+    samplesheet = ch_samplesheet // channel: path(samplesheet_zarr.csv)
 }

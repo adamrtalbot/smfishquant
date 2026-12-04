@@ -76,7 +76,7 @@
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/nf_core_smfishquant_software_mqc_versions.yml",
-                "samplesheet.csv",
+                "samplesheet_zarr.csv",
                 "summary",
                 "summary/spot_summary.tsv"
             ],
@@ -90,7 +90,7 @@
                 "spot_summary.tsv:md5,935deff2c500304fd71d83034edb0cbf"
             ]
         ],
-        "timestamp": "2026-12-04T14:36:13.266783703",
+        "timestamp": "2026-12-04T15:15:10.019737322",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

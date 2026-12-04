@@ -63,7 +63,7 @@ nextflow_pipeline {
             def tasks = workflow.trace.tasks()*.name
             def image = new groovy.json.JsonSlurper().parse(file("${outputDir}/zarr/9000001.ome.zarr/0/.zattrs"))
             def multiscale = image.multiscales[0]
-            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
                 { assert tasks.count { t -> t.contains('ARIA2') } == 0 },
@@ -85,7 +85,7 @@ nextflow_pipeline {
                     "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString()
                 ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
-                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 1 images, valid against assets/schema_input.json") },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 1 images, valid against assets/schema_input.json") },
                 { assert snapshot(
                     // Nextflow version removed: CI tests on several Nextflow versions. The conversion tools are listed
                     // with the analysis tools: there is one versions file per run.
@@ -111,7 +111,7 @@ nextflow_pipeline {
 
         then {
             def tasks = workflow.trace.tasks()*.name
-            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
                 // one copy task per raw file, published under raw/<dataset>/ with the file's own (decoded) name
@@ -126,7 +126,7 @@ nextflow_pipeline {
                     "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1".toString(),
                     "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1".toString()
                 ] },
-                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet.csv: 2 images, valid against assets/schema_input.json") }
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 2 images, valid against assets/schema_input.json") }
             )
         }
     }
@@ -146,7 +146,7 @@ nextflow_pipeline {
             def tasks = workflow.trace.tasks()*.name
             def io = new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/9000001.io.json")).toString()
             def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
-            def sheet = path("${outputDir}/samplesheet.csv").readLines()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
                 // one conversion, analysis of both images

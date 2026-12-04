@@ -146,7 +146,7 @@ workflow {
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet.csv in <outdir>,
+    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/, samplesheet_zarr.csv in <outdir>,
     copied raw images under <outdir>/raw/<dataset>/, converted OME-Zarr under <outdir>/zarr/
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */

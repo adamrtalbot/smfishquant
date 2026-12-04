@@ -64,7 +64,7 @@ workflow CONVERT_RAW {
             [ meta, (uri.startsWith('file:') ? zarr.toString() : uri) + '/0' ]
         }
 
-    // [ meta, location ]: the published copy, written to <outdir>/samplesheet.csv for later runs
+    // [ meta, location ]: the published copy, written to <outdir>/samplesheet_zarr.csv for later runs
     def zarr_base = outdir ==~ /^[a-z][a-z0-9+.-]*:\/\/.+/
         ? outdir.toString().replaceAll('/+$', '')
         : file(outdir).toAbsolutePath().toString()
