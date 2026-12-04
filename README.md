@@ -21,18 +21,41 @@
 
 ## Introduction
 
-**nf-core/smfishquant** is a bioinformatics pipeline that ...
+**nf-core/smfishquant** finds and counts single-molecule RNA FISH (smFISH) spots in microscopy images. It reads each image from OME-Zarr, a chunked format that can sit in object storage, and fetches only the chunks of the one plane it analyses. It does the same steps as the Galaxy Training Network tutorial "2D spot detection", with the same Galaxy tool code.
 
-**nf-core/smfishquant** detects and counts single-molecule RNA FISH (smFISH) spots in microscopy images read directly from OME-Zarr in object storage. It is a Nextflow port of the Galaxy Training Network workflow "2D spot detection". The requirements are in [docs/requirements.md](docs/requirements.md).
+It is for imaging scientists and core facilities who count transcripts per cell or per image across many images, such as the 337 images of the IDR study idr0047.
 
-One samplesheet decides what runs: rows with an OME-Zarr (`zarr`) are analysed, rows with a raw image (`raw`) are converted to OME-Zarr and then analysed, and one samplesheet can mix both. Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`. `--convert_only` stops after converting raw rows and writing it. `-profile test_full` converts and analyses two public idr0047 raw images into your own `--outdir`. It needs no credentials and no Seqera Platform: anyone can run it. See [docs/usage.md](docs/usage.md).
+You give it a samplesheet. Each row is one image: an OME-Zarr location (a local path, `s3://` or `https://`), or a raw microscope image that the pipeline first converts to OME-Zarr. One samplesheet can mix both.
 
-> [!NOTE]
-> This is a skeleton: the analysis stages are being added. The main workflow currently reads the samplesheet and runs a placeholder per image.
+You get back, for each image, a spot table, a label image (TIFF and OME-Zarr) and an overlay PNG with the spots outlined. The run also writes one summary table with a row per image, a MultiQC report, and `samplesheet_zarr.csv`, which a later run can use as `--input`.
 
-1. Read the samplesheet (one row per image, with the OME-Zarr location)
-2. Placeholder for the per-image spot detection stages
-3. Present results ([`MultiQC`](http://multiqc.info/))
+![smfishquant metro map](docs/images/smfishquant_metro_map.svg)
+
+1. Convert raw images (rows with a `raw` column):
+   1. Copy files at `http(s)://` or `ftp://` URLs ([`aria2`](https://aria2.github.io/)). Files at `s3://` URLs or local paths are read in place.
+   2. Convert each image to OME-Zarr ([`bioformats2raw`](https://github.com/glencoesoftware/bioformats2raw)).
+2. Detect spots in every image:
+   1. Read one plane (a channel at one z position, or the maximum over z) from the OME-Zarr.
+   2. Equalise its contrast with CLAHE (Galaxy `2d_histogram_equalization`).
+   3. Detect spots (Galaxy `spot_detection_2d`).
+   4. Draw a label image from the spots (Galaxy `points2labelimage`).
+   5. Outline the spots on the CLAHE plane (Galaxy `overlay_images`).
+3. Report: one summary table of spot counts and intensities, and a MultiQC report ([`MultiQC`](http://multiqc.info/)).
+
+With `--convert_only`, the pipeline stops after step 1 and writes `samplesheet_zarr.csv`.
+
+## Quick start
+
+1. Install [Nextflow](https://www.nextflow.io/docs/latest/getstarted.html#installation) (26.04 or later) and [Docker](https://docs.docker.com/engine/installation/).
+2. Run the test profile. It uses a small image in the repository and needs no image downloads:
+
+   ```bash
+   nextflow run nf-core/smfishquant -profile test,docker --outdir ./results
+   ```
+
+3. Open `results/multiqc/multiqc_report.html` and `results/summary/spot_summary.tsv`. Then run your own samplesheet, as shown below.
+
+See [docs/usage.md](docs/usage.md) for every option and [docs/output.md](docs/output.md) for every output file.
 
 ## Usage
 
@@ -70,16 +93,11 @@ For more details and further functionality, please refer to the [usage documenta
 ## Pipeline output
 
 To see the results of an example test run with a full size dataset refer to the [results](https://nf-co.re/smfishquant/results) tab on the nf-core website pipeline page.
-For more details about the output files and reports, please refer to the
-[output documentation](https://nf-co.re/smfishquant/output).
+For more details about the output files and reports, see the [output documentation](docs/output.md).
 
 ## Credits
 
 nf-core/smfishquant was originally written by Pipeline Factory.
-
-We thank the following people for their extensive assistance in the development of this pipeline:
-
-<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
 
 ## Contributions and Support
 
@@ -89,10 +107,7 @@ For further information or help, don't hesitate to get in touch on the [Slack `#
 
 ## Citations
 
-<!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
 <!-- If you use nf-core/smfishquant for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
-
-<!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
 
 An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
 
