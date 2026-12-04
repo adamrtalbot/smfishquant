@@ -32,7 +32,7 @@ local_image,/data/local_image.zarr,,,
 
 Unknown columns are rejected. An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline.
 
-A relative local `zarr` path is resolved against the directory of the samplesheet. [`assets/samplesheet_test.csv`](../assets/samplesheet_test.csv), which the `test` profile uses, points at `../tests/data/fixture.ome.zarr` this way (two rows on the same fixture). A local OME-Zarr is bind-mounted read-only into the plane reader's container; it is only readable where the tasks run on the same file system, so use `s3://` or `https://` URLs on cloud executors.
+A relative local `zarr` path is resolved against the directory of the samplesheet. [`assets/samplesheet_test.csv`](../assets/samplesheet_test.csv), which the `test` profile uses, points at `../tests/data/fixture.ome.zarr` this way (two rows on the same fixture). See [Where the OME-Zarr can live](#where-the-ome-zarr-can-live) for the supported locations and executors.
 
 ### OME-Zarr access parameters
 
@@ -40,6 +40,47 @@ A relative local `zarr` path is resolved against the directory of the sampleshee
 - `--zarr_mount` (default `true`): bind-mount an absolute local `zarr` path read-only into the plane reader's container (`--volume` for Docker and Podman, `--bind` for Singularity and Apptainer). Set `--zarr_mount false` if your site forbids user bind paths or the path is already visible in the container. The mount is always skipped on the Kubernetes (`k8s`) executor, where the OME-Zarr must be on a PVC under `k8s.storageMountPath`.
 
 If a local path is not visible inside the task, the plane reader fails with a message that names the path and these fixes.
+
+## Where the OME-Zarr can live
+
+The `zarr` column is never staged. A relative path is resolved against the samplesheet's directory (`resolveZarrLocation` in `subworkflows/local/utils_nfcore_smfishquant_pipeline/main.nf`). The `OMEZARR_READPLANE` module reads only the metadata and the chunks of one plane with fsspec.
+
+| Setup                      | Location type                                | Executor                                      | What works                                                                                           | What to set                                                                                                              | Tested                                                                                                             |
+| -------------------------- | -------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| 1. Local machine           | Absolute or relative path, `https://` URL    | local, with Docker, Podman or Conda           | Absolute paths are bind-mounted read-only (Docker, Podman). Conda has no container, so no mount.     | Nothing. `--zarr_mount false` turns the mount off.                                                                       | Docker with a relative path: `test` profile (CI). `https://`: run `smfishquant-ebi-4496763-z10-2`. Conda: not run. |
+| 2. S3, including AWS Batch | `s3://` (public or private), `https://`      | AWS Batch, or any executor with network       | Private: credentials in the task environment, or the instance or task role. Local paths do not work. | Public bucket: `--zarr_anon`. Private bucket: nothing.                                                                   | Private `s3://` on AWS Batch: run `smfishquant-full-z10-2`. Anonymous `s3://`: not run.                            |
+| 3. HPC, shared directory   | Absolute path, visible on every compute node | Slurm, LSF, ... with Singularity or Apptainer | The path is bound read-only with `--bind`.                                                           | `--zarr_mount false` if the site restricts user bind paths and binds the directory itself (or `singularity.runOptions`). | Not run.                                                                                                           |
+| 4. Kubernetes with a PVC   | Absolute path under `k8s.storageMountPath`   | `k8s`                                         | The mount is skipped automatically; the PVC is mounted into every task by Nextflow.                  | `k8s.storageClaimName` and `k8s.storageMountPath` (config file).                                                         | Not run.                                                                                                           |
+
+Examples, one per setup:
+
+```bash
+# 1. Local: relative paths in the samplesheet resolve against its directory
+nextflow run nf-core/smfishquant -profile docker --input samplesheet.csv --outdir results
+# 1. Local with Conda: no mount
+nextflow run nf-core/smfishquant -profile conda --input samplesheet.csv --outdir results
+
+# 2. Public S3 bucket, anonymous. Private S3: drop --zarr_anon and provide AWS credentials or a role
+nextflow run nf-core/smfishquant -profile docker --zarr_anon --input samplesheet_s3.csv --outdir s3://bucket/results
+
+# 3. HPC: absolute paths in the samplesheet; add --zarr_mount false if the site binds the directory itself
+nextflow run nf-core/smfishquant -profile singularity --input samplesheet_abs.csv --outdir results
+```
+
+```groovy title="k8s.config (setup 4)"
+process.executor = 'k8s'
+k8s.storageClaimName = 'smfish-pvc'
+k8s.storageMountPath = '/workspace'
+```
+
+With the config above, the samplesheet `zarr` paths must sit under `/workspace`, for example `/workspace/idr0047/4496763.zarr`; run with `-c k8s.config`.
+
+Limits:
+
+- Zarr v2 (NGFF 0.4) only. The axes must end with `z,y,x` and include `c`.
+- Azure (`az://`) and Google Cloud Storage (`gs://`) are not supported.
+- `--zarr_anon` applies to `s3://` URLs only.
+- A local path is only readable where the tasks run: do not use it on cloud executors.
 
 Each image is processed independently: read the plane (only its chunks are fetched), CLAHE, LoG spot detection, label image, overlay. See [output](output.md) for the files.
 
