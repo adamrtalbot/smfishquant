@@ -1,0 +1,2 @@
+image_id,zarr,dataset,timepoint,replicate
+bad_row,this path has spaces.zarr,idr0047,0min,1
