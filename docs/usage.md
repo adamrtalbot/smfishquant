@@ -36,14 +36,14 @@ Each row has exactly one of two location columns:
 - `zarr`: an OME-Zarr image. The pipeline analyses it in place.
 - `raw`: a raw image. The pipeline converts it to OME-Zarr in the work directory, then analyses it.
 
-| Column      | Description                                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `image_id`  | Required. A unique image name without spaces. Output folders are named after it.                                                                        |
+| Column      | Description                                                                                                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image_id`  | Required. A unique image name without spaces. Output folders are named after it.                                                                            |
 | `zarr`      | An OME-Zarr to analyse: an `s3://`, `gs://` or `https://` URL, or a local path. A relative path is resolved against the samplesheet's folder. Never copied. |
-| `raw`       | A raw image to convert: an `http(s)://`, `ftp://` or `s3://` URL, or a local path. URL-encode the URL (write `#` as `%23`).                             |
-| `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                   |
-| `timepoint` | Optional. Time point, for example `0min`.                                                                                                               |
-| `replicate` | Optional. Replicate number, a positive integer.                                                                                                         |
+| `raw`       | A raw image to convert: an `http(s)://`, `ftp://` or `s3://` URL, or a local path. URL-encode the URL (write `#` as `%23`).                                 |
+| `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                       |
+| `timepoint` | Optional. Time point, for example `0min`.                                                                                                                   |
+| `replicate` | Optional. Replicate number, a positive integer.                                                                                                             |
 
 The pipeline rejects unknown columns and rows with both or neither of `zarr` and `raw`.
 
@@ -104,13 +104,13 @@ nextflow run adamrtalbot/smfishquant -profile docker --input assets/samplesheet_
 
 The pipeline never copies a `zarr` location into the task. The plane reader opens it directly and fetches only the metadata and the chunks of one plane. So the location must be reachable from wherever the tasks run.
 
-| Setup                    | Location                                     | Executor                         | What to set                                                                                    |
-| ------------------------ | -------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Local machine            | Absolute or relative path, or `https://` URL | local, with a container engine   | Nothing. The pipeline bind-mounts absolute paths read-only into the container.                 |
-| S3, including AWS Batch  | `s3://` or `https://` URL                    | AWS Batch, or any with network   | Public bucket: `--zarr_anon`. Private bucket: AWS credentials or an instance/task role.        |
+| Setup                    | Location                                     | Executor                          | What to set                                                                                            |
+| ------------------------ | -------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Local machine            | Absolute or relative path, or `https://` URL | local, with a container engine    | Nothing. The pipeline bind-mounts absolute paths read-only into the container.                         |
+| S3, including AWS Batch  | `s3://` or `https://` URL                    | AWS Batch, or any with network    | Public bucket: `--zarr_anon`. Private bucket: AWS credentials or an instance/task role.                |
 | Google Cloud Storage     | `gs://` or `https://` URL                    | Google Batch, or any with network | Public bucket: `--zarr_anon`. Private bucket: `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server. |
-| HPC with a shared folder | Absolute path visible on every compute node  | Slurm, LSF, ... with Singularity | Nothing, or `--zarr_mount false` if your site binds the folder itself.                         |
-| Kubernetes with a PVC    | Absolute path under `k8s.storageMountPath`   | `k8s`                            | `k8s.storageClaimName` and `k8s.storageMountPath` in a config file. The pipeline skips mounts. |
+| HPC with a shared folder | Absolute path visible on every compute node  | Slurm, LSF, ... with Singularity  | Nothing, or `--zarr_mount false` if your site binds the folder itself.                                 |
+| Kubernetes with a PVC    | Absolute path under `k8s.storageMountPath`   | `k8s`                             | `k8s.storageClaimName` and `k8s.storageMountPath` in a config file. The pipeline skips mounts.         |
 
 Two parameters control access:
 
