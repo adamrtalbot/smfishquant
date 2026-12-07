@@ -227,10 +227,10 @@ def checkZarrLocation(image_id, zarr, Closure exists, anon = false, Closure head
         } catch (Exception e) {
             return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} from the head node (anonymous HTTPS to storage.googleapis.com): ${e.message}. The task reads it with its own credentials."]
         }
-        if (statuses.any { it == 200 }) {
+        if (statuses.any { s -> s == 200 }) {
             return [level: 'ok', message: '']
         }
-        if (statuses.every { it == 404 }) {
+        if (statuses.every { s -> s == 404 }) {
             return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: ${notFound}. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
         }
         return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr}: anonymous HTTPS got status ${statuses.join('/')}, the bucket may be private. The task reads it with its own credentials."]
@@ -238,7 +238,7 @@ def checkZarrLocation(image_id, zarr, Closure exists, anon = false, Closure head
     def remote = zarr ==~ /^(s3:\/\/|https:\/\/).*/
     def found
     try {
-        found = markers.any { exists.call("${base}/${it}".toString()) }
+        found = markers.any { m -> exists.call("${base}/${m}".toString()) }
     } catch (Exception e) {
         return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} (${base}/.zattrs or zarr.json) from the head node: ${e.message}. The task may still be able to read it."]
     }
