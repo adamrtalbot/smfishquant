@@ -1,0 +1,70 @@
+nextflow_process {
+
+    name "Test Process GALAXY_AUTOTHRESHOLD"
+    script "../main.nf"
+    process "GALAXY_AUTOTHRESHOLD"
+
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/autothreshold"
+
+    // The expected binary was made by the Galaxy tool's own script (tests/data/make_expected_nuclei.sh). The same
+    // script, tifffile version and input give the same bytes, so the md5 of the file is compared with the md5
+    // recorded in the summary.
+    test("BBBC014 image85 Gaussian plane - binary") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'image85' ], file("${projectDir}/tests/data/expected_nuclei/image85_gaussian.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def expected = new groovy.json.JsonSlurper().parse(new File("${projectDir}/tests/data/expected_nuclei/image85_summary.json")).images.otsu.md5_galaxy_file
+            assert process.success
+            assert path(process.out.binary[0][1]).md5 == expected
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("BBBC014 image85 Gaussian plane - otsu_nbins 8 - binary") {
+
+        config "./nbins.config"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'image85' ], file("${projectDir}/tests/data/expected_nuclei/image85_gaussian.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out.binary).match()
+        }
+    }
+
+    test("BBBC014 image85 Gaussian plane - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'image85' ], file("${projectDir}/tests/data/expected_nuclei/image85_gaussian.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}

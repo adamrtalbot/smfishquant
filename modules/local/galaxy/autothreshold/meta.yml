@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_autothreshold"
+description: Otsu threshold of a 2D TIFF plane to a 0/255 uint8 binary image, running the Galaxy tool 2d_auto_threshold 0.18.1+galaxy3 script (method otsu, no inversion)
+keywords:
+  - otsu
+  - threshold
+  - image
+  - galaxy
+tools:
+  - "auto_threshold":
+      description: "Galaxy image analysis tool 2d_auto_threshold (scikit-image threshold_otsu, output converted to uint8)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://scikit-image.org/docs/0.18.x/api/skimage.filters.html#skimage.filters.threshold_otsu"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis/tree/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/2d_auto_threshold"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - plane:
+        type: file
+        description: 2D image plane (the Gaussian-filtered plane)
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  binary:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.tif":
+          type: file
+          description: Binary uint8 plane, 255 above the Otsu threshold and 0 elsewhere
+          pattern: "*.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+# task.ext.threshold_offset (default 0) is added to the Otsu threshold; task.ext.otsu_nbins (default 256) is skimage's nbins.
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
