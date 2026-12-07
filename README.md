@@ -25,7 +25,7 @@ You get back, for each image, a spot table, a label image (TIFF and OME-Zarr) an
 ![smfishquant metro map](docs/images/smfishquant_metro_map.svg)
 
 1. Convert raw images (rows with a `raw` column):
-   1. Copy files at `http(s)://` or `ftp://` URLs ([`aria2`](https://aria2.github.io/)). Files at `s3://` URLs or local paths are read in place.
+   1. Copy files at `http(s)://` or `ftp://` URLs ([`wget`](https://www.gnu.org/software/wget/)). Files at `s3://` URLs or local paths are read in place.
    2. Convert each image to OME-Zarr ([`bioformats2raw`](https://github.com/glencoesoftware/bioformats2raw)).
 2. Detect spots in every image:
    1. Read one plane (a channel at one z position, or the maximum over z) from the OME-Zarr.
@@ -62,7 +62,7 @@ First, prepare a samplesheet with one row per image:
 ```csv
 image_id,zarr,raw,dataset,timepoint,replicate
 Exp1_rep1_0min_im1,s3://bucket/idr0047/4496763.zarr,,idr0047,0min,1
-Exp1_rep1_10min_im1,,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,idr0047,10min,1
+Exp1_rep1_10min_im1,,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,idr0047,10min,1
 ```
 
 Each row has exactly one of `zarr` (analyse) and `raw` (convert, then analyse).

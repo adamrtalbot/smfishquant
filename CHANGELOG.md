@@ -16,7 +16,7 @@ Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://n
 - Spot detection per image (`DETECT_SPOTS`): plane reading from OME-Zarr (`OMEZARR_READPLANE`), CLAHE, LoG spot detection, label image and overlay, reproducing the Galaxy "2D spot detection" tools; per-image outputs under `<outdir>/<image_id>/`
 - `OMEZARR_READPLANE` reads one channel of an OME-Zarr (`s3://`, `https://` or local) as one z-plane or a maximum projection over z, fetching only the chunks it needs and logging bytes read
 - Samplesheet schema (`image_id`, `zarr`, `raw`, `dataset`, `timepoint`, `replicate`); relative paths resolve against the samplesheet directory
-- Raw rows: a raw image is copied (nf-core `aria2`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`) and analysed in the same run
+- Raw rows: a raw image is copied (nf-core `wget`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`) and analysed in the same run
 - Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`
 - `<outdir>/samples.csv`: one row per analysed image (`image_id,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay`) with absolute paths to its published files; images without spots have empty `labels_tif`, `labels_zarr` and `overlay` cells; not written with `--convert_only`
 - `--convert_only`: stop after converting raw rows and writing `<outdir>/samplesheet_zarr.csv`
@@ -29,6 +29,7 @@ Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://n
 ### `Changed`
 
 - Each samplesheet row has exactly one of `zarr` and `raw`; the rows decide what runs. Existing zarr-only samplesheets stay valid.
+- Remote raw files are copied with nf-core `wget` instead of nf-core `aria2`: one connection per file, at most 6 at a time, and a download that cannot connect in 20 s or stalls for 60 s fails and is retried after a pause, instead of hanging for about 10 min per attempt
 
 ### `Removed`
 

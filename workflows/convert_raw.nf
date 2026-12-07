@@ -3,8 +3,8 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
-include { ARIA2          } from '../modules/nf-core/aria2/main'
 include { BIOFORMATS2RAW } from '../modules/nf-core/bioformats2raw/main'
+include { WGET           } from '../modules/nf-core/wget/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -31,16 +31,18 @@ workflow CONVERT_RAW {
     //
     // MODULE: copy each file of an http(s):// or ftp:// row (main.nf publishes it to <outdir>/raw/<dataset>/)
     //
-    // One task per file; n_files lets each image go on to conversion as soon as its own files are copied
-    ARIA2(
+    // One task per file; n_files lets each image go on to conversion as soon as its own files are copied.
+    // The suffix is everything after the first '.' of the decoded file name (e.g. 'companion.ome'); conf/modules.config
+    // sets the prefix to the rest, so the copy keeps the name a companion's TiffData elements refer to.
+    WGET(
         ch_images.remote.flatMap { meta, files ->
-            files.collect { location -> [ meta + [ n_files: files.size() ], location ] }
+            files.collect { location -> [ meta + [ n_files: files.size() ], location, fileSuffix(location) ] }
         }
     )
     // [ meta, file ]: the copied raw files, without the n_files key
-    def ch_downloaded = ARIA2.out.downloaded_file
+    def ch_downloaded = WGET.out.outfile
         .map { meta, downloaded -> [ meta.findAll { k, _v -> k != 'n_files' }, downloaded ] }
-    def ch_copied = ARIA2.out.downloaded_file
+    def ch_copied = WGET.out.outfile
         .map { meta, downloaded -> [ groupKey(meta.findAll { k, _v -> k != 'n_files' }, meta.n_files), downloaded ] }
         .groupTuple()
         .map { key, files -> [ key.getGroupTarget(), companionFirst(files) ] }
@@ -107,6 +109,17 @@ def imageFiles(String location) {
 //
 def encodeUrlPath(String path) {
     return path.tokenize('/').collect { segment -> URLEncoder.encode(segment, 'UTF-8').replace('+', '%20') }.join('/')
+}
+
+//
+// Extension of the file a URL names: everything after the first '.' of its decoded name
+//
+def fileSuffix(String location) {
+    def name = URLDecoder.decode(location.tokenize('/')[-1], 'UTF-8')
+    if (name.indexOf('.') < 1) {
+        error("Raw file '${location}' has no file extension; bioformats2raw needs one to pick a reader")
+    }
+    return name.substring(name.indexOf('.') + 1)
 }
 
 //

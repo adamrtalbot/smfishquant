@@ -66,7 +66,7 @@ nextflow_pipeline {
             def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
-                { assert tasks.count { t -> t.contains('ARIA2') } == 0 },
+                { assert tasks.count { t -> t.contains('WGET') } == 0 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 1 },
                 { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
@@ -120,7 +120,7 @@ nextflow_pipeline {
             assertAll(
                 { assert workflow.success },
                 // one copy task per raw file, published under raw/<dataset>/ with the file's own (decoded) name
-                { assert tasks.count { t -> t.contains('ARIA2') } == 2 },
+                { assert tasks.count { t -> t.contains('WGET') } == 2 },
                 { assert path("${outputDir}/raw/Exp1_rep1/Exp1_rep1_0min_im1.tif").exists() },
                 { assert path("${outputDir}/raw/Exp1_rep1/Exp1_rep1_10min_im1.tif").exists() },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 2 },
@@ -154,7 +154,8 @@ nextflow_pipeline {
             def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
                 { assert workflow.success },
-                // one conversion, analysis of both images
+                // no copy (zarr row read in place, raw row is a local file), one conversion, analysis of both images
+                { assert tasks.count { t -> t.contains('WGET') } == 0 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
                 { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') } == 2 },
