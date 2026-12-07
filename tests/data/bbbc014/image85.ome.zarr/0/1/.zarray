@@ -1,0 +1,18 @@
+{
+  "zarr_format" : 2,
+  "shape" : [ 1, 1, 1, 512, 680 ],
+  "chunks" : [ 1, 1, 1, 512, 680 ],
+  "dtype" : "|u1",
+  "fill_value" : 0,
+  "order" : "C",
+  "filters" : null,
+  "compressor" : {
+    "id" : "blosc",
+    "cname" : "lz4",
+    "shuffle" : 1,
+    "clevel" : 5,
+    "typesize" : 1,
+    "blocksize" : 0
+  },
+  "dimension_separator" : "/"
+}

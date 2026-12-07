@@ -1,0 +1,12 @@
+# Galaxy tool 2d_feature_extraction (ip_2d_feature_extraction) 0.18.1+galaxy0
+# (BMCV/galaxy-image-analysis e79e7a2, tools/2d_feature_extraction/2d_feature_extraction.xml)
+# Package pins copied from the tool XML <requirements>; python is not pinned by the XML.
+name: galaxy_features
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.9
+  - scikit-image=0.18.1
+  - pandas=2.2.2
+  - numpy=1.23.3
+  - tifffile=2020.10.1
+  - giatools=0.1

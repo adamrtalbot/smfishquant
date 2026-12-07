@@ -1,0 +1,73 @@
+{
+  "source": "tests/data/bbbc014/image85.ome.zarr (Channel 0, z 0)",
+  "images": {
+    "raw": {
+      "file": "image85_raw.tif",
+      "tool": "3 bfconvert 6.7.0+galaxy3 (channel 0): OME-Zarr 'Channel 0' z 0 == TIFF",
+      "shape": [
+        1024,
+        1360
+      ],
+      "dtype": "uint8",
+      "min": 5,
+      "max": 255,
+      "md5_c_order_bytes": "34f89860119094ee617f076e34241aff",
+      "md5_galaxy_file": "3076635169fdaf9d543685dacb9082f3"
+    },
+    "clahe": {
+      "file": "image85_clahe.tif",
+      "tool": "5 2d_histogram_equalization 0.18.1+galaxy0 (clahe)",
+      "shape": [
+        1024,
+        1360
+      ],
+      "dtype": "uint16",
+      "min": 0,
+      "max": 65535,
+      "md5_c_order_bytes": "9d711c3378816127a2ae38ebf1016042",
+      "md5_galaxy_file": "37031bb6bec96dc3b5be65032bb91ab0"
+    },
+    "gaussian": {
+      "file": "image85_gaussian.tif",
+      "tool": "8 ip_filter_standard 1.12.0+galaxy1 (gaussian, sigma 3.0)",
+      "shape": [
+        1024,
+        1360
+      ],
+      "dtype": "uint16",
+      "min": 1137,
+      "max": 60528,
+      "md5_c_order_bytes": "fe344ccf9f4218a364a261407fb27e8f",
+      "md5_galaxy_file": "0e0e28eaae33d08ecf87c7e859deae97"
+    },
+    "otsu": {
+      "file": "image85_otsu.tif",
+      "tool": "11 ip_threshold 0.18.1+galaxy3 (otsu, offset 0, no invert)",
+      "shape": [
+        1024,
+        1360
+      ],
+      "dtype": "uint8",
+      "min": 0,
+      "max": 255,
+      "md5_c_order_bytes": "704525299299bf5aa73efbfe5c4829ba",
+      "md5_galaxy_file": "4c3dd1ea537e25718d74e4269ccea9b8"
+    },
+    "labels": {
+      "file": "image85_labels.tif",
+      "tool": "14 ip_binary_to_labelimage 0.5+galaxy0 (cca)",
+      "shape": [
+        1024,
+        1360
+      ],
+      "dtype": "uint16",
+      "min": 0,
+      "max": 233,
+      "md5_c_order_bytes": "61e6174e7432120b5c08220642d25e8e",
+      "md5_galaxy_file": "2de3af320970d2657d6310c48dcf1bf8"
+    }
+  },
+  "otsu_threshold": 12294.0,
+  "objects": 233,
+  "imagej_roi_count": 258
+}
