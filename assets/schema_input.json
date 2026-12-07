@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/adamrtalbot/smfishquant/master/assets/schema_input.json",
     "title": "adamrtalbot/smfishquant pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input: one row per image, with either an OME-Zarr ('zarr') or a raw image ('raw')",
+    "description": "Schema for the file provided with params.input: one row per image, with either an OME-Zarr ('zarr') or a raw image ('raw'), and the analysis to run on it ('analysis': 'spots', the default, or 'nuclei')",
     "type": "array",
     "items": {
         "type": "object",
@@ -39,6 +39,13 @@
                 "minimum": 1,
                 "errorMessage": "Column 'replicate' must be a positive integer",
                 "meta": ["replicate"]
+            },
+            "analysis": {
+                "type": "string",
+                "enum": ["spots", "nuclei"],
+                "default": "spots",
+                "errorMessage": "Column 'analysis' must be 'spots' (smFISH spot detection, the default when the column is absent or empty) or 'nuclei' (nuclei segmentation)",
+                "meta": ["analysis"]
             }
         },
         "required": ["image_id"],

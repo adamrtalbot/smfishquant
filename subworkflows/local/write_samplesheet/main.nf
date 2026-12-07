@@ -1,5 +1,6 @@
 //
 // Write <outdir>/samplesheet_zarr.csv: one row per image of the run, with the OME-Zarr location a later run can read
+// and the analysis of the row, so a later run analyses each image the same way
 //
 
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -14,11 +15,11 @@ workflow WRITE_SAMPLESHEET {
 
     def ch_samplesheet = ch_rows
         .map { meta, zarr ->
-            [ meta.id, zarr, meta.dataset ?: '', meta.timepoint ?: '', meta.replicate ?: '' ].join(',')
+            [ meta.id, zarr, meta.dataset ?: '', meta.timepoint ?: '', meta.replicate ?: '', meta.analysis ?: '' ].join(',')
         }
         .collectFile(
             name: 'samplesheet_zarr.csv',
-            seed: 'image_id,zarr,dataset,timepoint,replicate',
+            seed: 'image_id,zarr,dataset,timepoint,replicate,analysis',
             newLine: true,
             sort: true
         )

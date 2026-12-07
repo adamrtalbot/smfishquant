@@ -81,13 +81,13 @@ nextflow_pipeline {
                 { assert multiscale.name == 'Synth_rep1_10min_im1' },
                 // written samplesheet: the published Zarr, no raw column, so it is valid --input
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString()
                 ] },
                 // samples.csv lists the published Zarr (as samplesheet_zarr.csv does), not the work-directory copy the analysis read
                 // (Nextflow 26.04 quotes every value of an index, 26.10 only values that need it)
-                { assert path("${outputDir}/samples.csv").readLines()[1].split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') }[0..4] == [
-                    '9000001', 'Synth_rep1', '10min', '1', "${outputDir}/zarr/9000001.ome.zarr/0".toString()
+                { assert path("${outputDir}/samples.csv").readLines()[1].split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') }[0..5] == [
+                    '9000001', 'Synth_rep1', '10min', '1', 'spots', "${outputDir}/zarr/9000001.ome.zarr/0".toString()
                 ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 1 images, valid against assets/schema_input.json") },
@@ -127,9 +127,9 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
                 // Exp1_rep1_0min_im1 = 4496763, Exp1_rep1_10min_im1 = 4496770 (the tutorial image)
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate',
-                    "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1".toString(),
-                    "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis',
+                    "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1,spots".toString(),
+                    "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1,spots".toString()
                 ] },
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 2 images, valid against assets/schema_input.json") }
             )
@@ -168,9 +168,9 @@ nextflow_pipeline {
                 { assert !io.contains("${outputDir}/zarr") },
                 // written samplesheet: zarr row at its resolved (absolute) location, raw row at its published Zarr
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString(),
-                    "fixture_4496763,${fixture},idr0047,0min,1".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
                 ] },
                 // spot tables of both kinds of row (Galaxy output is byte-reproducible) and the conversion and analysis versions
                 { assert snapshot(

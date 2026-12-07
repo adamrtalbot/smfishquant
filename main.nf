@@ -38,7 +38,7 @@ params.fasta = getGenomeAttribute('fasta')
 */
 
 //
-// WORKFLOW: Detect spots in each image of the samplesheet
+// WORKFLOW: Detect spots or segment nuclei in each image of the samplesheet, as its 'analysis' column says
 //
 workflow ADAMRTALBOT_SMFISHQUANT {
 
@@ -56,6 +56,8 @@ workflow ADAMRTALBOT_SMFISHQUANT {
         params.z,
         params.t,
         params.projection,
+        params.nuclei_channel,
+        params.nuclei_z,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -68,7 +70,8 @@ workflow ADAMRTALBOT_SMFISHQUANT {
     labels_tif     = SMFISHQUANT.out.labels_tif     // channel: [ val(meta), path(labels.tif) ]
     labels_zarr    = SMFISHQUANT.out.labels_zarr    // channel: [ val(meta), path(labels.ome.zarr) ]
     overlay        = SMFISHQUANT.out.overlay        // channel: [ val(meta), path(png) ]
-    summary        = SMFISHQUANT.out.summary        // channel: path(spot_summary.tsv)
+    features       = SMFISHQUANT.out.features       // channel: [ val(meta), path(features.tsv) ]
+    summary        = SMFISHQUANT.out.summary        // channel: path(spot_summary.tsv), path(nuclei_summary.tsv)
     multiqc_report = SMFISHQUANT.out.multiqc_report // channel: /path/to/multiqc_report.html
     versions_yml   = SMFISHQUANT.out.versions_yml   // channel: path(software_versions.yml)
 }
@@ -112,7 +115,7 @@ workflow {
     }
 
     //
-    // WORKFLOW: Detect spots in the zarr rows and in the converted raw rows (read from the conversion task's output)
+    // WORKFLOW: Analyse the zarr rows and the converted raw rows (read from the conversion task's output)
     //
     ADAMRTALBOT_SMFISHQUANT (
         PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.locations)
@@ -131,29 +134,67 @@ workflow {
 
     //
     // One record per analysed image: samplesheet metadata, the zarr location (a String, so it is not published)
-    // and its result files. Images without spots have no label image or overlay: those values are null.
+    // and its result files. Spot rows have no features; nuclei rows have no spots and no overlay; spot images
+    // without spots have no label image or overlay. Those values are null (an empty cell in samples.csv).
     //
     def by_id = { meta, file -> [ meta.id, file ] }
-    def ch_samples = ch_zarr_written
+    // io and label images come from both analyses
+    def ch_io = ADAMRTALBOT_SMFISHQUANT.out.io
+        .branch { meta, _io ->
+            spots: meta.analysis == 'spots'
+            nuclei: meta.analysis == 'nuclei'
+        }
+    def ch_labels_tif = ADAMRTALBOT_SMFISHQUANT.out.labels_tif
+        .branch { meta, _labels ->
+            spots: meta.analysis == 'spots'
+            nuclei: meta.analysis == 'nuclei'
+        }
+    def ch_labels_zarr = ADAMRTALBOT_SMFISHQUANT.out.labels_zarr
+        .branch { meta, _labels ->
+            spots: meta.analysis == 'spots'
+            nuclei: meta.analysis == 'nuclei'
+        }
+    def ch_rows = ch_zarr_written
         .map { meta, zarr -> [ meta.id, meta, zarr ] }
-        // every analysed image has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
-        .join(ADAMRTALBOT_SMFISHQUANT.out.io.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
+        .branch { _id, meta, _zarr ->
+            spots: meta.analysis == 'spots'
+            nuclei: meta.analysis == 'nuclei'
+        }
+    // every analysed image has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
+    def ch_spot_samples = ch_rows.spots
+        .join(ch_io.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
         .join(ADAMRTALBOT_SMFISHQUANT.out.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
-        .join(ADAMRTALBOT_SMFISHQUANT.out.labels_tif.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
-        .join(ADAMRTALBOT_SMFISHQUANT.out.labels_zarr.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(ch_labels_tif.spots.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
+        .join(ch_labels_zarr.spots.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
         .join(ADAMRTALBOT_SMFISHQUANT.out.overlay.map(by_id), by: 0, remainder: true, failOnDuplicate: true)
         .map { _id, meta, zarr, io, spots, labels_tif, labels_zarr, overlay ->
+            [ meta, zarr, [ io: io, spots: spots, labels_tif: labels_tif, labels_zarr: labels_zarr, overlay: overlay, features: null ] ]
+        }
+    // every segmented image has io, a label image and a feature table (possibly without objects)
+    def ch_nuclei_samples = ch_rows.nuclei
+        .join(ch_io.nuclei.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
+        .join(ch_labels_tif.nuclei.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .join(ch_labels_zarr.nuclei.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .join(ADAMRTALBOT_SMFISHQUANT.out.features.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .map { _id, meta, zarr, io, labels_tif, labels_zarr, features ->
+            [ meta, zarr, [ io: io, spots: null, labels_tif: labels_tif, labels_zarr: labels_zarr, overlay: null, features: features ] ]
+        }
+    def ch_samples = ch_spot_samples
+        .mix(ch_nuclei_samples)
+        .map { meta, zarr, files ->
             [
                 image_id   : meta.id,
                 dataset    : meta.dataset,
                 timepoint  : meta.timepoint,
                 replicate  : meta.replicate,
+                analysis   : meta.analysis,
                 zarr       : zarr.toString(),
-                io         : io,
-                spots      : spots,
-                labels_tif : labels_tif,
-                labels_zarr: labels_zarr,
-                overlay    : overlay,
+                io         : files.io,
+                spots      : files.spots,
+                labels_tif : files.labels_tif,
+                labels_zarr: files.labels_zarr,
+                overlay    : files.overlay,
+                features   : files.features,
             ]
         }
 
@@ -196,6 +237,7 @@ output {
             s.labels_tif >> "${s.image_id}/"
             s.labels_zarr >> "${s.image_id}/"
             s.overlay >> "${s.image_id}/"
+            s.features >> "${s.image_id}/"
         }
         // <outdir>/samples.csv: one row per analysed image, file values as absolute published paths, null as an empty cell
         index {

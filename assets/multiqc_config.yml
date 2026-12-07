@@ -6,6 +6,8 @@ report_section_order:
     order: -1000
   spot_summary:
     order: -1000
+  nuclei_summary:
+    order: -1000
   software_versions:
     order: -1001
   "adamrtalbot-smfishquant-summary":
