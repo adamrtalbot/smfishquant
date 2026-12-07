@@ -12,7 +12,8 @@ nextflow_process {
     tag "galaxy/featureextraction"
 
     // The expected TSV was made by the Galaxy tool's own script (tests/data/make_expected.sh) from the same
-    // labels and raw plane, so the file is compared byte for byte (md5).
+    // labels and raw plane. Same rows and columns; floats are compared with a relative tolerance because the
+    // last digits differ between CPUs and library builds (a byte md5 passed locally and failed on CI runners).
     test("BBBC014 image85 - features TSV equals Galaxy output") {
 
         when {
@@ -29,7 +30,13 @@ nextflow_process {
 
         then {
             assert process.success
-            assert path(process.out.features[0][1]).md5 == path("${projectDir}/tests/data/expected_nuclei/image85_features.tsv").md5
+            def found = path(process.out.features[0][1]).readLines()
+            def expected = path("${projectDir}/tests/data/expected_nuclei/image85_features.tsv").readLines()
+            assert found.size() == expected.size()
+            assert [ found, expected ].transpose().every { pair ->
+                def a = pair[0].split('\t'); def b = pair[1].split('\t')
+                a.size() == b.size() && [ a, b ].transpose().every { v -> v[0] == v[1] || (v[0].isNumber() && v[1].isNumber() && Math.abs(v[0].toDouble() - v[1].toDouble()) <= 1e-9 * Math.max(1.0, Math.abs(v[1].toDouble()))) }
+            }
             assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
         }
     }
