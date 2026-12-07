@@ -1,0 +1,55 @@
+{
+    "BBBC014 image85 Otsu mask - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        "image85.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,8e0a37dbf55816170da1dc5a296451ec"
+                ],
+                "labels_tif": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        "image85.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "labels_zarr": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8e0a37dbf55816170da1dc5a296451ec"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:21:55.693297009",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}
