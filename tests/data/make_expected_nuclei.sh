@@ -169,3 +169,17 @@ with open(f"{out}/image85_summary.json", "w") as fh:
     fh.write("\n")
 print(f"otsu_threshold {otsu}  objects {len(ids)}  imagej_roi_count {roi}", file=sys.stderr)
 PY
+
+# Float32 crop of the Gaussian image, the input of the GALAXY_AUTOTHRESHOLD otsu_nbins test. skimage's
+# threshold_otsu uses nbins only for float images (integer images use their exact histogram), so a
+# float input is needed to show that otsu_nbins takes effect. Top-left 512x512 pixels, divided by 65535.
+# (Pixel values are reproduced exactly; the TIFF bytes can differ with the tifffile version.)
+"$PREP/bin/python" -I - "$OUT" <<'PY'
+import sys
+import numpy as np
+import tifffile
+out = sys.argv[1]
+g = tifffile.imread(f"{out}/image85_gaussian.tif")
+crop = (g[:512, :512].astype(np.float32) / np.float32(65535)).astype(np.float32)
+tifffile.imwrite(f"{out}/image85_gaussian_crop_f32.tif", crop, metadata=None)
+PY
