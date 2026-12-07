@@ -1,0 +1,88 @@
+{
+  "attributes": {
+    "ome": {
+      "version": "0.5",
+      "multiscales": [
+        {
+          "axes": [
+            {
+              "name": "c",
+              "type": "channel"
+            },
+            {
+              "name": "z",
+              "type": "space",
+              "units": "micrometer"
+            },
+            {
+              "name": "y",
+              "type": "space"
+            },
+            {
+              "name": "x",
+              "type": "space"
+            }
+          ],
+          "datasets": [
+            {
+              "coordinateTransformations": [
+                {
+                  "scale": [
+                    1.0,
+                    0.20000000000000018,
+                    1.0,
+                    1.0
+                  ],
+                  "type": "scale"
+                }
+              ],
+              "path": "0"
+            }
+          ],
+          "name": "4496763_crop"
+        }
+      ],
+      "omero": {
+        "channels": [
+          {
+            "active": true,
+            "coefficient": 1.0,
+            "color": "FF00CC",
+            "family": "linear",
+            "inverted": false,
+            "label": "3-CY5",
+            "window": {
+              "end": 2300.0,
+              "max": 6819.0,
+              "min": 28.0,
+              "start": 400.0
+            }
+          },
+          {
+            "active": true,
+            "coefficient": 1.0,
+            "color": "FFFF00",
+            "family": "linear",
+            "inverted": false,
+            "label": "5-TMR",
+            "window": {
+              "end": 3600.0,
+              "max": 7593.0,
+              "min": 792.0,
+              "start": 1400.0
+            }
+          }
+        ],
+        "id": 1,
+        "name": "4496763_crop",
+        "rdefs": {
+          "defaultT": 0,
+          "defaultZ": 12,
+          "model": "color"
+        }
+      }
+    }
+  },
+  "zarr_format": 3,
+  "node_type": "group"
+}
