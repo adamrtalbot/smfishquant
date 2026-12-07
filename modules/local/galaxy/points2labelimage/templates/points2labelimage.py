@@ -127,6 +127,7 @@ def main():
         "image_id": "${meta.image_id ?: ''}",
         "channel": "${meta.channel ?: ''}",
         "z": "${meta.z != null ? meta.z : ''}",
+        "t": "${meta.t != null ? meta.t : ''}",
     }
     # "y,x" physical pixel size of the source, if it has one
     pixel_size = [float(v) for v in "${meta.pixel_size ?: ''}".split(",") if v]

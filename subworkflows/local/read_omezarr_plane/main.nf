@@ -11,10 +11,11 @@ workflow READ_OMEZARR_PLANE {
     ch_images     // channel: [ val(meta), val(zarr) ], zarr is a URL or absolute path string, never staged
     channel_label // string: channel label, e.g. 'TMR' (matches '5-TMR')
     z_index       // integer: 0-based z index, used when projection is 'none'
+    t_index       // integer: 0-based time point; images without a t axis accept only 0
     projection    // string: 'none' or 'max'
 
     main:
-    OMEZARR_READPLANE(ch_images, channel_label, z_index, projection)
+    OMEZARR_READPLANE(ch_images, channel_label, z_index, t_index, projection)
 
     emit:
     plane = OMEZARR_READPLANE.out.tif // channel: [ val(meta), path(tif) ]: uint16 plane

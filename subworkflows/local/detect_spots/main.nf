@@ -15,6 +15,7 @@ workflow DETECT_SPOTS {
     ch_images      // channel: [ val(meta), val(zarr) ], zarr is a URL or absolute path string, never staged
     channel_label  // string: channel label, e.g. 'TMR' (matches '5-TMR')
     z_index        // integer: 0-based z index, used when projection is 'none'
+    t_index        // integer: 0-based time point; images without a t axis accept only 0
     projection     // string: 'none' (single z-plane) or 'max' (maximum projection over z)
 
     main:
@@ -23,13 +24,13 @@ workflow DETECT_SPOTS {
     // Record where each plane comes from in its meta; the label OME-Zarr stores these keys as its link to the source
     //
     def ch_sources = ch_images.map { meta, zarr ->
-        [ meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: projection == 'max' ? 'max' : z_index], zarr ]
+        [ meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: projection == 'max' ? 'max' : z_index, t: t_index], zarr ]
     }
 
     //
     // Read the selected plane: only the metadata keys and the plane's chunks are fetched
     //
-    READ_OMEZARR_PLANE(ch_sources, channel_label, z_index, projection)
+    READ_OMEZARR_PLANE(ch_sources, channel_label, z_index, t_index, projection)
 
     //
     // Contrast-limited adaptive histogram equalisation (Galaxy 2d_histogram_equalization)

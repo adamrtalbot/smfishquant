@@ -31,7 +31,8 @@ nextflow_workflow {
                 input[0] = channel.of([ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ])
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -62,7 +63,7 @@ nextflow_workflow {
                 // label OME-Zarr level 0 holds the Galaxy label pixels and links back to its source
                 { assert chunk.remaining() == 2 * n && (0..<n).every { (chunk.getShort(2 * it) & 0xffff) == label_pixels[it] } },
                 { assert zattrs['smfishquant:source'] == [
-                    url: "${projectDir}/tests/data/fixture.ome.zarr".toString(), image_id: 'fixture_TMR_z10', channel: 'TMR', z: '10'
+                    url: "${projectDir}/tests/data/fixture.ome.zarr".toString(), image_id: 'fixture_TMR_z10', channel: 'TMR', z: '10', t: '0'
                 ] },
                 // the reader fetched only the metadata keys and the single TMR z=10 chunk
                 { assert io.chunk_keys == ['0/1/10/0/0'] && io.channel_label == '5-TMR' },
@@ -91,7 +92,8 @@ nextflow_workflow {
                 input[0] = channel.of([ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr" ])
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'max'
+                input[3] = 0
+                input[4] = 'max'
                 """
             }
         }

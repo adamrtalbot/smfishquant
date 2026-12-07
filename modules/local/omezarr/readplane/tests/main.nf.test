@@ -21,7 +21,8 @@ nextflow_process {
                 input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -72,7 +73,8 @@ nextflow_process {
                 input[0] = [ [ id:'synthetic_TMR_z1' ], "${projectDir}/tests/data/synthetic_ingested.ome.zarr/0" ]
                 input[1] = 'TMR'
                 input[2] = 1
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -109,7 +111,8 @@ nextflow_process {
                 input[0] = [ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'max'
+                input[3] = 0
+                input[4] = 'max'
                 """
             }
         }
@@ -141,6 +144,68 @@ nextflow_process {
         }
     }
 
+    test("fixture_t - TMR - t2 z1") {
+
+        // tests/data/fixture_t.ome.zarr: frame t, z j = fixture.ome.zarr z t+j on the crop y 96, x 160, size 64.
+        // So t=2, z=1 is fixture.ome.zarr TMR z=3 on that crop.
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_t_TMR_t2_z1' ], "${projectDir}/tests/data/fixture_t.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 1
+                input[3] = 2
+                input[4] = 'none'
+                """
+            }
+        }
+
+        then {
+            def tiffPixels = { p ->
+                def img = ImageIO.read(new File(p.toString()))
+                assert img != null : "javax.imageio could not read ${p}"
+                def r = img.getRaster()
+                [r.getWidth(), r.getHeight(), r.getSampleModel().getDataType(), r.getPixels(0, 0, r.getWidth(), r.getHeight(), (int[]) null)]
+            }
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            def got = tiffPixels(process.out.tif[0][1])
+            // md5 of the uint16 little-endian bytes of fixture.ome.zarr TMR z=3, y 96:160, x 160:224 (read with zarr-python, independent of the module)
+            def bytes = java.nio.ByteBuffer.allocate(got[3].length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            got[3].each { bytes.putShort((short) it) }
+            def md5 = java.security.MessageDigest.getInstance('MD5').digest(bytes.array()).encodeHex().toString()
+            assertAll(
+                { assert process.success },
+                { assert io.t == 2 && io.z == 1 && io.channel_label == '5-TMR' },
+                { assert io.chunk_keys == ['0/2/1/1/0/0'] },
+                { assert got[0..2] == [64, 64, java.awt.image.DataBuffer.TYPE_USHORT] },
+                { assert md5 == '410b926655d92f3a9693f4a70b4bd0ff' }
+            )
+        }
+    }
+
+    test("fixture_t - t out of range fails with the valid range") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_t_t3' ], "${projectDir}/tests/data/fixture_t.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 1
+                input[3] = 3
+                input[4] = 'none'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains('t=3 out of range; valid t (0-based): 0-2') } ||
+                         process.errorReport.contains('t=3 out of range; valid t (0-based): 0-2') }
+            )
+        }
+    }
+
     test("fixture - unknown channel FOO fails with the labels") {
 
         when {
@@ -149,7 +214,8 @@ nextflow_process {
                 input[0] = [ [ id:'fixture_FOO' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
                 input[1] = 'FOO'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -173,7 +239,8 @@ nextflow_process {
                 input[0] = [ [ id:'fixture_v3_TMR_z10' ], "${projectDir}/tests/data/fixture_v3.ome.zarr" ]
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -222,7 +289,8 @@ nextflow_process {
                 input[0] = [ [ id:'ngff_0.3' ], group.toString() ]
                 input[1] = 'TMR'
                 input[2] = 0
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -246,7 +314,8 @@ nextflow_process {
                 input[0] = [ [ id:'missing' ], "does_not_exist.ome.zarr" ]
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
@@ -271,7 +340,8 @@ nextflow_process {
                 input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
                 input[1] = 'TMR'
                 input[2] = 10
-                input[3] = 'none'
+                input[3] = 0
+                input[4] = 'none'
                 """
             }
         }
