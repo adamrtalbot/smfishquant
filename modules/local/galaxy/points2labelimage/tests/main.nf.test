@@ -61,7 +61,8 @@ nextflow_process {
                 url: 'https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr',
                 image_id: '4496763',
                 channel: '5-TMR',
-                z: '10'
+                z: '10',
+                t: ''
             ]
 
             // Versions are read from the running container; ome-zarr has already parsed the Label node in the process
