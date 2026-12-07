@@ -1,0 +1,16 @@
+{
+    "gs:// OME-Zarr 0.5 (sharded) - Channel 1 - z0 t0": {
+        "content": [
+            {
+                "versions": [
+                    "versions.yml:md5,910f39cb6990a91e02c46ae7fc59ac45"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:49:07.219187502",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}
