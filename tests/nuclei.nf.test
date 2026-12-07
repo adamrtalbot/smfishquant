@@ -38,7 +38,12 @@ nextflow_pipeline {
                 { assert pixels("$outputDir/image85/image85.labels.tif") == pixels("${projectDir}/tests/data/expected_nuclei/image85_labels.tif") },
                 // the features TSV is Galaxy's own file: same columns, same rows
                 { assert features[0] == 'label\tmean_intensity\tarea\tperimeter\tmajor_axis_length' },
-                { assert features == expected_features },
+                // same rows; floats may differ in the last digits between CPUs and library builds, so compare with a relative tolerance
+                { assert features.size() == expected_features.size() },
+                { assert [ features, expected_features ].transpose().every { pair ->
+                    def a = pair[0].split('\t'); def b = pair[1].split('\t')
+                    a.size() == b.size() && [ a, b ].transpose().every { v -> v[0] == v[1] || (v[0].isNumber() && v[1].isNumber() && Math.abs(v[0].toDouble() - v[1].toDouble()) <= 1e-9 * Math.max(1.0, Math.abs(v[1].toDouble()))) }
+                } },
                 { assert features.size() - 1 == 233 },
                 // nuclei_summary.tsv: one row, n_objects = rows of the features TSV
                 { assert summary[0][0..4] == [ 'image_id', 'dataset', 'timepoint', 'replicate', 'n_objects' ] },
@@ -65,7 +70,6 @@ nextflow_pipeline {
                 ] },
                 { assert snapshot(
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
-                    path("$outputDir/image85/image85.features.tsv"),
                     path("$outputDir/summary/nuclei_summary.tsv")
                 ).match() }
             )
