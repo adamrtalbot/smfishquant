@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """Read one channel of an OME-Zarr (level 0) as one z-plane or a max projection over z.
 
-Only the metadata keys and the chunks of the selected plane(s) are fetched. Every
-fetch goes through CountingStore, which calls the fsspec filesystem directly and
-records the key and the number of bytes the filesystem returned (stored, i.e.
-compressed, size). Values below are filled in by Nextflow's template engine.
+Supports OME-Zarr 0.4 (Zarr v2) and 0.5 (Zarr v3, sharded or not), detected from the data:
+`zarr.json` is read first, then `.zattrs`. Only the metadata keys and the chunks (or, for
+sharded arrays, the shard index and the inner-chunk byte ranges) of the selected plane(s) are
+fetched. Every request goes through CountingStore, a read-only zarr 3 store wrapper that never
+lists and records each key, the byte range asked for and the number of bytes returned (stored,
+i.e. compressed, size). Values below are filled in by Nextflow's template engine.
 """
 
 import json
 import os
 import re
 import sys
-from collections.abc import MutableMapping
 
 import fsspec
 import numpy as np
 import tifffile
 import zarr
+from zarr.abc.store import OffsetByteRequest, RangeByteRequest, Store, SuffixByteRequest
+from zarr.core.buffer import default_buffer_prototype
+from zarr.core.sync import sync
+from zarr.storage import FsspecStore, LocalStore, WrapperStore
 
 ZARR_URL = "${zarr_url}".rstrip("/")
 CHANNEL = "${channel}"
@@ -24,7 +29,10 @@ Z_RAW = "${z}"
 PROJECTION = "${projection}"
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
-ARGS = "${task.ext.args ?: ''}".split()  # e.g. --anon for anonymous s3:// (ignored for other protocols)
+ARGS = "${task.ext.args ?: ''}".split()  # e.g. --anon for anonymous s3:// or gs:// (ignored for other protocols)
+
+SUPPORTED_NGFF = {"0.4": 2, "0.5": 3}  # NGFF version -> Zarr format
+SUPPORTED_SCHEMES = "local path, file://, http://, https://, s3://, s3a://, gs://"
 
 
 def fail(msg):
@@ -32,59 +40,161 @@ def fail(msg):
     sys.exit(1)
 
 
-def drop_blosc_typesize(zarray):
-    """Remove 'typesize' from a Blosc compressor config.
+def describe_range(byte_range):
+    if byte_range is None:
+        return None
+    if isinstance(byte_range, RangeByteRequest):
+        return {"start": byte_range.start, "end": byte_range.end}
+    if isinstance(byte_range, SuffixByteRequest):
+        return {"suffix": byte_range.suffix}
+    if isinstance(byte_range, OffsetByteRequest):
+        return {"offset": byte_range.offset}
+    return str(byte_range)
 
-    bioformats2raw (JZarr) writes it, numcodecs < 0.16 (required by zarr 2.18) rejects it with
-    "unexpected keyword argument 'typesize'". Decompression does not need it: every Blosc chunk
-    carries its type size in its own header, so the pixels are unchanged.
+
+class CountingStore(WrapperStore):
+    """Read-only wrapper over a zarr 3 store that records every get and refuses listing.
+
+    All reads, including the coalescing and batch helpers zarr uses for sharded arrays, end in
+    get(), which records {key, bytes[, range]} in request order. Synchronous I/O is switched off
+    so zarr takes the async path through get(). Missing keys are recorded in `missing`.
     """
-    meta = json.loads(zarray)
-    comp = meta.get("compressor") or {}
-    if comp.get("id") != "blosc" or "typesize" not in comp:
-        return zarray
-    del comp["typesize"]
-    return json.dumps(meta).encode()
 
-
-class CountingStore(MutableMapping):
-    """Read-only zarr v2 store over an fsspec filesystem that logs every fetch."""
-
-    def __init__(self, url, storage_options):
-        self.fs, self.root = fsspec.core.url_to_fs(url, **storage_options)
-        self.root = self.root.rstrip("/")
-        self.fetched = []  # [{"key": ..., "bytes": ...}]
+    def __init__(self, store):
+        super().__init__(store)
+        self.fetched = []  # [{"key": ..., "bytes": ..., "range": ...}]
         self.missing = []  # keys that were requested but do not exist
 
-    def _path(self, key):
-        return f"{self.root}/{key}"
+    @property
+    def _supports_sync_io(self):
+        return False
 
-    def __getitem__(self, key):
-        try:
-            data = self.fs.cat_file(self._path(key))
-        except FileNotFoundError:
+    @property
+    def read_only(self):
+        return True
+
+    async def get(self, key, prototype=None, byte_range=None):
+        entry = {"key": key, "bytes": 0}
+        if byte_range is not None:
+            entry["range"] = describe_range(byte_range)
+        self.fetched.append(entry)  # recorded at request time, so the order is the request order
+        buf = await self._store.get(key, prototype or default_buffer_prototype(), byte_range)
+        if buf is None:
+            self.fetched.remove(entry)
             self.missing.append(key)
-            raise KeyError(key)
-        self.fetched.append({"key": key, "bytes": len(data)})
-        if key.endswith(".zarray"):
-            data = drop_blosc_typesize(data)
-        return data
+            return None
+        entry["bytes"] = len(buf)
+        return buf
 
-    def __contains__(self, key):
-        # zarr probes for '.zarray'/'.zgroup'; answer without downloading bodies
-        return self.fs.exists(self._path(key))
+    async def get_partial_values(self, prototype, key_ranges):
+        return [await self.get(key, prototype, byte_range) for key, byte_range in key_ranges]
 
-    def __setitem__(self, key, value):
-        raise PermissionError("read-only store")
+    async def get_ranges(self, key, byte_ranges, *, prototype, max_concurrency=None, max_gap_bytes=None,
+                         max_coalesced_bytes=None):
+        # Store's own implementation runs over self.get. No gap filling: only requested bytes are read.
+        kwargs = {"max_gap_bytes": 0}
+        if max_concurrency is not None:
+            kwargs["max_concurrency"] = max_concurrency
+        if max_coalesced_bytes is not None:
+            kwargs["max_coalesced_bytes"] = max_coalesced_bytes
+        async for group in Store.get_ranges(self, key, byte_ranges, prototype=prototype, **kwargs):
+            yield group
 
-    def __delitem__(self, key):
-        raise PermissionError("read-only store")
+    async def _get_many(self, requests):
+        for key, prototype, byte_range in requests:
+            yield key, await self.get(key, prototype, byte_range)
 
-    def __iter__(self):
+    async def exists(self, key):
+        # one GET instead of a HEAD, so it is counted too
+        return (await self.get(key)) is not None
+
+    @property
+    def supports_listing(self):
+        return False
+
+    def _no_listing(self, *args, **kwargs):
         raise NotImplementedError("listing is not supported; keys are addressed directly")
 
-    def __len__(self):
-        raise NotImplementedError("listing is not supported")
+    list = list_prefix = list_dir = _no_listing
+
+    async def is_empty(self, prefix):
+        self._no_listing()
+
+    async def set(self, key, value):
+        raise PermissionError("read-only store")
+
+    async def set_if_not_exists(self, key, value):
+        raise PermissionError("read-only store")
+
+    async def delete(self, key):
+        raise PermissionError("read-only store")
+
+    def read_json(self, key):
+        buf = sync(self.get(key))
+        return None if buf is None else json.loads(buf.to_bytes())
+
+
+def open_store(url, anon):
+    """Read-only zarr 3 store for a local path, http(s)://, s3(a):// or gs:// location."""
+    protocol, path = fsspec.core.split_protocol(url)
+    if protocol in (None, "file"):
+        if not os.path.exists(path):
+            # zarr_url is a val, never staged: a local path is only visible if the executor mounts it
+            fail(
+                f"local OME-Zarr path '{path}' does not exist inside the task. "
+                "On a container engine (docker, podman, singularity, apptainer), check that --zarr_mount is true "
+                "and that the path is absolute and visible on the compute node. "
+                "On Kubernetes (k8s), put the OME-Zarr under k8s.storageMountPath on a PVC (k8s.storageClaimName). "
+                "On cloud executors (e.g. AWS Batch), use an s3:// or https:// URL."
+            )
+        return LocalStore(path, read_only=True)
+    if protocol in ("http", "https"):
+        storage_options = {}
+    elif protocol in ("s3", "s3a"):
+        # private buckets: default AWS credential chain; --anon for public buckets
+        storage_options = {"anon": True} if anon else {}
+    elif protocol == "gs":
+        # private buckets: default Google credential chain (GOOGLE_APPLICATION_CREDENTIALS or metadata server)
+        storage_options = {"token": "anon"} if anon else {}
+    else:
+        fail(f"unsupported location scheme '{protocol}://' in '{url}'; supported: {SUPPORTED_SCHEMES}")
+    return FsspecStore.from_url(url, storage_options=storage_options, read_only=True)
+
+
+def read_image_metadata(store):
+    """Return (zarr_format, ngff_version, metadata_key, ome) for the image group at the store root.
+
+    Detection without listing: zarr.json (Zarr v3, NGFF attributes under attributes.ome), then
+    .zattrs (Zarr v2, NGFF attributes at the top level, version in multiscales[0].version).
+    """
+    supported = ", ".join(f"{v} (Zarr v{f})" for v, f in SUPPORTED_NGFF.items())
+    group = store.read_json("zarr.json")
+    if group is not None:
+        zarr_format, key = 3, "zarr.json"
+        if group.get("node_type") != "group":
+            fail(f"{ZARR_URL}/zarr.json is a Zarr '{group.get('node_type')}', not a group: "
+                 "give the location of the OME-Zarr image group")
+        ome = (group.get("attributes") or {}).get("ome")
+        version = (ome or {}).get("version")
+    else:
+        attrs = store.read_json(".zattrs")
+        if attrs is None:
+            fail(f"no zarr.json or .zattrs at {ZARR_URL}: not an OME-Zarr image group")
+        zarr_format, key, ome = 2, ".zattrs", attrs
+        multiscales = attrs.get("multiscales") or [{}]
+        version = multiscales[0].get("version") if isinstance(multiscales[0], dict) else None
+    if version is None:
+        fail(f"{ZARR_URL}/{key} has no OME-Zarr (NGFF) version: not an OME-Zarr image group "
+             f"(supported NGFF versions: {supported})")
+    version = str(version)
+    if version not in SUPPORTED_NGFF:
+        fail(f"unsupported OME-Zarr (NGFF) version '{version}' in {ZARR_URL}/{key}; supported NGFF versions: {supported}")
+    if SUPPORTED_NGFF[version] != zarr_format:
+        fail(f"NGFF version '{version}' found in a Zarr v{zarr_format} group ({ZARR_URL}/{key}); "
+             f"supported NGFF versions: {supported}")
+    if not ome.get("multiscales"):
+        fail(f"{ZARR_URL}/{key} has no 'multiscales'")
+    return zarr_format, version, key, ome
 
 
 def pick_channel(labels, wanted):
@@ -101,38 +211,20 @@ def pick_channel(labels, wanted):
 def main():
     if PROJECTION not in ("none", "max"):
         fail(f"projection must be 'none' or 'max', got '{PROJECTION}'")
-    protocol, path = fsspec.core.split_protocol(ZARR_URL)
-    if protocol in (None, "file") and not os.path.exists(path):
-        # zarr_url is a val, never staged: a local path is only visible if the executor mounts it
-        fail(
-            f"local OME-Zarr path '{path}' does not exist inside the task. "
-            "On a container engine (docker, podman, singularity, apptainer), check that --zarr_mount is true "
-            "and that the path is absolute and visible on the compute node. "
-            "On Kubernetes (k8s), put the OME-Zarr under k8s.storageMountPath on a PVC (k8s.storageClaimName). "
-            "On cloud executors (e.g. AWS Batch), use an s3:// or https:// URL."
-        )
-    # anon is an s3fs option: other filesystems (https, local) reject or ignore it
-    storage_options = {"anon": True} if "--anon" in ARGS and protocol in ("s3", "s3a") else {}
-    store = CountingStore(ZARR_URL, storage_options)
+    store = CountingStore(open_store(ZARR_URL, "--anon" in ARGS))
 
-    try:
-        root_attrs = json.loads(store[".zattrs"])
-    except KeyError:
-        fail(f"no .zattrs at {ZARR_URL}: not an OME-Zarr image group")
-    multiscales = root_attrs.get("multiscales")
-    if not multiscales:
-        fail(f"{ZARR_URL}/.zattrs has no 'multiscales'")
-    ms = multiscales[0]
+    zarr_format, ngff_version, meta_key, ome = read_image_metadata(store)
+    ms = ome["multiscales"][0]
     axes = [a["name"] if isinstance(a, dict) else a for a in ms.get("axes", [])]
     if axes[-3:] != ["z", "y", "x"] or "c" not in axes:
         fail(f"expected axes [..., c, ..., z, y, x], got {axes}")
     level0 = ms["datasets"][0]
-    labels = [ch.get("label", "") for ch in root_attrs.get("omero", {}).get("channels", [])]
+    labels = [ch.get("label", "") for ch in (ome.get("omero") or {}).get("channels", [])]
     if not labels:
-        fail(f"{ZARR_URL}/.zattrs has no omero.channels labels")
+        fail(f"{ZARR_URL}/{meta_key} has no omero.channels labels")
     c = pick_channel(labels, CHANNEL)
 
-    arr = zarr.open_array(store=store, path=level0["path"], mode="r")
+    arr = zarr.open_array(store=store, path=level0["path"], mode="r", zarr_format=zarr_format)
     shape = dict(zip(axes, arr.shape))
     nz = shape["z"]
     lead = tuple(c if ax == "c" else 0 for ax in axes[:-3])  # other leading axes (e.g. t) at 0
@@ -160,9 +252,15 @@ def main():
     units = {a["name"]: a.get("unit", a.get("units")) for a in ms.get("axes", []) if isinstance(a, dict)}
     pixel_sizes = {ax: {"size": (scale or {}).get(ax), "unit": units.get(ax)} for ax in ("z", "y", "x")}
 
-    chunk_keys = [f["key"] for f in store.fetched if not f["key"].split("/")[-1].startswith(".")]
+    def is_metadata(key):
+        name = key.split("/")[-1]
+        return name.startswith(".") or name == "zarr.json"
+
+    chunk_keys = list(dict.fromkeys(f["key"] for f in store.fetched if not is_metadata(f["key"])))
     io = {
         "source_url": ZARR_URL,
+        "zarr_format": zarr_format,
+        "ngff_version": ngff_version,
         "level_path": level0["path"],
         "channel_requested": CHANNEL,
         "channel_label": labels[c],
@@ -171,6 +269,7 @@ def main():
         "z": z,
         "z_base": 0,
         "source_shape": dict(zip(axes, arr.shape)),
+        # sharded arrays: chunks are the inner chunks, shards the stored objects
         "source_chunks": dict(zip(axes, arr.chunks)),
         "dtype": str(plane.dtype),
         "plane_shape": list(plane.shape),
@@ -181,6 +280,8 @@ def main():
         "bytes_read": sum(f["bytes"] for f in store.fetched),
         "bytes_read_chunks": sum(f["bytes"] for f in store.fetched if f["key"] in chunk_keys),
     }
+    if arr.shards is not None:
+        io["source_shards"] = dict(zip(axes, arr.shards))
     with open(f"{PREFIX}.io.json", "w") as fh:
         json.dump(io, fh, indent=2)
         fh.write("\\n")

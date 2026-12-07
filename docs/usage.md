@@ -19,7 +19,7 @@ It is for imaging scientists and core facilities who count spots across many ima
 Terms used on this page:
 
 - **OME-Zarr**: a folder (or object-store prefix) that holds a microscopy image as many small compressed files.
-- **NGFF**: the OME "next-generation file format" specification that defines the OME-Zarr layout. The pipeline reads NGFF 0.4.
+- **NGFF**: the OME "next-generation file format" specification that defines the OME-Zarr layout. The pipeline reads NGFF 0.4 (Zarr v2) and 0.5 (Zarr v3).
 - **Plane**: one 2D image at a single channel and z position, for example channel TMR at z = 10.
 - **Chunk**: one stored piece of an OME-Zarr array. The pipeline fetches only the chunks of the plane it analyses.
 
@@ -141,7 +141,7 @@ Before any task starts, the head node checks that each `zarr` location has a `.z
 
 Limits:
 
-- Only NGFF 0.4 (Zarr v2) is supported. The image axes must include `c` and end with `z`, `y`, `x`.
+- Supported OME-Zarr versions are NGFF 0.4 (Zarr v2) and NGFF 0.5 (Zarr v3, sharded or not); the reader detects the version from the data. Other versions fail with a message that names the version found. The image axes must include `c` and end with `z`, `y`, `x`.
 - Azure (`az://`) and Google Cloud Storage (`gs://`) are not supported.
 - On cloud executors, use URLs, not local paths. Use an `s3://` `--outdir` there too.
 

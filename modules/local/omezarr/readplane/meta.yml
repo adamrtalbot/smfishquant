@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "omezarr_readplane"
 description: |
-  Read one channel of an OME-Zarr image (multiscales level 0) at s3://, https:// or a local path, and
-  write one z-plane or the maximum projection over z as a TIFF in the source dtype. Only the metadata
-  keys and the chunks of the selected plane(s) are fetched; every fetch is logged with its stored size
-  in a JSON sidecar.
+  Read one channel of an OME-Zarr image (multiscales level 0) at a local path, https://, s3:// or gs://,
+  and write one z-plane or the maximum projection over z as a TIFF in the source dtype. OME-Zarr 0.4
+  (Zarr v2) and 0.5 (Zarr v3, sharded or not) are detected from the data (zarr.json, else .zattrs).
+  Only the metadata keys and the chunks (or shard index and inner-chunk byte ranges) of the selected
+  plane(s) are fetched, without listing; every request is logged with its byte range and size in a
+  JSON sidecar.
 keywords:
   - ome-zarr
   - zarr
@@ -14,7 +16,7 @@ keywords:
   - projection
 tools:
   - "zarr":
-      description: "Chunked, compressed N-dimensional arrays for Python (zarr v2 format, read through fsspec)"
+      description: "Chunked, compressed N-dimensional arrays for Python (zarr-python 3: Zarr v2 and v3, read through fsspec)"
       homepage: "https://zarr.dev"
       documentation: "https://zarr.readthedocs.io"
       tool_dev_url: "https://github.com/zarr-developers/zarr-python"
@@ -38,11 +40,12 @@ input:
     - zarr_url:
         type: string
         description: |
-          Location of the OME-Zarr image group (`s3://`, `https://` or local path), passed as a
-          value so that Nextflow never stages the image directory. `s3://` uses the default AWS
-          credential chain (instance credentials on AWS Batch); add `--anon` to `ext.args` for
-          anonymous S3 access (ignored for other protocols; the pipeline sets it from
-          `--zarr_anon`). A local path must be visible inside the container (bind-mount it,
+          Location of the OME-Zarr image group (local path, `file://`, `http(s)://`, `s3://`,
+          `s3a://` or `gs://`), passed as a value so that Nextflow never stages the image
+          directory. `s3://` uses the default AWS credential chain (instance credentials on AWS
+          Batch) and `gs://` the default Google credential chain; add `--anon` to `ext.args` for
+          anonymous S3 or GCS access (ignored for local paths and https; the pipeline sets it from
+          `--zarr_anon`). Other schemes fail with the list of supported ones. A local path must be visible inside the container (bind-mount it,
           see tests/nextflow.config); a missing local path fails before any read, with hints.
   - channel:
       type: string
@@ -83,10 +86,11 @@ output:
       - "${prefix}.io.json":
           type: file
           description: |
-            Sidecar with the source URL, level path, channel (requested, label, index), z or
+            Sidecar with the source URL, Zarr format (2 or 3), NGFF version, level path, channel (requested, label, index), z or
             projection, source shape and chunks, dtype, pixel sizes (scale and unit per z/y/x
-            from the level-0 coordinateTransformations), every key fetched with its byte count,
-            the chunk keys, missing keys and total bytes read.
+            from the level-0 coordinateTransformations), every key fetched with its byte count
+            (and byte range for partial reads of shards), the chunk (or shard) keys, the shard
+            shape for sharded arrays, missing keys and total bytes read.
           pattern: "*.io.json"
           ontologies:
             - edam: "http://edamontology.org/format_3464" # JSON

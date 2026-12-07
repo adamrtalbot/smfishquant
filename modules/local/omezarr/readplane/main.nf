@@ -3,11 +3,12 @@ process OMEZARR_READPLANE {
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
-    container 'community.wave.seqera.io/library/python_zarr_numcodecs_fsspec_pruned:8da1afede619198b'
+    container 'community.wave.seqera.io/library/aiohttp_fsspec_gcsfs_numcodecs_pruned:ede543503deca061'
 
     input:
-    // zarr_url is a string (s3://, https:// or local path): Nextflow never stages the image directory,
-    // the script fetches only the metadata keys and the chunks of the selected plane(s)
+    // zarr_url is a string (local path, https://, s3:// or gs://) of an OME-Zarr 0.4 (Zarr v2) or 0.5 (Zarr v3)
+    // image group: Nextflow never stages it, the script fetches only the metadata keys and the chunks
+    // (or shard byte ranges) of the selected plane(s)
     tuple val(meta), val(zarr_url)
     val channel
     // omero.channels[].label, e.g. '5-TMR'; 'TMR' matches '5-TMR' (leading '<digits>-' ignored)

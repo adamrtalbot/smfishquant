@@ -20,7 +20,7 @@ params.outdir = 'results_remote'
 
 process REMOTE_COMPARE {
     tag "${meta.id}"
-    container 'community.wave.seqera.io/library/python_zarr_numcodecs_fsspec_pruned:8da1afede619198b'
+    container 'community.wave.seqera.io/library/aiohttp_fsspec_gcsfs_numcodecs_pruned:ede543503deca061'
 
     input:
     tuple val(meta), path(plane), path(io)
