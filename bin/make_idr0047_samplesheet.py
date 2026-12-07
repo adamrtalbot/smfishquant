@@ -13,9 +13,10 @@ Sources (metadata only):
     cross-check; differences are printed
 
 Columns: image_id,raw,dataset,timepoint,replicate (the pipeline's samplesheet format)
-  raw        URL of the raw Micro-Manager OME-TIFF in the EBI FTP folder, over http (port 443
-             of ftp.ebi.ac.uk refuses some hosts), already URL-encoded: the pipeline does not
-             encode row values, so '#' in '#1_Raw_Images' is written %23
+  raw        URL of the raw Micro-Manager OME-TIFF in the EBI FTP folder, over https (some
+             compute environments block outbound port 80; ftp.ebi.ac.uk refuses some https
+             connections, which the download retries), already URL-encoded: the pipeline does
+             not encode row values, so '#' in '#1_Raw_Images' is written %23
   timepoint  from the image name, e.g. Exp1_rep1_10min_im1.tif -> 10min
   replicate  from the dataset name, e.g. Exp2_rep3 -> 3
 
@@ -37,7 +38,7 @@ ANNOTATION_URL = (
 )
 API = "https://idr.openmicroscopy.org/api/v0/m"
 PROJECT_NAME = "idr0047-neuert-yeastmrna/experimentA"
-RAW_BASE = "http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp"
+RAW_BASE = "https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp"
 NAME_RE = re.compile(r"^(?P<dataset>Exp\d+_rep(?P<rep>\d+))_(?P<tp>\d+min)_im\d+\.tif$")
 
 

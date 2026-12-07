@@ -60,8 +60,8 @@ A samplesheet of raw images ([example](../assets/samplesheet_test_full.csv)):
 
 ```csv title="samplesheet_raw.csv"
 image_id,raw,dataset,timepoint,replicate
-4496763,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_0min_im1.tif,Exp1_rep1,0min,1
-4496770,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,Exp1_rep1,10min,1
+4496763,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_0min_im1.tif,Exp1_rep1,0min,1
+4496770,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,Exp1_rep1,10min,1
 ```
 
 A mixed samplesheet. Leave the unused location column empty:
@@ -69,7 +69,7 @@ A mixed samplesheet. Leave the unused location column empty:
 ```csv title="samplesheet_mixed.csv"
 image_id,zarr,raw,dataset,timepoint,replicate
 Exp1_rep1_0min_im1,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr,,idr0047,0min,1
-Exp1_rep1_10min_im1,,http://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,Exp1_rep1,10min,1
+Exp1_rep1_10min_im1,,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_10min_im1.tif,Exp1_rep1,10min,1
 ```
 
 ### Raw rows
@@ -78,7 +78,7 @@ The pipeline downloads `http(s)://` and `ftp://` raw files and publishes the cop
 
 For a `.companion.ome` file, the pipeline fetches the files it names from the same folder. The idr0047 raw images are single OME-TIFFs, so `raw` is the `.tif` file itself.
 
-Downloads run at most 6 at a time and retry up to 3 times, because some servers (such as `ftp.ebi.ac.uk`) refuse hundreds of parallel connections.
+Downloads use one connection each, run at most 6 at a time and retry up to 3 times after a growing pause, because some servers (such as `ftp.ebi.ac.uk`) refuse hundreds of parallel connections. A download attempt fails if it cannot connect within 20 s or receives no data for 60 s.
 
 ## Quick start
 
@@ -200,7 +200,7 @@ Every run writes `samplesheet_zarr.csv`, not only `--convert_only` runs. Its pat
 | `test_full`         | Two public idr0047 raw images, about 0.84 GB each ([samplesheet](../assets/samplesheet_test_full.csv)) | Network access and a writable `--outdir`. No credentials. |
 | `test_full_idr0047` | All 337 idr0047 images, already converted, in a private bucket                                         | Read access to that bucket.                               |
 
-`test_full` downloads the two raw images from `http://ftp.ebi.ac.uk`, converts them and detects spots. It copies about 1.7 GB and writes about 1.4 GB of OME-Zarr plus the raw copies. Add `--convert_only` to stop after conversion.
+`test_full` downloads the two raw images from `https://ftp.ebi.ac.uk`, converts them and detects spots. It copies about 1.7 GB and writes about 1.4 GB of OME-Zarr plus the raw copies. Add `--convert_only` to stop after conversion.
 
 ```bash
 nextflow run adamrtalbot/smfishquant -profile test_full,docker --outdir ./test_full_results
@@ -233,6 +233,8 @@ The test fixtures are cut from the public IDR study idr0047 (images 4496770 and 
 **`channel '<name>' not found in omero.channels; valid labels: ...`.** The `--channel` value does not match any channel label. Pick one of the labels in the message, or its name without the leading number and dash.
 
 **A raw row fails in conversion or download.** Open the failed task's `.command.err` in the work directory. Check that the URL is URL-encoded (`%23` for `#`), that the server allows downloads, and that Bio-Formats can read the format. Fix the row and rerun with `-resume`.
+
+**Every download fails with a connection or read timeout, but the URL works from your own machine.** The compute nodes probably cannot reach the server on that port: `http://` uses TCP port 80, `https://` port 443 and `ftp://` port 21 plus passive data ports. Test from a compute node, not from the machine you launch from, for example with `curl -sS -o /dev/null --connect-timeout 10 -w '%{http_code}\n' <url>`. Then ask the network owner to allow outbound traffic to the server on that port (security group, network ACL, NAT gateway or proxy), or use a URL with a scheme the network allows.
 
 ## Running the pipeline
 

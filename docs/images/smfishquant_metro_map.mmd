@@ -16,7 +16,7 @@
 graph LR
     subgraph convert [Convert raw images]
         raw_in[ ]
-        aria2[aria2: copy]
+        wget[wget: copy]
         bioformats2raw[bioformats2raw: convert]
         zarr_out[ ]
     end
@@ -39,8 +39,8 @@ graph LR
         report_out[ ]
     end
 
-    raw_in -->|copied| aria2
-    aria2 -->|copied| bioformats2raw
+    raw_in -->|copied| wget
+    wget -->|copied| bioformats2raw
     raw_in -->|in_place| bioformats2raw
     bioformats2raw -->|copied,in_place| zarr_out
     bioformats2raw -->|copied,in_place| readplane
