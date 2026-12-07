@@ -1,0 +1,2 @@
+image_id,zarr,dataset,analysis
+jax_komp_42,gs://jax-public-ngff/public/42.zarr/0,jax-ngff-challenge-2024,nuclei

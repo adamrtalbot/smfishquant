@@ -1,0 +1,11 @@
+image_id,zarr,raw,dataset,timepoint,replicate,analysis
+image85-H-01-00,,https://zenodo.org/records/14205500/files/image85-H-01-00.tif,BBBC014,,,nuclei
+image86-H-02-00,,https://zenodo.org/records/14205500/files/image86-H-02-00.tif,BBBC014,,,nuclei
+image87-H-03-00,,https://zenodo.org/records/14205500/files/image87-H-03-00.tif,BBBC014,,,nuclei
+image89-H-05-00,,https://zenodo.org/records/14205500/files/image89-H-05-00.tif,BBBC014,,,nuclei
+image91-H-07-00,,https://zenodo.org/records/14205500/files/image91-H-07-00.tif,BBBC014,,,nuclei
+image92-H-08-00,,https://zenodo.org/records/14205500/files/image92-H-08-00.tif,BBBC014,,,nuclei
+image94-H-10-00,,https://zenodo.org/records/14205500/files/image94-H-10-00.tif,BBBC014,,,nuclei
+image95-H-11-00,,https://zenodo.org/records/14205500/files/image95-H-11-00.tif,BBBC014,,,nuclei
+image96-H-12-00,,https://zenodo.org/records/14205500/files/image96-H-12-00.tif,BBBC014,,,nuclei
+4496763,https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0047A/4496763.zarr,,idr0047,0min,1,spots

@@ -26,7 +26,7 @@ input:
         description: |
           Groovy Map with the sample information, e.g. `[ id:'sample1' ]`. Optional keys, recorded
           in the OME-Zarr `.zattrs` under `smfishquant:source`: `source_url` (source OME-Zarr URL),
-          `image_id`, `channel` (channel label), `z` (z index or `max`), and `pixel_size`
+          `image_id`, `channel` (channel label), `z` (z index or `max`), `t` (time point), and `pixel_size`
           (`"y,x"` physical pixel size of the source, if it has one).
     - spots:
         type: file
