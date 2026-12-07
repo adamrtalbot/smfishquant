@@ -1,0 +1,98 @@
+{
+    "connection reset, 503 and 421, then success with resume": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "Exp1_rep1_0min_im1"
+                        },
+                        "Exp1_rep1_0min_im1.tif:md5,055918496ef3ed608424cf96913d3560"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,e17eddf99605fd9b32c7f4cbbd872a58"
+                ],
+                "downloaded_file": [
+                    [
+                        {
+                            "id": "Exp1_rep1_0min_im1"
+                        },
+                        "Exp1_rep1_0min_im1.tif:md5,055918496ef3ed608424cf96913d3560"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,e17eddf99605fd9b32c7f4cbbd872a58"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T17:04:44.759924165",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "body shorter than Content-Length fails as permanent size mismatch": {
+        "content": [
+            "versions.yml:md5,e17eddf99605fd9b32c7f4cbbd872a58"
+        ],
+        "timestamp": "2026-12-07T17:05:11.18161997",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "persistent 503 fails as transient after every attempt": {
+        "content": [
+            "versions.yml:md5,e17eddf99605fd9b32c7f4cbbd872a58"
+        ],
+        "timestamp": "2026-12-07T17:04:53.325444871",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "404 fails at once as permanent, without a retry": {
+        "content": [
+            "versions.yml:md5,e17eddf99605fd9b32c7f4cbbd872a58"
+        ],
+        "timestamp": "2026-12-07T17:05:00.997165304",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "test_full URL - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "4496763"
+                        },
+                        "Exp1_rep1_0min_im1.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,6033f6d3863f48fdc4e84b77cb6f5986"
+                ],
+                "downloaded_file": [
+                    [
+                        {
+                            "id": "4496763"
+                        },
+                        "Exp1_rep1_0min_im1.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,6033f6d3863f48fdc4e84b77cb6f5986"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T17:05:22.295769012",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
