@@ -1,12 +1,12 @@
 process EGRESS {
     container 'docker.io/library/buildpack-deps:22.04-curl'
-    errorStrategy 'ignore'
 
     output:
     stdout
 
     script:
     '''
+    set +e
     P='pub/databases/IDR/idr0047-neuert-yeastmRNA/20181016-ftp/Exp1_rep1/%231_Raw_Images/Exp1_rep1_0min_im1.tif'
     probe() {
         label="$1"; url="$2"
