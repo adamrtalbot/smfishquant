@@ -1,0 +1,52 @@
+nextflow_process {
+
+    name "Test Process GALAXY_FILTERIMAGE"
+    script "../main.nf"
+    process "GALAXY_FILTERIMAGE"
+
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/filterimage"
+
+    // The expected TIFF was made by the Galaxy tool's own script (tests/data/make_expected_nuclei.sh)
+    // from the same pins, so the bytes are identical.
+    test("BBBC014 image85 CLAHE plane - gaussian sigma 3.0 - tif") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'image85_gaussian' ], file("${projectDir}/tests/data/expected_nuclei/image85_clahe.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            // the committed TIFF is zlib-recompressed; the summary records the md5 of Galaxy's own output file
+            def expected = new groovy.json.JsonSlurper().parse(file("${projectDir}/tests/data/expected_nuclei/image85_summary.json")).images.gaussian
+            assert path(process.out.filtered[0][1]).md5 == expected.md5_galaxy_file
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("BBBC014 image85 CLAHE plane - gaussian - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'image85_gaussian' ], file("${projectDir}/tests/data/expected_nuclei/image85_clahe.tif", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+}

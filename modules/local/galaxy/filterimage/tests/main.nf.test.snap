@@ -1,0 +1,30 @@
+{
+    "BBBC014 image85 CLAHE plane - gaussian - stub": {
+        "content": [
+            {
+                "versions": [
+                    "versions.yml:md5,35c4c5fc47e85abe74bb403c85d8e3db"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:19:27.854234531",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "BBBC014 image85 CLAHE plane - gaussian sigma 3.0 - tif": {
+        "content": [
+            {
+                "versions": [
+                    "versions.yml:md5,09c35faf3fca8a5f918d21af86770594"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:19:14.479526264",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
