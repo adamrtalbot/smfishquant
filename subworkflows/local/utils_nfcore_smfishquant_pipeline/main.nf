@@ -194,39 +194,78 @@ def resolveLocation(location, samplesheet_dir) {
 }
 
 //
-// Preflight check, on the head node, that <zarr>/.zattrs exists. Returns [level, message] with level
-// 'ok', 'warn' or 'error'; reportZarrCheck acts on it. exists is a closure (String -> boolean), injectable for tests.
-// Known limit: the head node uses Nextflow's credential chain, the task reads with fsspec and its own
-// credentials, so the two can disagree. Only a clean "does not exist" on s3:// or https:// is an error;
-// local paths (the workers may not share the file system), --zarr_anon on s3:// and exceptions only warn.
+// Anonymous HTTPS HEAD request, no credentials: returns the HTTP status code. Used for gs:// locations so the
+// head node needs no nf-google plugin.
 //
-def checkZarrLocation(image_id, zarr, Closure exists, anon = false) {
-    def attrs = "${zarr.toString().replaceAll('/+$', '')}/.zattrs".toString()
+def httpHeadStatus(String url) {
+    def conn = new URL(url).openConnection() as HttpURLConnection
+    conn.setRequestMethod('HEAD')
+    conn.setConnectTimeout(10000)
+    conn.setReadTimeout(10000)
+    return conn.getResponseCode()
+}
+
+//
+// Preflight check, on the head node, that <zarr>/.zattrs (Zarr v2) or <zarr>/zarr.json (Zarr v3) exists.
+// Returns [level, message] with level 'ok', 'warn' or 'error'; reportZarrCheck acts on it. exists is a
+// closure (String -> boolean) and head a closure (String -> HTTP status), both injectable for tests.
+// Known limit: the head node uses Nextflow's credential chain, the task reads with fsspec and its own
+// credentials, so the two can disagree. Only a clean "does not exist" on s3:// or https:// (or 404 on
+// gs://) is an error; local paths (the workers may not share the file system), --zarr_anon on s3:// and
+// exceptions only warn. gs:// is probed with an anonymous HTTPS HEAD to storage.googleapis.com; 401, 403
+// or a network error only warn because the bucket may be private.
+//
+def checkZarrLocation(image_id, zarr, Closure exists, anon = false, Closure head = { String url -> httpHeadStatus(url) }) {
+    def base = zarr.toString().replaceAll('/+$', '')
+    def markers = ['.zattrs', 'zarr.json']
+    def notFound = "no .zattrs (Zarr v2) or zarr.json (Zarr v3)"
+    if (base.startsWith('gs://')) {
+        def https = 'https://storage.googleapis.com/' + base.substring(5)
+        def statuses = []
+        try {
+            statuses = markers.collect { marker -> head.call("${https}/${marker}".toString()) }
+        } catch (Exception e) {
+            return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} from the head node (anonymous HTTPS to storage.googleapis.com): ${e.message}. The task reads it with its own credentials."]
+        }
+        if (statuses.any { s -> s == 200 }) {
+            return [level: 'ok', message: '']
+        }
+        if (statuses.every { s -> s == 404 }) {
+            return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: ${notFound}. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
+        }
+        return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr}: anonymous HTTPS got status ${statuses.join('/')}, the bucket may be private. The task reads it with its own credentials."]
+    }
     def remote = zarr ==~ /^(s3:\/\/|https:\/\/).*/
     def found
     try {
-        found = exists.call(attrs)
+        found = markers.any { m -> exists.call("${base}/${m}".toString()) }
     } catch (Exception e) {
-        return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} (${attrs}) from the head node: ${e.message}. The task may still be able to read it."]
+        return [level: 'warn', message: "Cannot check OME-Zarr of image '${image_id}' at ${zarr} (${base}/.zattrs or zarr.json) from the head node: ${e.message}. The task may still be able to read it."]
     }
     if (found) {
         return [level: 'ok', message: '']
     }
     if (!remote) {
-        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) on the head node. The path must be visible on the compute nodes (bind mount or PVC), or give a URL instead."]
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (${notFound}) on the head node. The path must be visible on the compute nodes (bind mount or PVC), or give a URL instead."]
     }
     if (anon && zarr.startsWith('s3://')) {
-        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (no .zattrs) with the head node's credentials; --zarr_anon is set, so the task may still read it."]
+        return [level: 'warn', message: "OME-Zarr of image '${image_id}' not found at ${zarr} (${notFound}) with the head node's credentials; --zarr_anon is set, so the task may still read it."]
     }
-    return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: no .zattrs. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
+    return [level: 'error', message: "OME-Zarr of image '${image_id}' not found at ${zarr}: ${notFound}. Check the 'zarr' column of the samplesheet, or use --skip_zarr_check to skip this check."]
 }
 
 //
 // Run the check unless skipped; error or warn as the result says. Returns the location unchanged.
 //
-def preflightZarr(image_id, zarr, skip, anon, Closure exists) {
+def preflightZarr(image_id, zarr, skip, anon, Closure exists, Closure head = { String url -> httpHeadStatus(url) }) {
+    if (skip && zarr.toString().startsWith('gs://')) {
+        log.info("gs:// location of image '${image_id}' not checked (--skip_zarr_check)")
+    }
     if (!skip) {
-        def result = checkZarrLocation(image_id, zarr, exists, anon)
+        def result = checkZarrLocation(image_id, zarr, exists, anon, head)
+        if (result.level == 'ok' && zarr.toString().startsWith('gs://')) {
+            log.info("gs:// location of image '${image_id}' checked over anonymous HTTPS: found")
+        }
         if (result.level == 'error') {
             error(result.message)
         }

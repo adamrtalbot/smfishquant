@@ -83,4 +83,30 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("wiring check (stub): a gs:// row with zarr_anon passes --anon and adds no mount") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                input           = "${projectDir}/tests/data/samplesheet_rows/gs.csv"
+                zarr_anon       = true
+                skip_zarr_check = true
+            }
+        }
+
+        then {
+            def readplaneTasks = new File("${outputDir}/../work").listFiles().collectMany { d -> d.listFiles().toList() }
+                .findAll { new File(it, '.command.run').exists() && new File(it, '.command.run').text.contains(':OMEZARR_READPLANE (') }
+            assertAll(
+                { assert workflow.success },
+                { assert readplaneTasks.size() == 1 },
+                { assert readplaneTasks.every { new File(it, '.command.sh').text.contains('# ext.args: --anon') } },
+                { assert readplaneTasks.every { !new File(it, '.command.run').text.contains('--volume') && !new File(it, '.command.run').text.contains('--bind') } },
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
 }

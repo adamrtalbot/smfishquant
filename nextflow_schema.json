@@ -20,13 +20,13 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated samplesheet with one row per image: an OME-Zarr to analyse (`zarr`) or a raw image to convert to OME-Zarr and then analyse (`raw`).",
-                    "help_text": "Columns: `image_id` (required, unique), `zarr`, `raw`, `dataset`, `timepoint`, `replicate`. Each row has exactly one of `zarr` and `raw`, and one samplesheet may mix both kinds. `zarr`: an `s3://` or `https://` URL or a local path (absolute, or relative to the samplesheet) of an OME-Zarr image, read in place. `raw`: an `http(s)://`, `ftp://` or `s3://` URL (already URL-encoded, e.g. `%23` for `#`) or a local path of a raw image that bioformats2raw opens; `http(s)://` and `ftp://` files are copied and published under `<outdir>/raw/<dataset>/`, a `.companion.ome` brings the files it references from the same folder. Converted images are published to `<outdir>/zarr/<image_id>.ome.zarr` and analysed in the same run. Every run writes `<outdir>/samplesheet_zarr.csv` with the OME-Zarr location of each image, valid as `--input` for a later run. Unknown columns are rejected. See [usage docs](https://github.com/adamrtalbot/smfishquant/blob/dev/docs/usage.md#samplesheet-input).",
+                    "help_text": "Columns: `image_id` (required, unique), `zarr`, `raw`, `dataset`, `timepoint`, `replicate`. Each row has exactly one of `zarr` and `raw`, and one samplesheet may mix both kinds. `zarr`: an `s3://`, `gs://` or `https://` URL or a local path (absolute, or relative to the samplesheet) of an OME-Zarr image (Zarr v2 or v3, NGFF 0.4 or 0.5), read in place. `raw`: an `http(s)://`, `ftp://` or `s3://` URL (already URL-encoded, e.g. `%23` for `#`) or a local path of a raw image that bioformats2raw opens; `http(s)://` and `ftp://` files are copied and published under `<outdir>/raw/<dataset>/`, a `.companion.ome` brings the files it references from the same folder. Converted images are published to `<outdir>/zarr/<image_id>.ome.zarr` and analysed in the same run. Every run writes `<outdir>/samplesheet_zarr.csv` with the OME-Zarr location of each image, valid as `--input` for a later run. Unknown columns are rejected. See [usage docs](https://github.com/adamrtalbot/smfishquant/blob/dev/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "zarr_anon": {
                     "type": "boolean",
-                    "description": "Read `s3://` OME-Zarr URLs anonymously (no AWS credentials), for public buckets.",
-                    "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` URLs only; `https://` URLs and local paths ignore it. Without it, `s3://` uses the default AWS credential chain.",
+                    "description": "Read `s3://` and `gs://` OME-Zarr URLs anonymously (no credentials), for public buckets.",
+                    "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` and `gs://` URLs; `https://` URLs and local paths ignore it. Without it, private buckets use the standard credential chains (AWS for `s3://`; `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server for `gs://`). The pipeline passes no credentials itself.",
                     "fa_icon": "fas fa-user-secret"
                 },
                 "convert_only": {
@@ -37,8 +37,8 @@
                 },
                 "skip_zarr_check": {
                     "type": "boolean",
-                    "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs`.",
-                    "help_text": "By default the head node makes one request per samplesheet row (337 for idr0047) to check that `<zarr>/.zattrs` exists. Set this on offline head nodes or for large samplesheets.",
+                    "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs` or `zarr.json`.",
+                    "help_text": "By default the head node makes one request per samplesheet row (337 for idr0047) to check that `<zarr>/.zattrs` (Zarr v2) or `<zarr>/zarr.json` (Zarr v3) exists; `gs://` locations are checked with an anonymous HTTPS request. Set this on offline head nodes or for large samplesheets.",
                     "fa_icon": "fas fa-forward"
                 },
                 "zarr_mount": {

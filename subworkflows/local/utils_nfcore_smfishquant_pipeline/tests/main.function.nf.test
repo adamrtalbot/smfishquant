@@ -110,4 +110,47 @@ nextflow_function {
             )
         }
     }
+
+    test("Zarr v3 location is found by zarr.json") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img6'
+                input[1] = file("${projectDir}/tests/data/fixture_v3.ome.zarr").toUriString()
+                input[2] = { String url -> file(url).exists() }
+                input[3] = false
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'ok' }
+            )
+        }
+    }
+
+    test("gs location is probed over anonymous HTTPS and a 403 only warns") {
+        function "checkZarrLocation"
+        when {
+            function {
+                """
+                input[0] = 'img7'
+                input[1] = 'gs://bucket/a.zarr'
+                input[2] = { String url -> throw new Exception('Nextflow file system must not be used') }
+                input[3] = false
+                input[4] = { String url -> url.startsWith('https://storage.googleapis.com/bucket/a.zarr/') ? 403 : 500 }
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.level == 'warn' },
+                { assert function.result.message.contains('img7') },
+                { assert function.result.message.contains('403') }
+            )
+        }
+    }
 }

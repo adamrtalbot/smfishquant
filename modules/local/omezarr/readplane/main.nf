@@ -30,6 +30,8 @@ process OMEZARR_READPLANE {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
+    # Record of ext.args so tests/zarr_access.nf.test can check the stub command
+    # ext.args: ${task.ext.args ?: ''}
     touch ${prefix}.tif
     echo '{}' > ${prefix}.io.json
     cat <<-END_VERSIONS > versions.yml
