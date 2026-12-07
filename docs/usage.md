@@ -14,7 +14,7 @@ It is for imaging scientists and core facilities who count spots across many ima
 
 - Nextflow 26.04 or later.
 - A container engine: Docker, Podman, Singularity or Apptainer. Conda also works, but containers are more reproducible.
-- Your images: OME-Zarr images that the tasks can reach (a local path, an `s3://` URL or an `https://` URL), or raw images that Bio-Formats can read.
+- Your images: OME-Zarr images that the tasks can reach (a local path, an `s3://`, `gs://` or `https://` URL), or raw images that Bio-Formats can read.
 
 Terms used on this page:
 
@@ -39,7 +39,7 @@ Each row has exactly one of two location columns:
 | Column      | Description                                                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `image_id`  | Required. A unique image name without spaces. Output folders are named after it.                                                                        |
-| `zarr`      | An OME-Zarr to analyse: an `s3://` URL, an `https://` URL, or a local path. A relative path is resolved against the samplesheet's folder. Never copied. |
+| `zarr`      | An OME-Zarr to analyse: an `s3://`, `gs://` or `https://` URL, or a local path. A relative path is resolved against the samplesheet's folder. Never copied. |
 | `raw`       | A raw image to convert: an `http(s)://`, `ftp://` or `s3://` URL, or a local path. URL-encode the URL (write `#` as `%23`).                             |
 | `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                   |
 | `timepoint` | Optional. Time point, for example `0min`.                                                                                                               |
@@ -108,12 +108,13 @@ The pipeline never copies a `zarr` location into the task. The plane reader open
 | ------------------------ | -------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Local machine            | Absolute or relative path, or `https://` URL | local, with a container engine   | Nothing. The pipeline bind-mounts absolute paths read-only into the container.                 |
 | S3, including AWS Batch  | `s3://` or `https://` URL                    | AWS Batch, or any with network   | Public bucket: `--zarr_anon`. Private bucket: AWS credentials or an instance/task role.        |
+| Google Cloud Storage     | `gs://` or `https://` URL                    | Google Batch, or any with network | Public bucket: `--zarr_anon`. Private bucket: `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server. |
 | HPC with a shared folder | Absolute path visible on every compute node  | Slurm, LSF, ... with Singularity | Nothing, or `--zarr_mount false` if your site binds the folder itself.                         |
 | Kubernetes with a PVC    | Absolute path under `k8s.storageMountPath`   | `k8s`                            | `k8s.storageClaimName` and `k8s.storageMountPath` in a config file. The pipeline skips mounts. |
 
 Two parameters control access:
 
-- `--zarr_anon` (default `false`): read `s3://` URLs without AWS credentials, for public buckets. It has no effect on `https://` URLs or local paths.
+- `--zarr_anon` (default `false`): read `s3://` and `gs://` URLs without credentials, for public buckets. It has no effect on `https://` URLs or local paths. Without it, private buckets use the standard credential chains (AWS for `s3://`; `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server for `gs://`). The pipeline passes no credentials itself.
 - `--zarr_mount` (default `true`): bind-mount absolute local `zarr` paths read-only into the plane reader's container. Set it to `false` if your site forbids user bind paths or already makes the path visible.
 
 Examples:
@@ -137,12 +138,12 @@ k8s.storageMountPath = '/workspace'
 
 With this config, put the OME-Zarr images under `/workspace` (for example `/workspace/idr0047/4496763.zarr`) and run with `-c k8s.config`.
 
-Before any task starts, the head node checks that each `zarr` location has a `.zattrs` file. A missing `s3://` or `https://` location stops the run. A missing local path only warns, because compute nodes may see a different file system. Use `--skip_zarr_check` for very large samplesheets or a head node without network access.
+Before any task starts, the head node checks that each `zarr` location has a `.zattrs` (Zarr v2) or `zarr.json` (Zarr v3) file. A missing `s3://` or `https://` location stops the run. A `gs://` location is checked with an anonymous HTTPS request to `storage.googleapis.com`, without the nf-google plugin: 404 stops the run, while 401, 403 or a network error only warns because the bucket may be private and the task reads it with its own credentials. A missing local path only warns, because compute nodes may see a different file system. Use `--skip_zarr_check` for very large samplesheets or a head node without network access.
 
 Limits:
 
 - Supported OME-Zarr versions are NGFF 0.4 (Zarr v2) and NGFF 0.5 (Zarr v3, sharded or not); the reader detects the version from the data. Other versions fail with a message that names the version found. The image axes must include `c` and end with `z`, `y`, `x`.
-- Azure (`az://`) and Google Cloud Storage (`gs://`) are not supported.
+- Azure (`az://`) is not supported.
 - On cloud executors, use URLs, not local paths. Use an `s3://` `--outdir` there too.
 
 ## Key parameters
@@ -225,7 +226,7 @@ The test fixtures are cut from the public IDR study idr0047 (images 4496770 and 
 
 ## Troubleshooting
 
-**`OME-Zarr of image '<id>' not found at <url>: no .zattrs`.** The head-node check could not find the image. Check the `zarr` column for typos and that the URL points at the image group, the folder that holds `.zattrs`. For a private bucket, check that the head node has credentials.
+**`OME-Zarr of image '<id>' not found at <url>: no .zattrs (Zarr v2) or zarr.json (Zarr v3)`.** The head-node check could not find the image. Check the `zarr` column for typos and that the URL points at the image group, the folder that holds `.zattrs` or `zarr.json`. For a private bucket, check that the head node has credentials.
 
 **`local OME-Zarr path '<path>' does not exist inside the task`.** The task cannot see a local path. Use an absolute path that every compute node can see, and keep `--zarr_mount true`. On Kubernetes, put the image on the PVC under `k8s.storageMountPath`. On cloud executors, use an `s3://` or `https://` URL instead.
 

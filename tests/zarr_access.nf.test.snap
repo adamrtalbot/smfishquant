@@ -40,5 +40,31 @@
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
         }
+    },
+    "wiring check (stub): a gs:// row with zarr_anon passes --anon and adds no mount": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-07T20:31:13.289022023",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
     }
 }
