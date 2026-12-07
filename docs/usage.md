@@ -4,7 +4,7 @@
 
 ## Introduction
 
-smfishquant finds and counts single-molecule RNA FISH (smFISH) spots in one 2D plane of each image in a samplesheet. It reads the plane from OME-Zarr and fetches only the chunks it needs. Rows with a raw microscope image are converted to OME-Zarr first.
+smfishquant finds and counts single-molecule RNA FISH (smFISH) spots, or segments and counts nuclei, in one 2D plane of each image in a samplesheet. The `analysis` column of each row chooses which. It reads the plane from OME-Zarr and fetches only the chunks it needs. Rows with a raw microscope image are converted to OME-Zarr first.
 
 It is for imaging scientists and core facilities who count spots across many images. For each image you get a spot table, a label image and an overlay. Each run also writes a summary table, a MultiQC report and `samplesheet_zarr.csv`. See [output.md](output.md) for the files.
 
@@ -44,6 +44,7 @@ Each row has exactly one of two location columns:
 | `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                       |
 | `timepoint` | Optional. Time point, for example `0min`.                                                                                                                   |
 | `replicate` | Optional. Replicate number, a positive integer.                                                                                                             |
+| `analysis`  | Optional. `spots` (default, also when empty) for smFISH spot detection, or `nuclei` for nuclei segmentation. Any other value is rejected.                   |
 
 The pipeline rejects unknown columns and rows with both or neither of `zarr` and `raw`.
 
@@ -177,6 +178,37 @@ An image without spots gets an empty spot table and no label image or overlay.
 ### Output
 
 - `--outdir`: where the pipeline publishes results. Use an absolute path or a URL. See [output](output.md) for what it contains.
+
+## Nuclei segmentation
+
+Rows with `analysis` set to `nuclei` are segmented instead of searched for spots. The steps follow [WorkflowHub workflow 1259](https://doi.org/10.48546/workflowhub.workflow.1259.1) (MIT) and run the scripts of the BMCV Galaxy tools: read one plane, CLAHE, Gaussian filter, Otsu threshold, label connected objects, measure each object. One samplesheet can mix `spots` and `nuclei` rows. Nuclei rows always read time point 0.
+
+The example uses a public image of [BBBC014](https://bbbc.broadinstitute.org/BBBC014) (Ljosa et al. 2012, doi:10.1038/nmeth.2083, CC BY 3.0), copied to [Zenodo record 14205500](https://zenodo.org/records/14205500) (CC BY 4.0). Use the `/records/` URL form: the `/api/.../content` form has no file extension and the conversion rejects it.
+
+```csv title="samplesheet_nuclei.csv"
+image_id,zarr,raw,dataset,timepoint,replicate,analysis
+image85-H-01-00,,https://zenodo.org/records/14205500/files/image85-H-01-00.tif,bbbc014,,,nuclei
+```
+
+```bash
+nextflow run adamrtalbot/smfishquant -profile docker --input samplesheet_nuclei.csv --outdir ./nuclei_results
+```
+
+The pipeline downloads the image, converts it to OME-Zarr, segments it and writes the results described in [output](output.md#nuclei-results).
+
+| Parameter                   | Default     | Meaning                                                                     |
+| --------------------------- | ----------- | --------------------------------------------------------------------------- |
+| `--nuclei_channel`          | `Channel 0` | Channel to segment. It is matched like `--channel`.                         |
+| `--nuclei_z`                | 0           | Z-plane to segment, counted from 0.                                         |
+| `--nuclei_gaussian_sigma`   | 3.0         | Width (sigma, in pixels) of the Gaussian smoothing before thresholding.     |
+| `--nuclei_threshold_offset` | 0           | Number added to the Otsu threshold.                                         |
+| `--nuclei_otsu_nbins`       | 256         | Histogram bins used to find the Otsu threshold.                             |
+| `--nuclei_connectivity`     | 2           | `1`: only side neighbours join one object; `2`: side and corner neighbours. |
+| `--nuclei_min_size`         | 0           | Objects smaller than this many pixels are removed; `0` keeps every object.  |
+
+The defaults are the values of the WorkflowHub workflow. The spot parameters (`--channel`, `--z`, `--spot_*`) do not affect nuclei rows.
+
+Not reproduced from the WorkflowHub workflow: the OMERO upload and annotation steps, and ImageJ Analyze Particles. Objects are counted from the connected-component labels instead, so counts can differ from the ImageJ ones.
 
 ## Convert only
 

@@ -4,7 +4,7 @@
 
 This page describes what the pipeline writes to `--outdir`. All paths are relative to that folder.
 
-A `-profile test,docker` run writes this tree (two images, `fixture_4496763` and `fixture_4496763_copy`; the second folder is the same as the first):
+A `-profile test,docker` run (spot rows only) writes this tree (two images, `fixture_4496763` and `fixture_4496763_copy`; the second folder is the same as the first):
 
 ```console
 results/
@@ -42,7 +42,7 @@ A run with `raw` rows also writes `raw/` and `zarr/`.
 
 ## Pipeline overview
 
-For each image, the pipeline:
+For each spot image (`analysis` `spots`, the default), the pipeline:
 
 1. Reads one plane (the `--channel` at `--z`, or the maximum projection over z) from level 0 of the OME-Zarr. It fetches only the metadata and that plane's chunks.
 2. Applies CLAHE (contrast-limited adaptive histogram equalisation) to the plane.
@@ -52,11 +52,14 @@ For each image, the pipeline:
 
 The plane TIFF and the CLAHE image are intermediate files. They stay in the work directory and are not published.
 
+For each nuclei image (`analysis` `nuclei`), the pipeline reads one plane, applies CLAHE and a Gaussian filter, thresholds with Otsu's method, labels the connected objects and measures each one. See [Nuclei results](#nuclei-results).
+
 Then, for the whole run, the pipeline writes:
 
 - [Per-image results](#per-image-results): spot table, label image, overlay and reader record, one folder per image.
 - [Sample index](#sample-index): `samples.csv`, one row per analysed image with its metadata, its OME-Zarr and its result files.
-- [Spot summary](#spot-summary): one row per image, also shown in MultiQC.
+- [Nuclei results](#nuclei-results): label image, feature table and `summary/nuclei_summary.tsv` for nuclei rows.
+- [Spot summary](#spot-summary): one row per spot image, also shown in MultiQC.
 - [Converted raw rows and the written samplesheet](#converted-raw-rows-and-the-written-samplesheet): raw copies, OME-Zarr conversions and `samplesheet_zarr.csv`.
 - [MultiQC](#multiqc): a report of the whole run.
 - [Provenance](#provenance): a Workflow Run RO-Crate of the run.
@@ -90,8 +93,10 @@ The folder is named after the samplesheet `image_id`. The pipeline writes the la
 Columns:
 
 - `image_id`, `dataset`, `timepoint`, `replicate`: from the samplesheet, empty when not given.
+- `analysis`: `spots` or `nuclei`.
 - `zarr`: the OME-Zarr the image was read from. A `zarr` row keeps its location as the pipeline resolved it (relative paths become absolute). A converted `raw` row lists its published copy, `<outdir>/zarr/<image_id>.ome.zarr/0`, as `samplesheet_zarr.csv` does.
-- `io`, `spots`, `labels_tif`, `labels_zarr`, `overlay`: the image's `<image_id>.io.json`, `<image_id>.spots.tsv`, `<image_id>.labels.tif`, `<image_id>.labels.ome.zarr` and `<image_id>.overlay.png`. `labels_tif`, `labels_zarr` and `overlay` are empty for an image without spots.
+- `io`, `spots`, `labels_tif`, `labels_zarr`, `overlay`: the image's `<image_id>.io.json`, `<image_id>.spots.tsv`, `<image_id>.labels.tif`, `<image_id>.labels.ome.zarr` and `<image_id>.overlay.png`. `labels_tif`, `labels_zarr` and `overlay` are empty for an image without spots. A nuclei row has an empty `spots` and `overlay`.
+- `features`: the image's `<image_id>.features.tsv`. Empty for spot rows.
 
 Example row of a `-profile test` run with `--outdir /data/results`:
 
@@ -145,6 +150,22 @@ It is not stored in the source image's `labels/` group, because the source is us
 - `image-label`: marks the image as a label image.
 - `smfishquant:source`: links the label to its source, with `url` (the source OME-Zarr), `image_id`, `channel` (the `--channel` value) and `z` (the z index or `max`). The matched channel label, for example `5-TMR`, is in `<image_id>.io.json`.
 
+### Nuclei results
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<image_id>/`
+  - `<image_id>.labels.tif`: label image. Nucleus _i_ has value _i_; the background is 0.
+  - `<image_id>.labels.ome.zarr/`: the same label image as OME-Zarr, with the `smfishquant:source` link described [above](#label-image-and-its-source).
+  - `<image_id>.features.tsv`: one row per nucleus with columns `label`, `mean_intensity`, `area`, `perimeter` and `major_axis_length`. Area, perimeter and axis length are in pixels; `mean_intensity` is the mean of the CLAHE plane in the nucleus. An image without nuclei gives a header and no rows.
+  - `<image_id>.io.json`: what the plane reader did, as for spot rows.
+- `summary/nuclei_summary.tsv`: one row per nuclei image with columns `image_id`, `dataset`, `timepoint`, `replicate`, `n_objects`, `area_mean`, `area_median` and `mean_intensity_mean` (the mean over nuclei of each nucleus's mean intensity).
+
+</details>
+
+The MultiQC report shows `nuclei_summary.tsv` as its "Nuclei summary" section. The pipeline writes `nuclei_summary.tsv` only when the samplesheet has nuclei rows, and `spot_summary.tsv` only when it has spot rows.
+
 ### Converted raw rows and the written samplesheet
 
 <details markdown="1">
@@ -174,7 +195,7 @@ With `--convert_only`, the run writes only these files, `pipeline_info/` and the
 
 </details>
 
-[MultiQC](https://multiqc.info) collects the spot summary and the software versions of every tool in one report.
+[MultiQC](https://multiqc.info) collects the spot and nuclei summaries and the software versions of every tool in one report.
 
 ### Provenance
 

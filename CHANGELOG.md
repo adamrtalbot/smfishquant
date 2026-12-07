@@ -13,6 +13,9 @@ Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://n
 
 ### `Added`
 
+- Nuclei segmentation (`SEGMENT_NUCLEI`), chosen per samplesheet row by the new optional `analysis` column (`spots`, the default, or `nuclei`): CLAHE, Gaussian filter, Otsu threshold, connected-component labelling and per-object features, following WorkflowHub workflow 1259. The OMERO upload and annotation steps and ImageJ Analyze Particles are not reproduced.
+- Parameters `--nuclei_channel` (`Channel 0`), `--nuclei_z` (0), `--nuclei_gaussian_sigma` (3.0), `--nuclei_threshold_offset` (0), `--nuclei_otsu_nbins` (256), `--nuclei_connectivity` (2) and `--nuclei_min_size` (0)
+- Per-image nuclei outputs `<image_id>.labels.tif`, `<image_id>.labels.ome.zarr` and `<image_id>.features.tsv`; `summary/nuclei_summary.tsv`; a "Nuclei summary" MultiQC section; `samples.csv` gains the columns `analysis` and `features`
 - Spot detection per image (`DETECT_SPOTS`): plane reading from OME-Zarr (`OMEZARR_READPLANE`), CLAHE, LoG spot detection, label image and overlay, reproducing the Galaxy "2D spot detection" tools; per-image outputs under `<outdir>/<image_id>/`
 - `OMEZARR_READPLANE` reads one channel of an OME-Zarr (`s3://`, `https://` or local) as one z-plane or a maximum projection over z, fetching only the chunks it needs and logging bytes read
 - Samplesheet schema (`image_id`, `zarr`, `raw`, `dataset`, `timepoint`, `replicate`); relative paths resolve against the samplesheet directory

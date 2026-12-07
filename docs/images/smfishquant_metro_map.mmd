@@ -11,6 +11,8 @@
 %%metro file: spots_out | TSV | spot table
 %%metro file: overlay_out | PNG | overlay
 %%metro file: labels_out | TIFF, OME-Zarr | label image
+%%metro file: nuclei_labels_out | TIFF, OME-Zarr | nuclei labels
+%%metro file: features_out | TSV | nuclei features
 %%metro file: report_out | HTML | MultiQC report
 
 graph LR
@@ -33,8 +35,21 @@ graph LR
         overlay_out[ ]
     end
 
+    subgraph nuclei [Segment nuclei]
+        zarr_in_n[ ]
+        readplane_n[Read plane]
+        clahe_n[CLAHE]
+        gaussian[Gaussian]
+        otsu[Otsu threshold]
+        label_n[Label objects]
+        features[Object features]
+        nuclei_labels_out[ ]
+        features_out[ ]
+    end
+
     subgraph report [Report]
         spotsummary[Spot summary]
+        nucleisummary[Nuclei summary]
         multiqc[MultiQC]
         report_out[ ]
     end
@@ -55,3 +70,14 @@ graph LR
     spotdetect -->|zarr,copied,in_place| spotsummary
     spotsummary -->|zarr,copied,in_place| multiqc
     multiqc -->|zarr,copied,in_place| report_out
+    bioformats2raw -->|copied,in_place| readplane_n
+    zarr_in_n -->|zarr| readplane_n
+    readplane_n -->|zarr,copied,in_place| clahe_n
+    clahe_n -->|zarr,copied,in_place| gaussian
+    gaussian -->|zarr,copied,in_place| otsu
+    otsu -->|zarr,copied,in_place| label_n
+    label_n -->|zarr,copied,in_place| features
+    features -->|zarr,copied,in_place| nucleisummary
+    label_n -->|zarr,copied,in_place| nuclei_labels_out
+    label_n -->|zarr,copied,in_place| features_out
+    nucleisummary -->|zarr,copied,in_place| multiqc
