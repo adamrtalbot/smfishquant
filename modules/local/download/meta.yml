@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "download"
+description: |
+  Download one http(s):// or ftp:// URL inside a task, as one stream over a single connection.
+  Transient failures (connection refused or reset, connect or stall timeout, DNS failure, HTTP 408,
+  421, 425, 429 and 5xx, FTP 4xx replies) are retried with exponential backoff plus random jitter,
+  up to a bounded number of attempts, and each retry resumes the partial `<name>.part` file with an
+  HTTP Range or FTP REST request where the server supports it. Permanent failures (other HTTP 4xx
+  such as 403 and 404, FTP 5xx replies, a body shorter or longer than Content-Length or FTP SIZE)
+  stop at once. The final size is checked against Content-Length (or Content-Range, FTP SIZE)
+  whenever the server sends one. Every attempt logs the resolved address and port and the stage
+  that failed (connect, response, read); a failure ends with one line naming the URL and the last
+  error.
+
+  Exit codes: 75 = transient failure on every attempt (EX_TEMPFAIL; a task-level retry later may
+  succeed), 66 = permanent failure (EX_NOINPUT; do not retry), 64 = unsupported URL or bad ext.args.
+  An errorStrategy can retry on `task.exitStatus == 75` only.
+
+  Why a task and not Nextflow's own http/ftp staging: the copy gets the task's CPU, memory, disk
+  and network on a worker instead of running in the head job or the task launch path, and the
+  module controls the retry, timeouts, resume and size check and says which one failed.
+
+  Why this method: on the BioFAIR compute environment every aria2 attempt to http://ftp.ebi.ac.uk
+  moved 0 bytes and failed only after 10 x 60 s (port 80 blackholed), with no readable message.
+  The diagnosis recommends https, one connection per file, a ~30 s connect and ~60 s stall timeout,
+  2-3 attempts, and logging the resolved address and the stage that timed out; the defaults
+  follow it. Alternatives not chosen: aria2 (multi-connection splitting cannot help a stream that
+  moves 0 bytes, and its retry gives no per-stage message); curl or wget with `--retry` (neither
+  retries HTTP 421, and curl `--retry-all-errors` also retries 403/404, so a wrapper loop and an
+  exit-code table would be needed anyway, written in bash inside a Nextflow template); lftp (a
+  larger mirroring client whose retry settings are FTP-oriented and harder to classify by HTTP
+  status). The script uses only the Python standard library (http.client, ssl, ftplib).
+keywords:
+  - download
+  - http
+  - ftp
+  - retry
+tools:
+  - "python":
+      description: "Python standard library (http.client, ssl, ftplib); no third-party packages"
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/library/http.client.html"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'4496763' ]`
+    - url:
+        type: string
+        description: |
+          `http://`, `https://` or `ftp://` URL of one file, passed as a value so that Nextflow
+          does not stage it. The output is named after the last path segment of the URL,
+          percent-decoded (`.../Exp1%5Frep1_0min_im1.tif` -> `Exp1_rep1_0min_im1.tif`), as aria2
+          names it. Optional settings go in `ext.args`: `--attempts 3 --backoff 10
+          --max-backoff 300 --connect-timeout 30 --stall-timeout 60` (the defaults; seconds;
+          the pause before retry n is `backoff * 2^(n-1) + uniform(0, backoff)`, at most
+          `max-backoff`; the stall timeout fails an attempt that receives no byte for that long).
+
+output:
+  downloaded_file:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'4496763' ]`
+      - "${output}":
+          type: file
+          description: The downloaded file, named after the last URL path segment (percent-decoded)
+          pattern: "*"
+  versions:
+    - "versions.yml":
+        type: file
+        description: File containing software versions (python)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - "versions.yml":
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
