@@ -4,7 +4,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { DETECT_SPOTS           } from '../subworkflows/local/detect_spots'
+include { SEGMENT_NUCLEI         } from '../subworkflows/local/segment_nuclei'
 include { SPOTSUMMARY            } from '../modules/local/spotsummary/main'
+include { NUCLEISUMMARY          } from '../modules/local/nucleisummary/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -20,11 +22,13 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_smfi
 workflow SMFISHQUANT {
 
     take:
-    ch_samplesheet // channel: [ val(meta), val(zarr) ], zarr is a URL or path string, never staged
-    channel_label  // string: channel to analyse, e.g. 'TMR'
-    z_index        // integer: 0-based z-plane, used when projection is 'none'
-    t_index        // integer: 0-based time point
-    projection     // string: 'none' or 'max'
+    ch_samplesheet // channel: [ val(meta), val(zarr) ], zarr is a URL or path string, never staged; meta.analysis is 'spots' or 'nuclei'
+    channel_label  // string: channel to analyse in spot rows, e.g. 'TMR'
+    z_index        // integer: 0-based z-plane of spot rows, used when projection is 'none'
+    t_index        // integer: 0-based time point of spot rows
+    projection     // string: 'none' or 'max', for spot rows
+    nuclei_channel // string: channel to segment in nuclei rows, e.g. 'Channel 0'
+    nuclei_z       // integer: 0-based z-plane of nuclei rows
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -40,31 +44,60 @@ workflow SMFISHQUANT {
     def ch_labels_tif = channel.empty()
     def ch_labels_zarr = channel.empty()
     def ch_overlay = channel.empty()
+    def ch_features = channel.empty()
     def ch_summary = channel.empty()
     def ch_multiqc_report = channel.empty()
     def ch_analysis_mqc = channel.empty()
 
     if (!convert_only) {
+        // Each samplesheet row names its analysis (assets/schema_input.json fills 'spots' when the column is absent or empty)
+        def ch_by_analysis = ch_samplesheet
+            .branch { meta, _zarr ->
+                spots: meta.analysis == 'spots'
+                nuclei: meta.analysis == 'nuclei'
+            }
+
         //
         // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
         //
-        DETECT_SPOTS(ch_samplesheet, channel_label, z_index, t_index, projection)
-        ch_io = DETECT_SPOTS.out.io
-        ch_spots = DETECT_SPOTS.out.spots
-        ch_labels_tif = DETECT_SPOTS.out.labels_tif
-        ch_labels_zarr = DETECT_SPOTS.out.labels_zarr
-        ch_overlay = DETECT_SPOTS.out.overlay
+        DETECT_SPOTS(ch_by_analysis.spots, channel_label, z_index, t_index, projection)
 
         //
-        // MODULE: One table row per image (count and intensity statistics), published and shown in MultiQC
+        // SUBWORKFLOW: Per-image plane reading, CLAHE, Gaussian, Otsu, connected components and object features
+        // (WorkflowHub 1259); nuclei rows read time point 0
+        //
+        SEGMENT_NUCLEI(ch_by_analysis.nuclei, nuclei_channel, nuclei_z, 0)
+
+        ch_io = DETECT_SPOTS.out.io.mix(SEGMENT_NUCLEI.out.io)
+        ch_spots = DETECT_SPOTS.out.spots
+        ch_labels_tif = DETECT_SPOTS.out.labels_tif.mix(SEGMENT_NUCLEI.out.labels_tif)
+        ch_labels_zarr = DETECT_SPOTS.out.labels_zarr.mix(SEGMENT_NUCLEI.out.labels_zarr)
+        ch_overlay = DETECT_SPOTS.out.overlay
+        ch_features = SEGMENT_NUCLEI.out.features
+
+        //
+        // MODULE: One table row per spot image (count and intensity statistics), published and shown in MultiQC;
+        // runs only when there are spot rows
         //
         SPOTSUMMARY(
             DETECT_SPOTS.out.spots
                 .toSortedList { a, b -> a[0].id <=> b[0].id }
+                .filter { rows -> rows.size() > 0 }
                 .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
         )
-        ch_summary = SPOTSUMMARY.out.tsv
-        ch_analysis_mqc = SPOTSUMMARY.out.mqc
+
+        //
+        // MODULE: One table row per nuclei image (object count, area and intensity statistics), published and shown in MultiQC;
+        // runs only when there are nuclei rows
+        //
+        NUCLEISUMMARY(
+            SEGMENT_NUCLEI.out.features
+                .toSortedList { a, b -> a[0].id <=> b[0].id }
+                .filter { rows -> rows.size() > 0 }
+                .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
+        )
+        ch_summary = SPOTSUMMARY.out.tsv.mix(NUCLEISUMMARY.out.tsv)
+        ch_analysis_mqc = SPOTSUMMARY.out.mqc.mix(NUCLEISUMMARY.out.mqc)
     }
 
     //
@@ -127,12 +160,13 @@ workflow SMFISHQUANT {
     }
 
     emit:
-    io             = ch_io          // channel: [ val(meta), path(io.json) ]
-    spots          = ch_spots       // channel: [ val(meta), path(tsv) ]
-    labels_tif     = ch_labels_tif  // channel: [ val(meta), path(labels.tif) ]
-    labels_zarr    = ch_labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ]
+    io             = ch_io          // channel: [ val(meta), path(io.json) ], spot and nuclei rows
+    spots          = ch_spots       // channel: [ val(meta), path(tsv) ], spot rows
+    labels_tif     = ch_labels_tif  // channel: [ val(meta), path(labels.tif) ], spot and nuclei rows
+    labels_zarr    = ch_labels_zarr // channel: [ val(meta), path(labels.ome.zarr) ], spot and nuclei rows
     overlay        = ch_overlay     // channel: [ val(meta), path(png) ]
-    summary        = ch_summary         // channel: path(spot_summary.tsv)
+    features       = ch_features    // channel: [ val(meta), path(features.tsv) ]
+    summary        = ch_summary         // channel: path(spot_summary.tsv), path(nuclei_summary.tsv)
     multiqc_report = ch_multiqc_report // channel: /path/to/multiqc_report.html
     versions_yml   = ch_collated_versions        // channel: path(software_versions.yml), published to pipeline_info/
     versions       = ch_versions                 // channel: [ path(versions.yml) ]

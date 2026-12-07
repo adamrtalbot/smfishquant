@@ -30,9 +30,9 @@ nextflow_pipeline {
                 // no analysis, so no samples.csv index (samplesheet_zarr.csv lists the converted Zarr)
                 { assert !file("${outputDir}/samples.csv").exists() },
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1".toString(),
-                    "fixture_4496763,${fixture},idr0047,0min,1".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
                 ] },
                 { assert log.contains("--input ${outputDir}/samplesheet_zarr.csv --outdir <results>".toString()) },
                 { assert snapshot(
@@ -59,8 +59,8 @@ nextflow_pipeline {
                 { assert workflow.trace.tasks().size() == 0 },
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("the samplesheet has no raw rows, so there is nothing to convert") },
                 { assert path("${outputDir}/samplesheet_zarr.csv").readLines() == [
-                    'image_id,zarr,dataset,timepoint,replicate',
-                    "fixture_4496763,${fixture},idr0047,0min,1".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis',
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
                 ] }
             )
         }

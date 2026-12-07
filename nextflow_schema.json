@@ -154,6 +154,65 @@
                 }
             }
         },
+        "nuclei_segmentation_options": {
+            "title": "Nuclei segmentation options",
+            "type": "object",
+            "fa_icon": "fas fa-circle-notch",
+            "description": "Parameters of the nuclei segmentation, used only for samplesheet rows whose 'analysis' column is 'nuclei'. Defaults are the values of WorkflowHub workflow 1259 (Nuclei counting with OMERO upload).",
+            "properties": {
+                "nuclei_channel": {
+                    "type": "string",
+                    "default": "Channel 0",
+                    "description": "Channel of the nuclei stain to segment in nuclei rows.",
+                    "help_text": "Matched against the channel labels in the OME-Zarr metadata (omero.channels). bioformats2raw names the channel of a single-channel image 'Channel 0'. `--channel` applies only to spot rows.",
+                    "fa_icon": "fas fa-palette"
+                },
+                "nuclei_z": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Z-plane to segment in nuclei rows, counted from 0.",
+                    "help_text": "Nuclei rows always read a single plane at time point 0; `--z`, `--t` and `--projection` apply only to spot rows.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "nuclei_gaussian_sigma": {
+                    "type": "number",
+                    "default": 3.0,
+                    "exclusiveMinimum": 0,
+                    "description": "Width (sigma, in pixels) of the Gaussian smoothing applied before thresholding.",
+                    "fa_icon": "fas fa-water"
+                },
+                "nuclei_threshold_offset": {
+                    "type": "number",
+                    "default": 0,
+                    "description": "Number added to the Otsu threshold before the mask is made.",
+                    "help_text": "A positive value keeps only brighter pixels as nuclei; a negative value keeps more.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "nuclei_otsu_nbins": {
+                    "type": "integer",
+                    "default": 256,
+                    "minimum": 2,
+                    "description": "Number of histogram bins used to find the Otsu threshold.",
+                    "help_text": "Has an effect only on floating-point planes: for integer planes (such as the uint16 smoothed plane) scikit-image uses one bin per value.",
+                    "fa_icon": "fas fa-chart-bar"
+                },
+                "nuclei_connectivity": {
+                    "type": "integer",
+                    "default": 2,
+                    "enum": [1, 2],
+                    "description": "Which neighbouring pixels join one object: `1` only side neighbours, `2` side and corner neighbours.",
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "nuclei_min_size": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Objects smaller than this many pixels are removed; `0` keeps every object.",
+                    "fa_icon": "fas fa-compress"
+                }
+            }
+        },
         "reference_genome_options": {
             "title": "Reference genome options",
             "type": "object",
@@ -352,6 +411,9 @@
         },
         {
             "$ref": "#/$defs/spot_detection_options"
+        },
+        {
+            "$ref": "#/$defs/nuclei_segmentation_options"
         },
         {
             "$ref": "#/$defs/reference_genome_options"

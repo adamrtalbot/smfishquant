@@ -108,11 +108,15 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    // One row per image, with exactly one of zarr and raw (assets/schema_input.json). nf-schema reads numeric
-    // image IDs as integers, so meta.id is made a string. Locations are strings and are never staged here:
-    // URLs and absolute paths are kept as given, a relative path is resolved against the samplesheet's directory.
+    // One row per image, with exactly one of zarr and raw (assets/schema_input.json), and meta.analysis ('spots'
+    // when the column is absent or empty). nf-schema reads numeric image IDs as integers, so meta.id is made a string,
+    // and gives an empty optional column as [], which is made null (an empty cell in samples.csv, not '[]').
+    // Locations are strings and are never staged here: URLs and absolute paths are kept as given, a relative path
+    // is resolved against the samplesheet's directory.
     def ch_rows = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, zarr, raw -> [ meta + [ id: meta.id.toString() ], zarr, raw ] }
+        .map { meta, zarr, raw ->
+            [ meta.collectEntries { k, v -> [ k, v == [] ? null : v ] } + [ id: meta.id.toString() ], zarr, raw ]
+        }
         .branch { _meta, zarr_value, _raw_value ->
             zarr: zarr_value
             raw: true
