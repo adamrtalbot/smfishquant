@@ -22,6 +22,24 @@
 
 > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
 
+## Workflow and data
+
+- [WorkflowHub workflow 1259](https://doi.org/10.48546/workflowhub.workflow.1259.1)
+
+> Nuclei counting with OMERO upload (Galaxy workflow, BMCV). WorkflowHub, doi: 10.48546/workflowhub.workflow.1259.1. MIT licence. The nuclei analysis follows its image-processing steps.
+
+- [Galaxy image analysis tools (BMCV)](https://github.com/BMCV/galaxy-image-analysis)
+
+> The Galaxy tools `2d_histogram_equalization`, `2d_simple_filter`, `2d_auto_threshold`, `binary2labelimage`, `2d_feature_extraction`, `spot_detection_2d`, `points2labelimage` and `overlay_images`, whose scripts the pipeline modules run.
+
+- [BBBC014](https://bbbc.broadinstitute.org/BBBC014)
+
+> Ljosa V, Sokolnicki KL, Carpenter AE. Annotated high-throughput microscopy image sets for validation. Nat Methods. 2012;9(7):637. doi: 10.1038/nmeth.2083. CC BY 3.0.
+
+- [BBBC014 on Zenodo (record 14205500)](https://zenodo.org/records/14205500)
+
+> Copy of BBBC014 images used by the nuclei analysis example. CC BY 4.0.
+
 ## Software packaging/containerisation tools
 
 - [Anaconda](https://anaconda.com)

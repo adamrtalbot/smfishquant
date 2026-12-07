@@ -63,7 +63,6 @@ Store the ingested study under `s3://scidev-playground-permanent/smfishquant/idr
 - nf-core conventions and template layout: nf-schema parameter schema and samplesheet validation, `test` and `test_full` profiles, modules under `modules/` with `meta.yml`, nf-test for modules, subworkflows and the pipeline, linting with `nextflow lint` and nf-core tools where they apply. Use nf-core modules where their command and contract fit.
 - Pin tool versions. Containers must be public, for example built through Seqera Containers or Wave from conda packages.
 - Target Nextflow 26.04.
-- The pipeline is hosted at github.com/adamrtalbot/smfishquant. It follows nf-core conventions and is not an nf-core pipeline release.
 
 ## Verification
 
