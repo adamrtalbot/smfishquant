@@ -1,0 +1,49 @@
+{
+    "BBBC014 image85 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        "image85.features.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,0e1910ca7c94def090849883ea08c1e3"
+                ],
+                "features": [
+                    [
+                        {
+                            "id": "image85"
+                        },
+                        "image85.features.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0e1910ca7c94def090849883ea08c1e3"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:25:50.12348287",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "BBBC014 image85 - features TSV equals Galaxy output": {
+        "content": [
+            {
+                "versions": [
+                    "versions.yml:md5,dfb59070ba210ba924423dbe386cc24c"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-07T20:25:35.143490166",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
