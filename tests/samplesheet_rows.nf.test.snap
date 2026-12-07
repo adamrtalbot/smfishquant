@@ -25,11 +25,11 @@
                     "scikit-image": "0.21.0"
                 },
                 "OMEZARR_READPLANE": {
-                    "fsspec": "2025.3.0",
-                    "numpy": "2.2.4",
-                    "python": "3.12.9",
-                    "tifffile": "2025.3.30",
-                    "zarr": "2.18.7"
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
                 },
                 "SPOTSUMMARY": {
                     "python": "3.9.23"
@@ -90,11 +90,11 @@
                     "scikit-image": "0.21.0"
                 },
                 "OMEZARR_READPLANE": {
-                    "fsspec": "2025.3.0",
-                    "numpy": "2.2.4",
-                    "python": "3.12.9",
-                    "tifffile": "2025.3.30",
-                    "zarr": "2.18.7"
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
                 },
                 "SPOTSUMMARY": {
                     "python": "3.9.23"

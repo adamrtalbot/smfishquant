@@ -52,6 +52,7 @@ nextflow_process {
                 { assert io.bytes_read_chunks == chunk_bytes },
                 { assert io.channel_label == '5-TMR' && io.channel_index == 1 && io.z == 10 && io.projection == 'none' },
                 { assert io.dtype == 'uint16' && io.pixel_sizes.z.size == 0.20000000000000018 },
+                { assert io.zarr_format == 2 && io.ngff_version == '0.4' && io.source_shards == null },
                 { assert snapshot(
                     process.out.tif,
                     process.out.findAll { key, val -> key == 'versions' }
@@ -158,6 +159,80 @@ nextflow_process {
                 { assert process.failed },
                 { assert process.stdout.any { it.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") } ||
                          process.errorReport.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") }
+            )
+        }
+    }
+
+    test("fixture v3 (OME-Zarr 0.5, sharded) - TMR - z10") {
+
+        // tests/data/fixture_v3.ome.zarr holds the same pixels as fixture.ome.zarr, stored as Zarr v3 with
+        // shards of 5 z-planes (inner chunk 1 plane). z=10 is inner chunk 0 of shard 0/c/1/2/0/0.
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_v3_TMR_z10' ], "${projectDir}/tests/data/fixture_v3.ome.zarr" ]
+                input[1] = 'TMR'
+                input[2] = 10
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            def tiffPixels = { p ->
+                def img = ImageIO.read(new File(p.toString()))
+                assert img != null : "javax.imageio could not read ${p}"
+                def r = img.getRaster()
+                [r.getWidth(), r.getHeight(), r.getSampleModel().getDataType(), r.getPixels(0, 0, r.getWidth(), r.getHeight(), (int[]) null)]
+            }
+            def zarr = new File("${projectDir}/tests/data/fixture_v3.ome.zarr")
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            def shard = '0/c/1/2/0/0'
+            // bytes stored for the whole level-0 array (all shards plus its zarr.json)
+            def level0_bytes = 0L
+            new File(zarr, '0').eachFileRecurse(groovy.io.FileType.FILES) { level0_bytes += it.length() }
+            assertAll(
+                { assert process.success },
+                // same file as the Zarr v2 test (md5 in that test's snapshot) and pixel-equal to the raw z=10 plane
+                { assert path(process.out.tif[0][1].toString()).md5 == '00b924b32bd903de8e728cab0e6f6a88' },
+                { assert tiffPixels(process.out.tif[0][1]) == tiffPixels("${projectDir}/tests/data/expected/fixture_TMR_z10_raw.tif") },
+                { assert io.zarr_format == 3 && io.ngff_version == '0.5' },
+                { assert io.source_shards == [c: 1, z: 5, y: 256, x: 256] && io.source_chunks == [c: 1, z: 1, y: 256, x: 256] },
+                // metadata, then the shard index (last 84 bytes) and one inner-chunk byte range of one shard
+                { assert io.keys_fetched*.key == ['zarr.json', '0/zarr.json', shard, shard] },
+                { assert io.keys_fetched[2].range == [suffix: 84] && io.keys_fetched[2].bytes == 84 },
+                { assert io.keys_fetched[3].range.start == 0 && io.keys_fetched[3].bytes == io.keys_fetched[3].range.end },
+                { assert io.chunk_keys == [shard] && io.keys_missing == [] },
+                { assert io.bytes_read_chunks < new File(zarr, shard).length() },
+                { assert io.bytes_read == io.keys_fetched.sum { it.bytes } },
+                { assert io.bytes_read < level0_bytes }
+            )
+        }
+    }
+
+    test("unsupported NGFF version 0.3 fails with the supported versions") {
+
+        when {
+            process {
+                """
+                // a tiny Zarr v2 image group whose multiscales declare NGFF 0.3; the reader stops at its .zattrs
+                def group = file("${launchDir}/ngff_0.3.ome.zarr")
+                group.mkdirs()
+                group.resolve('.zattrs').text = '{"multiscales": [{"version": "0.3", "axes": ["c", "z", "y", "x"], "datasets": [{"path": "0"}]}]}'
+                input[0] = [ [ id:'ngff_0.3' ], group.toString() ]
+                input[1] = 'TMR'
+                input[2] = 0
+                input[3] = 'none'
+                """
+            }
+        }
+
+        then {
+            def msg = "unsupported OME-Zarr (NGFF) version '0.3'"
+            def supported = "supported NGFF versions: 0.4 (Zarr v2), 0.5 (Zarr v3)"
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains(msg) && process.errorReport.contains(supported) }
             )
         }
     }
