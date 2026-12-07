@@ -8,8 +8,11 @@
 // stalled at 0 bytes for 10 x 60 s before failing (blackholed port 80), with no readable message.
 // The diagnosis recommends https, one connection per file, a ~30 s connect and ~60 s stall
 // timeout, 2-3 attempts, and a log of the resolved address and the stage that failed. The script
-// is Python standard library only, because curl/wget --retry cannot retry HTTP 421 without also
-// retrying 404 (--retry-all-errors), so they would need a shell wrapper anyway.
+// is Python standard library only. nf-core/modules wget (WGET) was not used: it writes `-O -` to
+// stdout, so it cannot resume a .part file; wget 1.21.4 retries a body shorter than Content-Length
+// and exits 4 for it, the same code as a transient give-up, so a size mismatch cannot be permanent;
+// and --waitretry is a linear wait with no jitter. curl --retry does not retry HTTP 421, and
+// --retry-all-errors also retries 403/404.
 //
 // Exit codes: 75 = transient failure on every attempt (worth a task retry), 66 = permanent
 // (403/404, size mismatch, FTP 5xx; do not retry), 64 = bad URL or ext.args.

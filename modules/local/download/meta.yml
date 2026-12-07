@@ -25,11 +25,13 @@ description: |
   The diagnosis recommends https, one connection per file, a ~30 s connect and ~60 s stall timeout,
   2-3 attempts, and logging the resolved address and the stage that timed out; the defaults
   follow it. Alternatives not chosen: aria2 (multi-connection splitting cannot help a stream that
-  moves 0 bytes, and its retry gives no per-stage message); curl or wget with `--retry` (neither
-  retries HTTP 421, and curl `--retry-all-errors` also retries 403/404, so a wrapper loop and an
-  exit-code table would be needed anyway, written in bash inside a Nextflow template); lftp (a
-  larger mirroring client whose retry settings are FTP-oriented and harder to classify by HTTP
-  status). The script uses only the Python standard library (http.client, ssl, ftplib).
+  moves 0 bytes, and its retry gives no per-stage message); nf-core/modules wget (WGET, wget
+  1.21.4: it writes `-O -` to stdout, so it cannot resume a `.part` file; it retries a body
+  shorter than Content-Length and exits 4, the same code as a transient give-up, so a size
+  mismatch cannot be treated as permanent; and `--waitretry` waits linearly with no exponential
+  backoff or jitter); curl `--retry` (it does not retry HTTP 421, and `--retry-all-errors` also
+  retries 403/404); lftp (a larger mirroring client whose retry settings are FTP-oriented and
+  harder to classify by HTTP status). The script uses only the Python standard library (http.client, ssl, ftplib).
 keywords:
   - download
   - http
