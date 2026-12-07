@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_featureextraction"
+description: Per-object features (label, mean intensity, area, perimeter, major axis length) of a label image, as the Galaxy tool 2d_feature_extraction 0.18.1+galaxy0
+keywords:
+  - image analysis
+  - feature extraction
+  - regionprops
+  - nuclei
+tools:
+  - "galaxy-image-analysis":
+      description: "Galaxy tool 2d_feature_extraction (scikit-image regionprops) from BMCV/galaxy-image-analysis"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://github.com/BMCV/galaxy-image-analysis/tree/master/tools/2d_feature_extraction"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - labels:
+        type: file
+        description: Label image, one integer per object
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+    - raw_plane:
+        type: file
+        description: Raw intensity plane used for the mean intensity
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  features:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.features.tsv":
+          type: file
+          description: Tab-separated table, one row per object (columns label, mean_intensity, area, perimeter, major_axis_length)
+          pattern: "*.features.tsv"
+          ontologies:
+            - edam: "http://edamontology.org/format_3475" # TSV
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
