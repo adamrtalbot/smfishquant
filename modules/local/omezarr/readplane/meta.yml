@@ -59,6 +59,12 @@ input:
       description: |
         0-based z index (the OME-Zarr z index). Ignored when
         `projection` is `max`. Out of range fails with the valid range.
+  - t:
+      type: integer
+      description: |
+        0-based time point, read from images with a `t` axis (also for `projection` `max`, which
+        projects over z at this time point). Out of range fails with the valid range. An image
+        without a `t` axis accepts only 0 and fails with a message otherwise.
   - projection:
       type: string
       description: "`none` (read plane `z`) or `max` (maximum projection over all z)"
@@ -86,8 +92,8 @@ output:
       - "${prefix}.io.json":
           type: file
           description: |
-            Sidecar with the source URL, Zarr format (2 or 3), NGFF version, level path, channel (requested, label, index), z or
-            projection, source shape and chunks, dtype, pixel sizes (scale and unit per z/y/x
+            Sidecar with the source URL, Zarr format (2 or 3), NGFF version, level path, channel (requested, label, index), t (the time point; null for
+            images without a t axis), z or projection, source shape and chunks, dtype, pixel sizes (scale and unit per z/y/x
             from the level-0 coordinateTransformations), every key fetched with its byte count
             (and byte range for partial reads of shards), the chunk (or shard) keys, the shard
             shape for sharded arrays, missing keys and total bytes read.

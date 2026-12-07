@@ -87,6 +87,14 @@
                     "description": "Z-plane to analyse. Ignored when `projection` is `max`.",
                     "fa_icon": "fas fa-arrows-alt-v"
                 },
+                "t": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Time point to analyse, counted from 0, for images with a t axis.",
+                    "help_text": "Applies to the single z-plane and to the maximum projection (which is over z at this time point). An image without a t axis accepts only 0; any other value fails the task with 'image has no t axis; --t must be 0'. A value past the last time point fails with the valid range.",
+                    "fa_icon": "fas fa-clock"
+                },
                 "projection": {
                     "type": "string",
                     "default": "none",

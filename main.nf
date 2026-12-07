@@ -54,6 +54,7 @@ workflow ADAMRTALBOT_SMFISHQUANT {
         samplesheet,
         params.channel,
         params.z,
+        params.t,
         params.projection,
         params.multiqc_config,
         params.multiqc_logo,

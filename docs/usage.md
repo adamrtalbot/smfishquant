@@ -153,6 +153,7 @@ The [parameter reference](../nextflow_schema.json) lists every parameter. These 
 
 - `--channel` (default `TMR`): the channel to analyse. It matches the OME-Zarr channel label exactly, or the label without a leading number and dash, so `TMR` selects `5-TMR`.
 - `--z` (default `10`): the z-plane to analyse, counted from 0.
+- `--t` (default `0`): the time point to analyse, counted from 0, for images with a `t` axis. It applies to the single z-plane and to the maximum projection. An image without a `t` axis accepts only `0`.
 - `--projection max`: analyse the maximum projection over all z-planes instead. The pipeline then ignores `--z`.
 
 ### Spot detection

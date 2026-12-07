@@ -23,6 +23,7 @@ workflow SMFISHQUANT {
     ch_samplesheet // channel: [ val(meta), val(zarr) ], zarr is a URL or path string, never staged
     channel_label  // string: channel to analyse, e.g. 'TMR'
     z_index        // integer: 0-based z-plane, used when projection is 'none'
+    t_index        // integer: 0-based time point
     projection     // string: 'none' or 'max'
     multiqc_config
     multiqc_logo
@@ -47,7 +48,7 @@ workflow SMFISHQUANT {
         //
         // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
         //
-        DETECT_SPOTS(ch_samplesheet, channel_label, z_index, projection)
+        DETECT_SPOTS(ch_samplesheet, channel_label, z_index, t_index, projection)
         ch_io = DETECT_SPOTS.out.io
         ch_spots = DETECT_SPOTS.out.spots
         ch_labels_tif = DETECT_SPOTS.out.labels_tif

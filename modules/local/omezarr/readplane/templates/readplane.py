@@ -26,6 +26,7 @@ from zarr.storage import FsspecStore, LocalStore, WrapperStore
 ZARR_URL = "${zarr_url}".rstrip("/")
 CHANNEL = "${channel}"
 Z_RAW = "${z}"
+T_RAW = "${t}"
 PROJECTION = "${projection}"
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
@@ -227,7 +228,20 @@ def main():
     arr = zarr.open_array(store=store, path=level0["path"], mode="r", zarr_format=zarr_format)
     shape = dict(zip(axes, arr.shape))
     nz = shape["z"]
-    lead = tuple(c if ax == "c" else 0 for ax in axes[:-3])  # other leading axes (e.g. t) at 0
+    if "t" in axes:
+        try:
+            t = int(T_RAW)
+        except ValueError:
+            fail(f"t must be an integer, got '{T_RAW}'")
+        nt = shape["t"]
+        if not 0 <= t < nt:
+            fail(f"t={t} out of range; valid t (0-based): 0-{nt - 1}")
+    else:
+        t = None
+        if T_RAW != "0":
+            fail("image has no t axis; --t must be 0")
+    # c and t select the channel and time point; any other leading axis stays at index 0
+    lead = tuple(c if ax == "c" else t if ax == "t" else 0 for ax in axes[:-3])
 
     if PROJECTION == "none":
         try:
@@ -246,9 +260,9 @@ def main():
     tifffile.imwrite(f"{PREFIX}.tif", plane, photometric="minisblack")
 
     scale = None
-    for t in level0.get("coordinateTransformations", []):
-        if t.get("type") == "scale":
-            scale = dict(zip(axes, t["scale"]))
+    for transform in level0.get("coordinateTransformations", []):
+        if transform.get("type") == "scale":
+            scale = dict(zip(axes, transform["scale"]))
     units = {a["name"]: a.get("unit", a.get("units")) for a in ms.get("axes", []) if isinstance(a, dict)}
     pixel_sizes = {ax: {"size": (scale or {}).get(ax), "unit": units.get(ax)} for ax in ("z", "y", "x")}
 
@@ -266,6 +280,7 @@ def main():
         "channel_label": labels[c],
         "channel_index": c,
         "projection": PROJECTION,
+        "t": t,
         "z": z,
         "z_base": 0,
         "source_shape": dict(zip(axes, arr.shape)),

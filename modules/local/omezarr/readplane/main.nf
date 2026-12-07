@@ -14,6 +14,8 @@ process OMEZARR_READPLANE {
     // omero.channels[].label, e.g. '5-TMR'; 'TMR' matches '5-TMR' (leading '<digits>-' ignored)
     val z
     // 0-based z index; ignored when projection is 'max'
+    val t
+    // 0-based time point; images without a t axis accept only 0
     val projection
 
     output:
