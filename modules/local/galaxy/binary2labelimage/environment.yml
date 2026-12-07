@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # Galaxy binary2labelimage 0.5+galaxy0 pins scikit-image 0.14.2, python 3.7, numpy 1.15.4, pillow 5.3.0.
+  # ome-zarr cannot install beside python 3.7, so newer pins are used (the same set as points2labelimage,
+  # so both modules share one Wave container). The label TIFF pixels are tested to equal the Galaxy output.
+  - conda-forge::python=3.9
+  - conda-forge::scikit-image=0.21
+  - conda-forge::numpy=1.26.4
+  - conda-forge::pandas=1.2.4
+  - conda-forge::tifffile=2024.6.18
+  - bioconda::giatools=0.3.1
+  - conda-forge::scipy=1.13.1
+  - conda-forge::zarr=2.18
+  - conda-forge::ome-zarr=0.9.0

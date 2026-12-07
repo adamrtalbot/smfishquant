@@ -1,0 +1,81 @@
+name: "galaxy_binary2labelimage"
+description: Label the connected components of a binary image, as Galaxy binary2labelimage 0.5+galaxy0 (mode cca) does, and write the result as a TIFF and as a standalone label OME-Zarr that records its source image
+keywords:
+  - label image
+  - connected components
+  - ome-zarr
+  - imaging
+tools:
+  - "binary2labelimage":
+      description: "Galaxy image analysis tool that labels the connected components of a binary image (BMCV/galaxy-image-analysis, commit f2f372c, vendored)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://github.com/BMCV/galaxy-image-analysis/tree/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/binary2labelimage"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis"
+      licence: ["MIT"]
+      identifier: ""
+  - "zarr":
+      description: "Chunked, compressed N-dimensional array storage (zarr v2), used to write the NGFF 0.4 metadata"
+      homepage: "https://github.com/zarr-developers/zarr-python"
+      documentation: "https://zarr.readthedocs.io"
+      licence: ["BSD-2-Clause"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the sample information, e.g. `[ id:'sample1' ]`. Optional keys, recorded
+          in the OME-Zarr `.zattrs` under `smfishquant:source`: `source_url` (source OME-Zarr URL),
+          `image_id`, `channel` (channel label), `z` (z index or `max`), and `pixel_size`
+          (`"y,x"` physical pixel size of the source, if it has one).
+    - binary:
+        type: file
+        description: 2D binary image; every pixel above 0 is foreground
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  labels_tif:
+    - - meta:
+          type: map
+          description: Groovy Map with the sample information
+      - "*.labels.tif":
+          type: file
+          description: uint16 label image, objects numbered from 1 in skimage label order
+          pattern: "*.labels.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  labels_zarr:
+    - - meta:
+          type: map
+          description: Groovy Map with the sample information
+      - "*.labels.ome.zarr":
+          type: directory
+          description: Standalone NGFF 0.4 label image (axes yx) with an `image-label` block and a `smfishquant:source` block
+          pattern: "*.labels.ome.zarr"
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file with the versions of the Galaxy tool script, zarr and ome-zarr, written at runtime from the container
+        pattern: "versions.yml"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+
+# Parameters (task.ext):
+#   connectivity: 1 or 2, default 2 (skimage default, full connectivity, as Galaxy)
+#   min_size: remove objects smaller than this many pixels before labelling, default 0 (off, as Galaxy)
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
