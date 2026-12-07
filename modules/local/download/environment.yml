@@ -1,8 +1,0 @@
----
-# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
-channels:
-  - conda-forge
-dependencies:
-  # the download script uses only the Python standard library; procps provides ps for task metrics
-  - conda-forge::procps-ng=4.0.4
-  - conda-forge::python=3.12.9

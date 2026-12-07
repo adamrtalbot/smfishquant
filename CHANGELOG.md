@@ -24,7 +24,6 @@ Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://n
 - `test_full` profile: two public idr0047 raw images, no credentials needed; optional `test_full_idr0047` profile for all 337 converted images in a private bucket
 - Samplesheet of the 337 idr0047 raw images (`assets/samplesheet_idr0047_raw.csv`)
 - Usage section on where the OME-Zarr can live (local, S3, HPC, Kubernetes)
-- `DOWNLOAD` local module: copies one `http(s)://` or `ftp://` URL in a task over a single connection, with bounded retry (exponential backoff and jitter) on transient errors, resume of a partial file, a Content-Length size check, and distinct exit codes for transient (75) and permanent (66) failures; not wired into the pipeline yet
 
 ### `Changed`
 
