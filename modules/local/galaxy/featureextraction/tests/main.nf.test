@@ -1,0 +1,58 @@
+nextflow_process {
+
+    name "Test Process GALAXY_FEATUREEXTRACTION"
+    script "../main.nf"
+    process "GALAXY_FEATUREEXTRACTION"
+
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "galaxy"
+    tag "galaxy/featureextraction"
+
+    // The expected TSV was made by the Galaxy tool's own script (tests/data/make_expected.sh) from the same
+    // labels and raw plane, so the file is compared byte for byte (md5).
+    test("BBBC014 image85 - features TSV equals Galaxy output") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'image85' ],
+                    file("${projectDir}/tests/data/expected_nuclei/image85_labels.tif", checkIfExists: true),
+                    file("${projectDir}/tests/data/expected_nuclei/image85_raw.tif", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.features[0][1]).md5 == path("${projectDir}/tests/data/expected_nuclei/image85_features.tsv").md5
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+        }
+    }
+
+    test("BBBC014 image85 - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'image85' ],
+                    file("${projectDir}/tests/data/expected_nuclei/image85_labels.tif", checkIfExists: true),
+                    file("${projectDir}/tests/data/expected_nuclei/image85_raw.tif", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}
