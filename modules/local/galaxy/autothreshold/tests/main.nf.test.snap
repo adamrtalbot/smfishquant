@@ -62,5 +62,22 @@
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
         }
+    },
+    "BBBC014 image85 Gaussian plane - otsu_nbins 4 - float32 crop - binary": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "image85"
+                    },
+                    "image85.tif:md5,792bb17c8063ff4614a8b5c82a78e295"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-07T20:19:31.859005575",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
     }
 }

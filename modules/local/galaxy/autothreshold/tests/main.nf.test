@@ -32,19 +32,21 @@ nextflow_process {
         }
     }
 
-    test("BBBC014 image85 Gaussian plane - otsu_nbins 8 - binary") {
+    test("BBBC014 image85 Gaussian plane - otsu_nbins 4 - float32 crop - binary") {
 
         config "./nbins.config"
 
         when {
             process {
                 """
-                input[0] = [ [ id:'image85' ], file("${projectDir}/tests/data/expected_nuclei/image85_gaussian.tif", checkIfExists: true) ]
+                input[0] = [ [ id:'image85' ], file("${projectDir}/tests/data/expected_nuclei/image85_gaussian_crop_f32.tif", checkIfExists: true) ]
                 """
             }
         }
 
         then {
+            // On this crop 256 bins give 23,476 foreground pixels and 4 bins give 31,769 (measured with the
+            // module's container), so the snapshot changes if otsu_nbins is ignored.
             assert process.success
             assert snapshot(process.out.binary).match()
         }
