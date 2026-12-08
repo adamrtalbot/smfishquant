@@ -54,7 +54,7 @@ with open(f"{PREFIX}.tsv", "w", newline="") as fh:
     w.writerow(COLUMNS)
     w.writerows(table)
 
-# MultiQC custom content: one row per plane, the sample name is the plane's id (<image_id>_<plane>), unique per plane
+# MultiQC custom content: one row per plane, the sample name is the plane's id (meta.id), unique per plane
 header = """# id: 'nuclei_summary'
 # section_name: 'Nuclei summary'
 # description: 'Nuclei segmented per image: object count, area (pixels) and mean intensity per object.'
