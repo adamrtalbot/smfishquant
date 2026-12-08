@@ -14,28 +14,63 @@
 
 ## Introduction
 
-**adamrtalbot/smfishquant** counts single-molecule RNA FISH (smFISH) spots and segments nuclei in microscopy images. It is for imaging scientists and core facilities who need per-image counts across many images, such as the 337 images of the IDR study idr0047. The pipeline reads each image from OME-Zarr, a chunked format that can sit in object storage, and fetches only the chunks of the one plane it analyses. It can also convert raw microscope images to OME-Zarr first. It runs the code of the Galaxy image analysis tools, so its results match Galaxy's.
+**adamrtalbot/smfishquant** finds and counts single-molecule RNA FISH (smFISH) spots in microscopy images, and segments and counts nuclei. Each samplesheet row picks one of the two analyses. It reads each image from OME-Zarr, a chunked format that can sit in object storage, and fetches only the chunks of the one plane it analyses. The spot detection does the same steps as the Galaxy Training Network tutorial "2D spot detection", and the nuclei segmentation the same steps as WorkflowHub workflow 1259, with the same Galaxy tool code.
+
+It is for imaging scientists and core facilities who count transcripts per cell or per image across many images, such as the 337 images of the IDR study idr0047.
+
+You give it a samplesheet. Each row is one image: an OME-Zarr location (a local path, `s3://`, `gs://` or `https://`), or a raw microscope image that the pipeline first converts to OME-Zarr. One samplesheet can mix both.
+
+You get back, for each spot image, a spot table, a label image (TIFF and OME-Zarr) and an overlay PNG with the spots outlined. For each nuclei image you get a label image of the nuclei and a table of per-nucleus features. The run also writes one summary table per analysis with a row per image, a MultiQC report, and `samplesheet_zarr.csv`, which a later run can use as `--input`.
 
 <img src="docs/images/smfishquant_metro_map.svg" alt="Metro map of smfishquant: convert raw images (copy URLs, convert to OME-Zarr, write samplesheet_zarr.csv), then read a plane and run CLAHE, then spot detection (find, label, overlay) and nuclei segmentation (smooth, threshold, label, measure), then spot and nuclei tables and a MultiQC report with samples.csv." width="100%">
+
+The map is drawn from docs/images/smfishquant_metro_map.mmd (nf-metro 3.3.0). Regenerate it with `pip install nf-metro==3.3.0` and then:
+
+```bash
+nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant_metro_map.svg
+```
+
+1. Convert raw images (rows with a `raw` column):
+   1. Copy files at `http(s)://` or `ftp://` URLs ([`wget`](https://www.gnu.org/software/wget/)). Files at `s3://` URLs or local paths are read in place.
+   2. Convert each image to OME-Zarr ([`bioformats2raw`](https://github.com/glencoesoftware/bioformats2raw)).
+2. Detect spots in every image whose `analysis` is `spots` (the default):
+   1. Read one plane (a channel at one z position, or the maximum over z) from the OME-Zarr.
+   2. Equalise its contrast with CLAHE (Galaxy `2d_histogram_equalization`).
+   3. Detect spots (Galaxy `spot_detection_2d`).
+   4. Draw a label image from the spots (Galaxy `points2labelimage`).
+   5. Outline the spots on the CLAHE plane (Galaxy `overlay_images`).
+3. Segment nuclei in every image whose `analysis` is `nuclei`:
+   1. Read one plane from the OME-Zarr.
+   2. Equalise its contrast with CLAHE (Galaxy `2d_histogram_equalization`).
+   3. Smooth it with a Gaussian filter (Galaxy `2d_simple_filter`).
+   4. Threshold it with Otsu's method (Galaxy `2d_auto_threshold`).
+   5. Label the connected objects (Galaxy `binary2labelimage`).
+   6. Measure each object (Galaxy `2d_feature_extraction`).
+4. Report: one summary table of spot counts and intensities, one of nuclei counts and sizes, and a MultiQC report ([`MultiQC`](http://multiqc.info/)).
+
+With `--convert_only`, the pipeline stops after step 1 and writes `samplesheet_zarr.csv`.
 
 ## Quick start
 
 1. Install [Nextflow](https://www.nextflow.io/docs/latest/getstarted.html#installation) (26.04 or later) and [Docker](https://docs.docker.com/engine/installation/).
-2. Run the `test` profile. It reads a small OME-Zarr that ships with the pipeline and needs no image downloads:
+2. Run the test profile. It uses a small image in the repository and needs no image downloads:
 
    ```bash
-   nextflow run adamrtalbot/smfishquant -r <release> -profile test,docker --outdir results
+   nextflow run adamrtalbot/smfishquant -profile test,docker --outdir ./results
    ```
 
-   From a checkout of the repository, use `nextflow run .` instead.
+3. Open `results/multiqc/multiqc_report.html` and `results/summary/spot_summary.tsv`. Then run your own samplesheet, as shown below.
 
-3. Open `results/multiqc/multiqc_report.html` and `results/samples.csv`.
+See [docs/usage.md](docs/usage.md) for every option and [docs/output.md](docs/output.md) for every output file.
 
-To also try the public `test_full` profile, which downloads two idr0047 raw images (about 0.84 GB each), use `-profile test_full,docker`.
+## Usage
 
-## What comes in
+> [!NOTE]
+> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-A samplesheet with one row per image. Each row has exactly one of `zarr` (an OME-Zarr location: a local path, `s3://` or `https://`) or `raw` (a raw microscope image that the pipeline converts to OME-Zarr first). The optional `analysis` column is `spots` (the default) or `nuclei`.
+First, prepare a samplesheet with one row per image:
+
+`samplesheet.csv`:
 
 ```csv
 image_id,zarr,raw,dataset,timepoint,replicate,analysis
@@ -44,36 +79,48 @@ Exp1_rep1_10min_im1,,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeas
 image85-H-01-00,,https://zenodo.org/records/14205500/files/image85-H-01-00.tif,bbbc014,,,nuclei
 ```
 
+Each row has exactly one of `zarr` (analyse) and `raw` (convert, then analyse). The optional `analysis` column is `spots` (the default) or `nuclei`.
+
+See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets. The OME-Zarr can be a local path, an `https://`, `s3://` or `gs://` URL, an HPC shared directory or a Kubernetes PVC: see [Where the OME-Zarr can live](docs/usage.md#where-the-ome-zarr-can-live).
+
+Now, you can run the pipeline using:
+
 ```bash
-nextflow run adamrtalbot/smfishquant -r <release> -profile docker --input samplesheet.csv --outdir results
+nextflow run adamrtalbot/smfishquant \
+   -profile <docker/singularity/.../institute> \
+   --input samplesheet.csv \
+   --outdir <OUTDIR>
 ```
 
-[docs/usage.md](docs/usage.md) describes the columns, where the OME-Zarr can live and the main parameters. Give pipeline parameters on the command line or with `-params-file`, not in a `-c` config file.
+> [!WARNING]
+> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
-## The two analyses
+For more details and further functionality, please refer to the [usage documentation](docs/usage.md) and the [parameter documentation](nextflow_schema.json).
 
-**Spot detection** reads one plane of each image (a channel at one z position, or the maximum over z) and equalises its contrast with CLAHE. It then detects spots with a Laplacian-of-Gaussian filter, draws a label image from them and outlines them on an overlay. It follows the Galaxy Training Network tutorial "2D spot detection".
+## Pipeline output
 
-**Nuclei segmentation** reads one plane, equalises its contrast and smooths it with a Gaussian filter. It then thresholds the plane with Otsu's method, labels the connected objects and measures each one. It follows WorkflowHub workflow 1259.
+Each analysed image gets a folder `<outdir>/<image_id>/` with its spot table or nuclei features, label image (TIFF and OME-Zarr), overlay (spots only) and plane-reader record. `<outdir>/samples.csv` lists one row per analysed image with its samplesheet metadata, the OME-Zarr it was read from and the absolute paths of its result files. `<outdir>/summary/spot_summary.tsv`, `<outdir>/summary/nuclei_summary.tsv` and the MultiQC report summarise the run.
 
-## What comes out
+For more details about the output files and reports, see the [output documentation](docs/output.md).
 
-Each analysed image gets a folder `results/<image_id>/` with its spot table or nuclei features, label images (TIFF and OME-Zarr) and, for spot detection, an overlay PNG. A run also writes:
+## Credits
 
-- `samples.csv`: one row per image with its metadata and the paths of its result files.
-- `summary/spot_summary.tsv` and `summary/nuclei_summary.tsv`: one row per image.
-- `multiqc/multiqc_report.html`: the MultiQC report.
-- `samplesheet_zarr.csv`: the converted OME-Zarr locations, which a later run can read as `--input`.
+adamrtalbot/smfishquant was originally written by Pipeline Factory.
 
-With `--convert_only`, the pipeline converts raw rows, writes `samplesheet_zarr.csv` and stops.
+## Contributions and Support
 
-## Documentation
+If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
 
-- [docs/usage.md](docs/usage.md): samplesheet, parameters, executors and troubleshooting.
-- [docs/output.md](docs/output.md): every output file.
-- Parameters: run `nextflow run adamrtalbot/smfishquant -r <release> --help`, or read [nextflow_schema.json](nextflow_schema.json).
-- [Known limits](docs/usage.md#known-limits): what the pipeline does not do, and how its counts compare with published ones.
-- [CITATIONS.md](CITATIONS.md): references for the tools and data.
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): how to contribute.
+For further information or help, don't hesitate to open an issue at [github.com/adamrtalbot/smfishquant/issues](https://github.com/adamrtalbot/smfishquant/issues).
 
-Open an issue at [github.com/adamrtalbot/smfishquant/issues](https://github.com/adamrtalbot/smfishquant/issues) for questions and bug reports.
+## Citations
+
+An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
+
+You can cite the `nf-core` publication as follows:
+
+> **The nf-core framework for community-curated bioinformatics pipelines.**
+>
+> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
+>
+> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).

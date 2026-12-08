@@ -3,9 +3,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     adamrtalbot/smfishquant
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    smFISH spot detection and nuclei segmentation on OME-Zarr images (a Nextflow port of the Galaxy
-    Training Network '2D spot detection' workflow). Each samplesheet row is an OME-Zarr or a raw image,
-    which is converted to OME-Zarr first.
     Github : https://github.com/adamrtalbot/smfishquant
 ----------------------------------------------------------------------------------------
 */
@@ -29,7 +26,7 @@ include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfi
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-// Unused template leftover: this pipeline needs no FASTA file, and `--genome` has no effect on a run
+// Unused template leftover: the pipeline needs no FASTA file
 params.fasta = getGenomeAttribute('fasta')
 
 /*

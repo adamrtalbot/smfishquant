@@ -5,19 +5,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v1.0.0 - [2026-12-03]
 
-First release of adamrtalbot/smfishquant. It counts single-molecule RNA FISH spots and segments nuclei in microscopy images that it reads from OME-Zarr.
+Initial release of adamrtalbot/smfishquant, created with the [nf-core](https://nf-co.re/) template.
 
 ### `Added`
 
-- Spot detection, following the Galaxy Training Network tutorial "2D spot detection": read one plane (a channel at one z position, or the maximum over z), CLAHE, Laplacian-of-Gaussian spot detection, a label image and an overlay for each image. The pipeline runs the code of the Galaxy tools from BMCV galaxy-image-analysis.
-- Nuclei segmentation, following WorkflowHub workflow 1259: CLAHE, Gaussian filter, Otsu threshold, connected-component labelling and per-nucleus features for each image.
-- A samplesheet with one row per image. Each row has one of `zarr` (an OME-Zarr location: local path, `s3://` or `https://`) or `raw` (a raw image that the pipeline converts to OME-Zarr first), and an optional `analysis` column (`spots` or `nuclei`). One samplesheet can mix both.
-- Reads only the chunks of the plane it analyses, and logs the bytes read.
-- Conversion of raw images with `bioformats2raw`, after copying remote files with `wget`.
-- `--convert_only` stops after conversion. Every run writes `samplesheet_zarr.csv`, which a later run can use as `--input`.
-- Workflow outputs: one folder per image, `samples.csv`, `summary/spot_summary.tsv`, `summary/nuclei_summary.tsv` and a MultiQC report.
-- Profiles `test` (offline, a small OME-Zarr in the repository) and `test_full` (two public idr0047 raw images), and a samplesheet of the 337 idr0047 raw images.
-
-### Known limits
-
-The pipeline analyses one plane per image per run. Spot counts correlate only moderately with the published idr0047 mRNA counts. It has run locally and on AWS, and not on other schedulers. See [Known limits](docs/usage.md#known-limits) for the full list.
+- Spot detection per image (`DETECT_SPOTS`): plane reading from OME-Zarr (`OMEZARR_READPLANE`), CLAHE, LoG spot detection, label image and overlay, reproducing the Galaxy "2D spot detection" tools; per-image outputs under `<outdir>/<image_id>/`
+- Nuclei segmentation (`SEGMENT_NUCLEI`), chosen per samplesheet row by the optional `analysis` column (`spots`, the default, or `nuclei`): CLAHE, Gaussian filter, Otsu threshold, connected-component labelling and per-object features, following WorkflowHub workflow 1259. The OMERO upload and annotation steps and ImageJ Analyze Particles are not reproduced.
+- Parameters `--nuclei_channel` (`Channel 0`), `--nuclei_z` (0), `--nuclei_gaussian_sigma` (3.0), `--nuclei_threshold_offset` (0), `--nuclei_otsu_nbins` (256), `--nuclei_connectivity` (2) and `--nuclei_min_size` (0)
+- Per-image nuclei outputs `<image_id>.labels.tif`, `<image_id>.labels.ome.zarr` and `<image_id>.features.tsv`; `summary/nuclei_summary.tsv`; a "Nuclei summary" MultiQC section
+- `OMEZARR_READPLANE` reads one channel of an OME-Zarr (NGFF 0.4 or 0.5; `s3://`, `gs://`, `https://` or local) as one z-plane or a maximum projection over z, at time point `--t`, fetching only the chunks it needs and logging bytes read
+- Samplesheet schema (`image_id`, `zarr`, `raw`, `dataset`, `timepoint`, `replicate`, `analysis`); each row has exactly one of `zarr` and `raw`; relative paths resolve against the samplesheet directory
+- Raw rows: a raw image is copied (nf-core `wget`) if remote, converted to OME-Zarr (nf-core `bioformats2raw`) and analysed in the same run
+- Every run writes `<outdir>/samplesheet_zarr.csv`, which a later run can read as `--input`
+- `<outdir>/samples.csv`: one row per analysed image (`image_id,dataset,timepoint,replicate,analysis,zarr,io,spots,labels_tif,labels_zarr,overlay,features`) with absolute paths to its published files; images without spots have empty `labels_tif`, `labels_zarr` and `overlay` cells; not written with `--convert_only`
+- `--convert_only`: stop after converting raw rows and writing `<outdir>/samplesheet_zarr.csv`
+- `--zarr_anon` (anonymous `s3://` and `gs://` reads), `--zarr_mount` (bind mount for local OME-Zarr paths) and `--skip_zarr_check` (skip the preflight check that each `zarr` exists)
+- `test_full` profile: two public idr0047 raw images, no credentials needed; optional `test_full_idr0047` profile for all 337 converted images in a private bucket
+- Samplesheet of the 337 idr0047 raw images (`assets/samplesheet_idr0047_raw.csv`)
+- Raw image downloads: at most 6 at a time, with retries, because `ftp.ebi.ac.uk` refuses many parallel connections
