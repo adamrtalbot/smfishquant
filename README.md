@@ -14,13 +14,13 @@
 
 ## Introduction
 
-**adamrtalbot/smfishquant** finds and counts single-molecule RNA FISH (smFISH) spots in microscopy images, and segments and counts nuclei. Each samplesheet row picks one of the two analyses. It reads each image from OME-Zarr, a chunked format that can sit in object storage, and fetches only the chunks of the one plane it analyses. The spot detection does the same steps as the Galaxy Training Network tutorial "2D spot detection", and the nuclei segmentation the same steps as WorkflowHub workflow 1259, with the same Galaxy tool code.
+**adamrtalbot/smfishquant** finds and counts single-molecule RNA FISH (smFISH) spots in microscopy images, and segments and counts nuclei. Each samplesheet row picks one of the two analyses. It reads each image from OME-Zarr, a chunked format that can sit in object storage, and fetches only the chunks of the planes it analyses. The spot detection does the same steps as the Galaxy Training Network tutorial "2D spot detection", and the nuclei segmentation the same steps as WorkflowHub workflow 1259, with the same Galaxy tool code.
 
 It is for imaging scientists and core facilities who count transcripts per cell or per image across many images, such as the 337 images of the IDR study idr0047.
 
 You give it a samplesheet. Each row is one image: an OME-Zarr location (a local path, `s3://`, `gs://` or `https://`), or a raw microscope image that the pipeline first converts to OME-Zarr. One samplesheet can mix both.
 
-You get back, for each spot image, a spot table, a label image (TIFF and OME-Zarr) and an overlay PNG with the spots outlined. For each nuclei image you get a label image of the nuclei and a table of per-nucleus features. The run also writes one summary table per analysis with a row per image, a MultiQC report, and `samplesheet_zarr.csv`, which a later run can use as `--input`.
+You get back, for each spot image, a spot table, a label image (TIFF and OME-Zarr) and an overlay PNG with the spots outlined. For each nuclei image you get a label image of the nuclei and a table of per-nucleus features. The run also writes one summary table per analysis with a row per plane, a MultiQC report, and `samplesheet_zarr.csv`, which a later run can use as `--input`.
 
 <img src="docs/images/smfishquant_metro_map.svg" alt="Metro map of smfishquant: convert raw images (copy URLs, convert to OME-Zarr, write samplesheet_zarr.csv), then read a plane and run CLAHE, then spot detection (find, label, overlay) and nuclei segmentation (smooth, threshold, label, measure), then spot and nuclei tables and a MultiQC report with samples.csv." width="100%">
 
@@ -34,13 +34,13 @@ nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant
    1. Copy files at `http(s)://` or `ftp://` URLs ([`wget`](https://www.gnu.org/software/wget/)). Files at `s3://` URLs or local paths are read in place.
    2. Convert each image to OME-Zarr ([`bioformats2raw`](https://github.com/glencoesoftware/bioformats2raw)).
 2. Detect spots in every image whose `analysis` is `spots` (the default):
-   1. Read one plane (a channel at one z position, or the maximum over z) from the OME-Zarr.
+   1. Read each requested plane (a channel at one z position and time point, or the maximum over z) from the OME-Zarr.
    2. Equalise its contrast with CLAHE (Galaxy `2d_histogram_equalization`).
    3. Detect spots (Galaxy `spot_detection_2d`).
    4. Draw a label image from the spots (Galaxy `points2labelimage`).
    5. Outline the spots on the CLAHE plane (Galaxy `overlay_images`).
 3. Segment nuclei in every image whose `analysis` is `nuclei`:
-   1. Read one plane from the OME-Zarr.
+   1. Read each requested plane from the OME-Zarr.
    2. Equalise its contrast with CLAHE (Galaxy `2d_histogram_equalization`).
    3. Smooth it with a Gaussian filter (Galaxy `2d_simple_filter`).
    4. Threshold it with Otsu's method (Galaxy `2d_auto_threshold`).
@@ -79,7 +79,7 @@ Exp1_rep1_10min_im1,,https://ftp.ebi.ac.uk/pub/databases/IDR/idr0047-neuert-yeas
 image85-H-01-00,,https://zenodo.org/records/14205500/files/image85-H-01-00.tif,bbbc014,,,nuclei
 ```
 
-Each row has exactly one of `zarr` (analyse) and `raw` (convert, then analyse). The optional `analysis` column is `spots` (the default) or `nuclei`.
+Each row has exactly one of `zarr` (analyse) and `raw` (convert, then analyse). The optional `analysis` column is `spots` (the default) or `nuclei`. Optional plane columns (`channel`, `z`, `t`, `projection` for spots; `nuclei_channel`, `nuclei_z` for nuclei) take `;`-separated lists and override the plane parameters for their row.
 
 See [docs/usage.md](docs/usage.md) for the columns and the spot detection parameter sets. The OME-Zarr can be a local path, an `https://`, `s3://` or `gs://` URL, an HPC shared directory or a Kubernetes PVC: see [Where the OME-Zarr can live](docs/usage.md#where-the-ome-zarr-can-live).
 
@@ -99,7 +99,7 @@ For more details and further functionality, please refer to the [usage documenta
 
 ## Pipeline output
 
-Each analysed image gets a folder `<outdir>/<image_id>/` with its spot table or nuclei features, label image (TIFF and OME-Zarr), overlay (spots only) and plane-reader record. `<outdir>/samples.csv` lists one row per analysed image with its samplesheet metadata, the OME-Zarr it was read from and the absolute paths of its result files. `<outdir>/summary/spot_summary.tsv`, `<outdir>/summary/nuclei_summary.tsv` and the MultiQC report summarise the run.
+Each analysed plane gets a folder `<outdir>/<image_id>/<plane>/` (for example `<image_id>/TMR_z10_t0/`) with its spot table or nuclei features, label image (TIFF and OME-Zarr), overlay (spots only) and plane-reader record. `<outdir>/samples.csv` lists one row per analysed plane with its samplesheet metadata, the OME-Zarr it was read from and the absolute paths of its result files. `<outdir>/summary/spot_summary.tsv`, `<outdir>/summary/nuclei_summary.tsv` and the MultiQC report summarise the run.
 
 For more details about the output files and reports, see the [output documentation](docs/output.md).
 
