@@ -32,7 +32,12 @@ process CHECK {
 }
 
 workflow {
-    def ch_urls = channel.fromPath(params.bench_urls)
+    // Default URL list: assets/samplesheet_test_full.csv (projectDir is the script folder or the repository root)
+    def urls = params.bench_urls ?: [ "${projectDir}/../../../assets", "${projectDir}/assets" ]
+        .collect { dir -> file("${dir}/samplesheet_test_full.csv") }
+        .find { f -> f.exists() }
+    log.info "projectDir: ${projectDir}; URL list: ${urls}"
+    def ch_urls = channel.fromPath(urls)
         .splitCsv(header: true)
         .map { row -> [ [ id: row.image_id ], row.raw ] }
 
@@ -40,7 +45,7 @@ workflow {
 
     // WGET first (or last), then ARIA2 with 1, 2 and 4 connections, without and with pre-allocation
     def wget_first_done = go
-    if (params.bench_wget_first) {
+    if (params.bench_wget_first.toString() == "true") {
         WGET_FIRST(gate(ch_urls, go).map { meta, url -> [ meta + [ config: 'wget' ], url, suffix(url) ] })
         wget_first_done = done(WGET_FIRST.out.outfile)
     }
@@ -53,7 +58,7 @@ workflow {
     def ch_copies = ARIA2_C1_NONE.out.downloaded_file
         .mix(ARIA2_C2_NONE.out.downloaded_file, ARIA2_C4_NONE.out.downloaded_file)
         .mix(ARIA2_C1_PREALLOC.out.downloaded_file, ARIA2_C2_PREALLOC.out.downloaded_file, ARIA2_C4_PREALLOC.out.downloaded_file)
-    if (params.bench_wget_first) {
+    if (params.bench_wget_first.toString() == "true") {
         ch_copies = ch_copies.mix(WGET_FIRST.out.outfile)
     }
     else {
