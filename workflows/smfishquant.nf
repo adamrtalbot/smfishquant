@@ -20,6 +20,19 @@ include { planeTuples             } from '../subworkflows/local/utils_nfcore_smf
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+// Summary row order: image, channel, projection, then z and t as numbers (so z2 comes before z10; 'max' has no z)
+def comparePlanes(Map a, Map b) {
+    def ka = planeSortKey(a)
+    def kb = planeSortKey(b)
+    def first = (0..<ka.size()).collect { i -> ka[i] <=> kb[i] }.find { c -> c != 0 }
+    return first ?: 0
+}
+
+def planeSortKey(Map meta) {
+    return [ meta.image_id.toString(), meta.channel.toString(), meta.projection.toString(),
+             meta.z.toString().isNumber() ? meta.z.toString().toBigDecimal() : -1.0, meta.t.toString().isNumber() ? meta.t.toString().toBigDecimal() : -1.0 ]
+}
+
 workflow SMFISHQUANT {
 
     take:
@@ -80,7 +93,7 @@ workflow SMFISHQUANT {
         //
         SPOTSUMMARY(
             DETECT_SPOTS.out.spots
-                .toSortedList { a, b -> a[0].id <=> b[0].id }
+                .toSortedList { a, b -> comparePlanes(a[0], b[0]) }
                 .filter { rows -> rows.size() > 0 }
                 .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
         )
@@ -91,7 +104,7 @@ workflow SMFISHQUANT {
         //
         NUCLEISUMMARY(
             SEGMENT_NUCLEI.out.features
-                .toSortedList { a, b -> a[0].id <=> b[0].id }
+                .toSortedList { a, b -> comparePlanes(a[0], b[0]) }
                 .filter { rows -> rows.size() > 0 }
                 .map { rows -> [ rows.collect { meta, _tsv -> meta }, rows.collect { _meta, tsv -> tsv } ] }
         )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One row per image: metadata, object count and statistics of the Galaxy feature table.
+"""One row per plane (image and plane): metadata, object count and statistics of the Galaxy feature table.
 
 Rendered by Nextflow (template directive) with PREFIX and ROWS_B64. Statistics are plain Python
 (statistics module). A feature table with a header and no rows (or an empty file) has
@@ -14,11 +14,11 @@ import statistics
 
 # The rows (one per image: meta columns and staged TSV name) arrive base64-encoded, so that
 # backslashes or quotes in a meta value can never break the rendered Python string literal.
-ROWS = json.loads(base64.b64decode("${groovy.json.JsonOutput.toJson([metas, (tsvs instanceof List ? tsvs : [tsvs])].transpose().collect { meta, tsv -> [meta.id] + ['dataset', 'timepoint', 'replicate'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name] }).bytes.encodeBase64().toString()}").decode("utf-8"))
+ROWS = json.loads(base64.b64decode("${groovy.json.JsonOutput.toJson([metas, (tsvs instanceof List ? tsvs : [tsvs])].transpose().collect { meta, tsv -> [meta.id] + ['image_id', 'plane', 'channel', 'z', 't', 'projection', 'dataset', 'timepoint', 'replicate'].collect { key -> meta[key] == null ? '' : meta[key] } + [tsv.name] }).bytes.encodeBase64().toString()}").decode("utf-8"))
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
 
-COLUMNS = ["image_id", "dataset", "timepoint", "replicate",
+COLUMNS = ["image_id", "plane", "channel", "z", "t", "projection", "dataset", "timepoint", "replicate",
            "n_objects", "area_mean", "area_median", "mean_intensity_mean"]
 
 
@@ -37,7 +37,8 @@ def read_features(path):
 
 
 table = []
-for image_id, dataset, timepoint, replicate, tsv in ROWS:
+samples = []
+for sample, image_id, plane, channel, z, t, projection, dataset, timepoint, replicate, tsv in ROWS:
     area, intensity = read_features(tsv)
     n = len(area)
     stats = [
@@ -45,14 +46,15 @@ for image_id, dataset, timepoint, replicate, tsv in ROWS:
         statistics.median(area) if n else None,
         statistics.fmean(intensity) if n else None,
     ]
-    table.append([image_id, dataset, timepoint, replicate, n] + [fmt(s) for s in stats])
+    table.append([image_id, plane, channel, z, t, projection, dataset, timepoint, replicate, n] + [fmt(s) for s in stats])
+    samples.append(sample)
 
 with open(f"{PREFIX}.tsv", "w", newline="") as fh:
     w = csv.writer(fh, delimiter="\\t", lineterminator="\\n")
     w.writerow(COLUMNS)
     w.writerows(table)
 
-# MultiQC custom content: table with the image id as the sample name
+# MultiQC custom content: one row per plane, the sample name is the plane's id (<image_id>_<plane>), unique per plane
 header = """# id: 'nuclei_summary'
 # section_name: 'Nuclei summary'
 # description: 'Nuclei segmented per image: object count, area (pixels) and mean intensity per object.'
@@ -64,8 +66,8 @@ header = """# id: 'nuclei_summary'
 with open(f"{PREFIX}_mqc.tsv", "w", newline="") as fh:
     fh.write(header)
     w = csv.writer(fh, delimiter="\\t", lineterminator="\\n")
-    w.writerow(["Image"] + COLUMNS[1:])
-    w.writerows(table)
+    w.writerow(["Sample"] + COLUMNS)
+    w.writerows([[s] + row for s, row in zip(samples, table)])
 
 with open("versions.yml", "w") as fh:
     fh.write(f'"{TASK_PROCESS}":\\n')

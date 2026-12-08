@@ -22,8 +22,8 @@ process SPOTSUMMARY {
     stub:
     prefix = task.ext.prefix ?: 'spot_summary'
     """
-    printf 'image_id\\tdataset\\ttimepoint\\treplicate\\tchannel\\tz\\tspot_count\\tintensity_mean\\tintensity_median\\tintensity_sd\\tintensity_min\\tintensity_max\\n' > ${prefix}.tsv
-    cp ${prefix}.tsv ${prefix}_mqc.tsv
+    printf 'image_id\\tplane\\tchannel\\tz\\tt\\tprojection\\tdataset\\ttimepoint\\treplicate\\tspot_count\\tintensity_mean\\tintensity_median\\tintensity_sd\\tintensity_min\\tintensity_max\\n' > ${prefix}.tsv
+    (printf 'Sample\\t'; cat ${prefix}.tsv) > ${prefix}_mqc.tsv
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: stub

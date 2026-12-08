@@ -19,7 +19,7 @@ input:
         type: list
         description: |
           List of Groovy Maps, one per spot table and in the same order, with keys id and
-          optionally dataset, timepoint, replicate, channel and z
+          image_id, plane, channel, z, t, projection and optionally dataset, timepoint, replicate
     - tsvs:
         type: file
         description: Spot tables (columns frame, pos_x, pos_y, scale, radius, intensity; an empty file means no spots)
@@ -31,14 +31,14 @@ output:
   tsv:
     - spot_summary.tsv:
         type: file
-        description: "Table with columns image_id, dataset, timepoint, replicate, channel, z, spot_count, intensity_mean, intensity_median, intensity_sd, intensity_min, intensity_max"
+        description: "Table with columns image_id, plane, channel, z, t, projection, dataset, timepoint, replicate, spot_count, intensity_mean, intensity_median, intensity_sd, intensity_min, intensity_max"
         pattern: "*.tsv"
         ontologies:
           - edam: "http://edamontology.org/format_3475" # TSV
   mqc:
     - spot_summary_mqc.tsv:
         type: file
-        description: The same table as MultiQC custom content (table with a comment header)
+        description: The same table as MultiQC custom content (comment header, first column Sample = meta.id, unique per plane)
         pattern: "*_mqc.tsv"
         ontologies:
           - edam: "http://edamontology.org/format_3475" # TSV

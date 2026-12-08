@@ -46,6 +46,14 @@ nextflow_pipeline {
                 { assert planes.every { plane -> spots(plane).md5 == path("${expected}/fixture_${plane.replace('_t0', '')}_spots_tutorial.tsv").md5 } },
                 // the spot summary has one data row per plane
                 { assert path("$outputDir/summary/spot_summary.tsv").readLines().size() == 5 },
+                // ... with image_id and plane columns, in image, channel, z order
+                { assert path("$outputDir/summary/spot_summary.tsv").readLines().collect { l -> l.split('\t')[0..5].toList() } == [
+                    [ 'image_id', 'plane', 'channel', 'z', 't', 'projection' ],
+                    [ 'fixture_4496763', 'CY5_z10_t0', 'CY5', '10', '0', 'none' ],
+                    [ 'fixture_4496763', 'CY5_z11_t0', 'CY5', '11', '0', 'none' ],
+                    [ 'fixture_4496763', 'TMR_z10_t0', 'TMR', '10', '0', 'none' ],
+                    [ 'fixture_4496763', 'TMR_z11_t0', 'TMR', '11', '0', 'none' ],
+                ] },
                 { assert snapshot(
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
                     planes.collect { plane -> spots(plane) }
