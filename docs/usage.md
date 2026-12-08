@@ -141,12 +141,6 @@ With this config, put the OME-Zarr images under `/workspace` (for example `/work
 
 Before any task starts, the head node checks that each `zarr` location has a `.zattrs` (Zarr v2) or `zarr.json` (Zarr v3) file. A missing `s3://` or `https://` location stops the run. A `gs://` location is checked with an anonymous HTTPS request to `storage.googleapis.com`, without the nf-google plugin: 404 stops the run, while 401, 403 or a network error only warns because the bucket may be private and the task reads it with its own credentials. A missing local path only warns, because compute nodes may see a different file system. Use `--skip_zarr_check` for very large samplesheets or a head node without network access.
 
-Limits:
-
-- Supported OME-Zarr versions are NGFF 0.4 (Zarr v2) and NGFF 0.5 (Zarr v3, sharded or not); the reader detects the version from the data. Other versions fail with a message that names the version found. The image axes must include `c` and end with `z`, `y`, `x`.
-- Azure (`az://`) is not supported.
-- On cloud executors, use URLs, not local paths. Use an `s3://` `--outdir` there too.
-
 ## Key parameters
 
 The [parameter reference](../nextflow_schema.json) lists every parameter. These are the ones you will most often set.
@@ -255,20 +249,6 @@ These figures are indicative. They come from the maintainers' own runs on AWS Ba
 smfishquant ports the Galaxy Training Network tutorial [2D spot detection](https://training.galaxyproject.org/training-material/topics/imaging/tutorials/2D-spot-detection/tutorial.html) to Nextflow. It replaces the tutorial's image download with an OME-Zarr reader. Each later step runs the script of the Galaxy tool version that the training workflow uses: CLAHE (`2d_histogram_equalization`), spot detection (`spot_detection_2d`), label image (`points2labelimage`) and overlay (`overlay_images`). The test outputs match the outputs of the Galaxy tools' own code at those versions byte for byte. The software versions report lists the exact versions.
 
 The test fixtures are cut from the public IDR study idr0047 (images 4496770 and 4496763).
-
-## Troubleshooting
-
-**`OME-Zarr of image '<id>' not found at <url>: no .zattrs (Zarr v2) or zarr.json (Zarr v3)`.** The head-node check could not find the image. Check the `zarr` column for typos and that the URL points at the image group, the folder that holds `.zattrs` or `zarr.json`. For a private bucket, check that the head node has credentials.
-
-**`local OME-Zarr path '<path>' does not exist inside the task`.** The task cannot see a local path. Use an absolute path that every compute node can see, and keep `--zarr_mount true`. On Kubernetes, put the image on the PVC under `k8s.storageMountPath`. On cloud executors, use an `s3://` or `https://` URL instead.
-
-**Access denied or no credentials on an `s3://` URL.** For a public bucket, add `--zarr_anon`. For a private bucket, give the tasks AWS credentials or a role that can read the bucket. With `--zarr_anon`, a private bucket fails.
-
-**`channel '<name>' not found in omero.channels; valid labels: ...`.** The `--channel` value does not match any channel label. Pick one of the labels in the message, or its name without the leading number and dash.
-
-**A raw row fails in conversion or download.** Open the failed task's `.command.err` in the work directory. Check that the URL is URL-encoded (`%23` for `#`), that the server allows downloads, and that Bio-Formats can read the format. Fix the row and rerun with `-resume`.
-
-**Every download fails with a connection or read timeout, but the URL works from your own machine.** The compute nodes probably cannot reach the server on that port: `http://` uses TCP port 80, `https://` port 443 and `ftp://` port 21 plus passive data ports. Test from a compute node, not from the machine you launch from, for example with `curl -sS -o /dev/null --connect-timeout 10 -w '%{http_code}\n' <url>`. Then ask the network owner to allow outbound traffic to the server on that port (security group, network ACL, NAT gateway or proxy), or use a URL with a scheme the network allows.
 
 ## Running the pipeline
 
