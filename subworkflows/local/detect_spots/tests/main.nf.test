@@ -28,11 +28,11 @@ nextflow_workflow {
             }
             workflow {
                 """
-                input[0] = channel.of([ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ])
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                def zarr = "${projectDir}/tests/data/fixture.ome.zarr"
+                input[0] = channel.of([
+                    [ id:'fixture_TMR_z10', image_id:'fixture_TMR_z10', channel:'TMR', z:10, t:0, source_url:zarr ],
+                    zarr, 'TMR', 10, 0, 'none'
+                ])
                 """
             }
         }
@@ -89,11 +89,11 @@ nextflow_workflow {
             }
             workflow {
                 """
-                input[0] = channel.of([ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr" ])
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'max'
+                def zarr = "${projectDir}/tests/data/fixture.ome.zarr"
+                input[0] = channel.of([
+                    [ id:'fixture_TMR_max', image_id:'fixture_TMR_max', channel:'TMR', z:'max', t:0, source_url:zarr ],
+                    zarr, 'TMR', null, 0, 'max'
+                ])
                 """
             }
         }

@@ -77,29 +77,37 @@
                 "channel": {
                     "type": "string",
                     "default": "TMR",
-                    "description": "Channel to analyse: an exact OME-Zarr channel label, or the label without its leading number and dash (`TMR` selects `5-TMR`).",
+                    "pattern": "^\\s*[^,;\\s][^,;]*(,\\s*[^,;\\s][^,;]*)*$",
+                    "errorMessage": "--channel must be one or more channel labels separated by commas, e.g. 'TMR' or 'TMR,CY5'",
+                    "description": "Channels to analyse in spot rows, as a comma-separated list (e.g. `TMR,CY5`): each an exact OME-Zarr channel label, or the label without its leading number and dash (`TMR` selects `5-TMR`).",
+                    "help_text": "Every requested channel is analysed at every requested z-plane, time point and projection; each combination is one plane with its own results under `<outdir>/<image_id>/<plane>/`. Duplicate labels count once. A samplesheet `channel` cell (items separated by `;`) replaces this list for its row. A label that matches no channel of an image fails that plane's task with an error naming the image and plane.",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "z": {
-                    "type": "integer",
-                    "default": 10,
-                    "minimum": 0,
-                    "description": "Z-plane to analyse. Ignored when `projection` is `max`.",
+                    "type": ["string", "integer"],
+                    "default": "10",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--z must be 0-based z indices separated by commas, with optional ranges, e.g. '10', '10,11' or '0-4,10'",
+                    "description": "Z-planes to analyse in spot rows, counted from 0: a comma-separated list with optional ranges (e.g. `10`, `10,11`, `0-4,10`). Not used by the `max` projection.",
+                    "help_text": "Duplicates count once. A samplesheet `z` cell (items separated by `;`, e.g. `10;12` or `0-4`) replaces this list for its row. A z index past the last plane fails that plane's task with the valid range.",
                     "fa_icon": "fas fa-arrows-alt-v"
                 },
                 "t": {
-                    "type": "integer",
-                    "default": 0,
-                    "minimum": 0,
-                    "description": "Time point to analyse, counted from 0, for images with a t axis.",
-                    "help_text": "Applies to the single z-plane and to the maximum projection (which is over z at this time point). An image without a t axis accepts only 0; any other value fails the task with 'image has no t axis; --t must be 0'. A value past the last time point fails with the valid range.",
+                    "type": ["string", "integer"],
+                    "default": "0",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--t must be 0-based time points separated by commas, with optional ranges, e.g. '0' or '0-2,5'",
+                    "description": "Time points to analyse in spot rows, counted from 0: a comma-separated list with optional ranges (e.g. `0`, `0-2,5`).",
+                    "help_text": "Applies to the single z-planes and to the maximum projection (which is over z at each time point). An image without a t axis accepts only 0; any other value fails that plane's task with 'image has no t axis; --t must be 0'. A value past the last time point fails with the valid range. A samplesheet `t` cell (items separated by `;`) replaces this list for its row.",
                     "fa_icon": "fas fa-clock"
                 },
                 "projection": {
                     "type": "string",
                     "default": "none",
-                    "enum": ["none", "max"],
-                    "description": "Projection over z: `none` analyses the plane given by `z`; `max` takes the maximum projection over all z-planes and ignores `z`.",
+                    "pattern": "^\\s*(none|max)(\\s*,\\s*(none|max))*\\s*$",
+                    "errorMessage": "--projection must be 'none', 'max' or 'none,max'",
+                    "description": "Projections over z for spot rows, as a comma-separated list: `none` analyses each plane given by `z`; `max` takes the maximum projection over all z-planes (one plane per channel and time point, `z` is not used); `none,max` does both.",
+                    "help_text": "A samplesheet `projection` cell (items separated by `;`) replaces this list for its row.",
                     "fa_icon": "fas fa-compress-arrows-alt"
                 }
             }
@@ -163,16 +171,19 @@
                 "nuclei_channel": {
                     "type": "string",
                     "default": "Channel 0",
-                    "description": "Channel of the nuclei stain to segment in nuclei rows.",
-                    "help_text": "Matched against the channel labels in the OME-Zarr metadata (omero.channels). bioformats2raw names the channel of a single-channel image 'Channel 0'. `--channel` applies only to spot rows.",
+                    "pattern": "^\\s*[^,;\\s][^,;]*(,\\s*[^,;\\s][^,;]*)*$",
+                    "errorMessage": "--nuclei_channel must be one or more channel labels separated by commas, e.g. 'Channel 0' or 'Channel 0,Channel 1'",
+                    "description": "Channels of the nuclei stain to segment in nuclei rows, as a comma-separated list.",
+                    "help_text": "Matched against the channel labels in the OME-Zarr metadata (omero.channels). bioformats2raw names the channel of a single-channel image 'Channel 0'. Each channel and z-plane is one plane with its own results under `<outdir>/<image_id>/<plane>/`. Duplicates count once. A samplesheet `nuclei_channel` cell (items separated by `;`) replaces this list for its row. `--channel` applies only to spot rows.",
                     "fa_icon": "fas fa-palette"
                 },
                 "nuclei_z": {
-                    "type": "integer",
-                    "default": 0,
-                    "minimum": 0,
-                    "description": "Z-plane to segment in nuclei rows, counted from 0.",
-                    "help_text": "Nuclei rows always read a single plane at time point 0; `--z`, `--t` and `--projection` apply only to spot rows.",
+                    "type": ["string", "integer"],
+                    "default": "0",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--nuclei_z must be 0-based z indices separated by commas, with optional ranges, e.g. '0' or '0-2'",
+                    "description": "Z-planes to segment in nuclei rows, counted from 0: a comma-separated list with optional ranges (e.g. `0`, `0-2`).",
+                    "help_text": "Nuclei rows always read single planes at time point 0; `--z`, `--t` and `--projection` apply only to spot rows. A samplesheet `nuclei_z` cell (items separated by `;`) replaces this list for its row.",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "nuclei_gaussian_sigma": {

@@ -25,14 +25,14 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 0 },
                 { assert tasks.count { t -> t.contains('MULTIQC') } == 0 },
-                { assert !file("${outputDir}/9000001/9000001.spots.tsv").exists() },
+                { assert !file("${outputDir}/9000001/TMR_z10_t0/9000001_TMR_z10_t0.spots.tsv").exists() },
                 { assert file("${outputDir}/zarr/9000001.ome.zarr").exists() },
                 // no analysis, so no samples.csv index (samplesheet_zarr.csv lists the converted Zarr)
                 { assert !file("${outputDir}/samples.csv").exists() },
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate,analysis',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString(),
-                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots,TMR,10,0,none,,".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots,TMR,10,0,none,,".toString()
                 ] },
                 { assert log.contains("--input ${outputDir}/samplesheet_zarr.csv --outdir <results>".toString()) },
                 { assert snapshot(
@@ -59,8 +59,8 @@ nextflow_pipeline {
                 { assert workflow.trace.tasks().size() == 0 },
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("the samplesheet has no raw rows, so there is nothing to convert") },
                 { assert path("${outputDir}/samplesheet_zarr.csv").readLines() == [
-                    'image_id,zarr,dataset,timepoint,replicate,analysis',
-                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots,TMR,10,0,none,,".toString()
                 ] }
             )
         }

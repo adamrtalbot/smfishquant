@@ -1,5 +1,5 @@
 //
-// Per-image 2D spot detection, as in the GTN '2D spot detection' workflow:
+// Per-plane 2D spot detection, as in the GTN '2D spot detection' workflow:
 // read one plane from the OME-Zarr -> CLAHE -> LoG spot detection -> label image -> contour overlay
 //
 
@@ -12,23 +12,13 @@ include { DRAW_SPOT_OVERLAY        } from '../draw_spot_overlay'
 workflow DETECT_SPOTS {
 
     take:
-    ch_images      // channel: [ val(meta), val(zarr) ], zarr is a URL or absolute path string, never staged
-    channel_label  // string: channel label, e.g. 'TMR' (matches '5-TMR')
-    z_index        // integer: 0-based z index, used when projection is 'none'
-    t_index        // integer: 0-based time point; images without a t axis accept only 0
-    projection     // string: 'none' (single z-plane) or 'max' (maximum projection over z)
+    ch_planes // channel: [ val(meta), val(zarr), val(channel), val(z), val(t), val(projection) ], one plane per item;
+              // zarr is a URL or absolute path string, never staged; channel a label, e.g. 'TMR' (matches '5-TMR');
+              // z the 0-based z index (null for projection 'max'); t the 0-based time point; projection 'none' or 'max'.
+              // meta.id is unique per plane; meta.source_url, image_id, channel, z and t are the label OME-Zarr's
+              // link to the source
 
     main:
-
-    //
-    // Record where each plane comes from in its meta; the label OME-Zarr stores these keys as its link to the source
-    //
-    def ch_planes = ch_images.map { meta, zarr ->
-        [
-            meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: projection == 'max' ? 'max' : z_index, t: t_index],
-            zarr, channel_label, projection == 'max' ? null : z_index, t_index, projection
-        ]
-    }
 
     //
     // Read the selected plane: only the metadata keys and the plane's chunks are fetched

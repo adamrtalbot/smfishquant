@@ -64,8 +64,8 @@
     },
     "mixed rows: fixture zarr row analysed, synthetic raw row converted then analysed": {
         "content": [
-            "fixture_4496763.spots.tsv:md5,98cc363e44e06ed2a2c7126c18091efb",
-            "9000001.spots.tsv:md5,e1624e999d20be5e08831d6ef4c9ee81",
+            "fixture_4496763_TMR_z1_t0.spots.tsv:md5,98cc363e44e06ed2a2c7126c18091efb",
+            "9000001_TMR_z1_t0.spots.tsv:md5,e1624e999d20be5e08831d6ef4c9ee81",
             {
                 "BIOFORMATS2RAW": {
                     "bio-formats": "8.5.0",
@@ -104,7 +104,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-04T14:59:23.895816642",
+        "timestamp": "2026-12-08T15:11:41.762132304",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
