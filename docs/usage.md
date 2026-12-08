@@ -8,7 +8,7 @@ smfishquant finds and counts single-molecule RNA FISH (smFISH) spots, or segment
 
 It is for imaging scientists and core facilities who count spots across many images. For each image you get a spot table, a label image and an overlay. Each run also writes a summary table, a MultiQC report and `samplesheet_zarr.csv`. See [output.md](output.md) for the files.
 
-![smfishquant metro map](images/smfishquant_metro_map.svg)
+<img src="images/smfishquant_metro_map.svg" alt="Metro map of smfishquant: convert raw images (copy URLs, convert to OME-Zarr, write samplesheet_zarr.csv), then read a plane and run CLAHE, then spot detection (find, label, overlay) and nuclei segmentation (smooth, threshold, label, measure), then spot and nuclei tables and a MultiQC report with samples.csv." width="100%">
 
 ## What you need
 

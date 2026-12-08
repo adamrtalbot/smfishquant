@@ -2,82 +2,79 @@
 %% Regenerate the SVG from the repository root with nf-metro 3.3.0 (pip install nf-metro==3.3.0):
 %%   nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant_metro_map.svg
 %%metro title: smfishquant
-%%metro line: zarr | OME-Zarr rows (zarr column) | #24B064
-%%metro line: copied | Raw rows at http(s):// or ftp:// URLs | #0570b0
-%%metro line: in_place | Raw rows at s3:// URLs or local paths | #f5a623
-%%metro file: zarr_in | OME-Zarr | samplesheet
-%%metro file: raw_in | TIFF | samplesheet
+%%metro style: default
+%%metro line: zarr | OME-Zarr row | #24B064
+%%metro line: raw | Raw row | #0570b0
+%%metro file: raw_in | CSV | samplesheet
 %%metro file: zarr_out | CSV | samplesheet_zarr.csv
-%%metro file: spots_out | TSV | spot table
+%%metro file: spots_out | TSV | spots
 %%metro file: overlay_out | PNG | overlay
-%%metro file: labels_out | TIFF, OME-Zarr | label image
-%%metro file: nuclei_labels_out | TIFF, OME-Zarr | nuclei labels
-%%metro file: features_out | TSV | nuclei features
-%%metro file: report_out | HTML | MultiQC report
+%%metro file: labels_out | TIFF, OME-Zarr | labels
+%%metro file: nuclei_labels_out | TIFF, OME-Zarr | labels
+%%metro file: features_out | TSV | features
+%%metro file: index_out | CSV | samples.csv
+%%metro file: report_out | HTML | report
+%%metro grid: convert | 0,0
+%%metro grid: analyse | 0,1
+%%metro grid: report | 0,2
 
 graph LR
-    subgraph convert [Convert raw images]
+    subgraph convert [Convert]
         raw_in[ ]
-        wget[wget: copy]
-        bioformats2raw[bioformats2raw: convert]
+        wget[Copy URLs]
+        bioformats2raw[To OME-Zarr]
+        samplesheet[Samplesheet]
         zarr_out[ ]
     end
 
-    subgraph detect [Detect spots]
-        zarr_in[ ]
-        readplane[Read plane]
+    subgraph analyse [Analyse]
+        readplane[Read]
         clahe[CLAHE]
-        spotdetect[Spot detection]
-        points2label[Label image]
+        spotdetect[Find spots]
+        points2label[Label spots]
         overlay[Overlay]
         spots_out[ ]
         labels_out[ ]
         overlay_out[ ]
-    end
-
-    subgraph nuclei [Segment nuclei]
-        zarr_in_n[ ]
-        readplane_n[Read plane]
-        clahe_n[CLAHE]
-        gaussian[Gaussian]
-        otsu[Otsu threshold]
-        label_n[Label objects]
-        features[Object features]
+        gaussian[Smooth]
+        otsu[Threshold]
+        label_n[Label nuclei]
+        features[Measure]
         nuclei_labels_out[ ]
         features_out[ ]
     end
 
     subgraph report [Report]
-        spotsummary[Spot summary]
-        nucleisummary[Nuclei summary]
+        spotsummary[Spot table]
+        nucleisummary[Nuclei table]
         multiqc[MultiQC]
         report_out[ ]
+        index_out[ ]
     end
 
-    raw_in -->|copied| wget
-    wget -->|copied| bioformats2raw
-    raw_in -->|in_place| bioformats2raw
-    bioformats2raw -->|copied,in_place| zarr_out
-    bioformats2raw -->|copied,in_place| readplane
-    zarr_in -->|zarr| readplane
-    readplane -->|zarr,copied,in_place| clahe
-    clahe -->|zarr,copied,in_place| spotdetect
-    spotdetect -->|zarr,copied,in_place| points2label
-    points2label -->|zarr,copied,in_place| overlay
-    points2label -->|zarr,copied,in_place| labels_out
-    overlay -->|zarr,copied,in_place| overlay_out
-    spotdetect -->|zarr,copied,in_place| spots_out
-    spotdetect -->|zarr,copied,in_place| spotsummary
-    spotsummary -->|zarr,copied,in_place| multiqc
-    multiqc -->|zarr,copied,in_place| report_out
-    bioformats2raw -->|copied,in_place| readplane_n
-    zarr_in_n -->|zarr| readplane_n
-    readplane_n -->|zarr,copied,in_place| clahe_n
-    clahe_n -->|zarr,copied,in_place| gaussian
-    gaussian -->|zarr,copied,in_place| otsu
-    otsu -->|zarr,copied,in_place| label_n
-    label_n -->|zarr,copied,in_place| features
-    features -->|zarr,copied,in_place| nucleisummary
-    label_n -->|zarr,copied,in_place| nuclei_labels_out
-    label_n -->|zarr,copied,in_place| features_out
-    nucleisummary -->|zarr,copied,in_place| multiqc
+    raw_in -->|raw| wget
+    wget -->|raw| bioformats2raw
+    raw_in -->|raw| bioformats2raw
+    raw_in -->|zarr| samplesheet
+    bioformats2raw -->|raw| samplesheet
+    samplesheet -->|raw,zarr| zarr_out
+    samplesheet -->|raw,zarr| readplane
+    readplane -->|raw,zarr| clahe
+    clahe -->|raw,zarr| spotdetect
+    spotdetect -->|raw,zarr| points2label
+    points2label -->|raw,zarr| overlay
+    points2label -->|raw,zarr| labels_out
+    overlay -->|raw,zarr| overlay_out
+    spotdetect -->|raw,zarr| spots_out
+    clahe -->|raw,zarr| gaussian
+    gaussian -->|raw,zarr| otsu
+    otsu -->|raw,zarr| label_n
+    label_n -->|raw,zarr| features
+    label_n -->|raw,zarr| nuclei_labels_out
+    features -->|raw,zarr| features_out
+    overlay -->|raw,zarr| spotsummary
+    features -->|raw,zarr| nucleisummary
+    spotsummary -->|raw,zarr| multiqc
+    nucleisummary -->|raw,zarr| multiqc
+    multiqc -->|raw,zarr| report_out
+    multiqc -->|raw,zarr| index_out
