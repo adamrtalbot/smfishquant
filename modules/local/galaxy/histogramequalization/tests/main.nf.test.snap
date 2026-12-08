@@ -1,0 +1,16 @@
+{
+    "fixture TMR z=10 plane - tif": {
+        "content": [
+            {
+                "versions": [
+                    "versions.yml:md5,65fbe9479a6e11961336913f951bbd5a"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-04T09:24:40.572160075",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

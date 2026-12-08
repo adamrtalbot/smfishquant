@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "galaxy_filterimage"
+description: Gaussian filter of a 2D TIFF plane, running the Galaxy tool 2d_simple_filter 1.12.0+galaxy1 script (sigma from task.ext.sigma, default 3.0)
+keywords:
+  - gaussian
+  - filter
+  - image
+  - galaxy
+tools:
+  - "filter_image":
+      description: "Galaxy image analysis tool 2d_simple_filter (scipy.ndimage.gaussian_filter, output keeps the input dtype)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://docs.scipy.org/doc/scipy-1.12.0/reference/generated/scipy.ndimage.gaussian_filter.html"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis/tree/60a63e8/tools/2d_simple_filter"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'sample1' ]`
+    - plane:
+        type: file
+        description: 2D image plane
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  filtered:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1' ]`
+      - "*.tif":
+          type: file
+          description: Gaussian-filtered plane (same dtype as the input)
+          pattern: "*.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"

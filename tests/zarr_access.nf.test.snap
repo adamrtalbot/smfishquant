@@ -1,0 +1,70 @@
+{
+    "zarr_anon passes --anon to the reader, which ignores it for a local path": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            "fixture_4496763_TMR_z10_t0.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6"
+        ],
+        "timestamp": "2026-12-08T15:12:52.593513042",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "wiring check (stub): a gs:// row with zarr_anon passes --anon and adds no mount": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-07T20:31:13.289022023",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

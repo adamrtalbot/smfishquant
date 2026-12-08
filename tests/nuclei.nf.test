@@ -1,0 +1,122 @@
+nextflow_pipeline {
+
+    name "Test pipeline: nuclei segmentation rows (analysis 'nuclei', WorkflowHub 1259 steps before OMERO)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "nuclei"
+
+    test("nuclei zarr row: BBBC014 image85 labels and features equal the Galaxy tools' output") {
+
+        // tests/data/bbbc014/image85.ome.zarr/0 (image group of the bioformats2raw output of the Zenodo TIFF): channel 'Channel 0', z 0.
+        // Expected outputs: tests/data/expected_nuclei, from the Galaxy tools' own scripts (tests/data/make_expected_nuclei.sh).
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/nuclei.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            // label image pixels: the committed expected TIFF is zlib-recompressed, so pixels are compared, not file md5
+            def pixels = { String f ->
+                def img = javax.imageio.ImageIO.read(new File(f))
+                [ img.width, img.height, img.raster.getSamples(0, 0, img.width, img.height, 0, new int[img.width * img.height]) ]
+            }
+            def features = path("$outputDir/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.features.tsv").readLines()
+            def expected_features = path("${projectDir}/tests/data/expected_nuclei/image85_features.tsv").readLines()
+            def summary = path("$outputDir/summary/nuclei_summary.tsv").readLines()*.split('\t')
+            // CSV fields: Nextflow 26.04 quotes every value of an index, 26.10 only values that need it
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def index = path("$outputDir/samples.csv").readLines()
+            def zarr = new File("${projectDir}/tests/data/bbbc014/image85.ome.zarr/0").toPath().normalize().toString()
+            assertAll(
+                { assert workflow.success },
+                // no spot detection, overlay or spot summary for a nuclei-only samplesheet
+                { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') || t.contains('GALAXY_OVERLAYIMAGES') || t.contains('SPOTSUMMARY') } == 0 },
+                { assert !file("$outputDir/summary/spot_summary.tsv").exists() },
+                { assert pixels("$outputDir/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.labels.tif") == pixels("${projectDir}/tests/data/expected_nuclei/image85_labels.tif") },
+                // the features TSV is Galaxy's own file: same columns, same rows
+                { assert features[0] == 'label\tmean_intensity\tarea\tperimeter\tmajor_axis_length' },
+                // same rows; floats may differ in the last digits between CPUs and library builds, so compare with a relative tolerance
+                { assert features.size() == expected_features.size() },
+                { assert [ features, expected_features ].transpose().every { pair ->
+                    def a = pair[0].split('\t'); def b = pair[1].split('\t')
+                    a.size() == b.size() && [ a, b ].transpose().every { v -> v[0] == v[1] || (v[0].isNumber() && v[1].isNumber() && Math.abs(v[0].toDouble() - v[1].toDouble()) <= 1e-9 * Math.max(1.0, Math.abs(v[1].toDouble()))) }
+                } },
+                { assert features.size() - 1 == 233 },
+                // nuclei_summary.tsv: one row, n_objects = rows of the features TSV
+                { assert summary[0][0..9] == [ 'image_id', 'plane', 'channel', 'z', 't', 'projection', 'dataset', 'timepoint', 'replicate', 'n_objects' ] },
+                { assert summary.size() == 2 && summary[1][1] == 'Channel_0_z0_t0' && summary[1][9] == "${features.size() - 1}".toString() },
+                // the nuclei summary reaches MultiQC
+                { assert path("$outputDir/multiqc/multiqc_report.html").text.contains('Nuclei summary') },
+                // samples.csv: analysis 'nuclei', no spots and no overlay, every other file cell an existing published path
+                { assert fields(index[0]).join(',') == 'image_id,plane,channel,z,t,projection,analysis,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay,features' },
+                { assert index.size() == 2 },
+                { assert fields(index[1]) == [
+                    'image85', 'Channel_0_z0_t0', 'Channel 0', '0', '0', 'none', 'nuclei', 'BBBC014', '', '', zarr,
+                    "${outputDir}/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.io.json".toString(), '',
+                    "${outputDir}/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.labels.tif".toString(),
+                    "${outputDir}/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.labels.ome.zarr".toString(), '',
+                    "${outputDir}/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.features.tsv".toString()
+                ] },
+                { assert fields(index[1]).findAll { cell -> cell.startsWith("${outputDir}/") }.every { cell -> file(cell).exists() } },
+                // the label OME-Zarr records the nuclei plane it came from
+                { assert new groovy.json.JsonSlurper().parse(file("$outputDir/image85/Channel_0_z0_t0/image85_Channel_0_z0_t0.labels.ome.zarr/.zattrs"))['smfishquant:source'].subMap(['channel', 'z']) == [ channel: 'Channel 0', z: '0' ] },
+                // written samplesheet keeps the analysis, so a later run segments the row again
+                { assert path("$outputDir/samplesheet_zarr.csv").readLines() == [
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "image85,${zarr},BBBC014,,,nuclei,,,,,Channel 0,0".toString()
+                ] },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    path("$outputDir/summary/nuclei_summary.tsv")
+                ).match() }
+            )
+        }
+    }
+
+    test("mixed rows -stub: spot zarr row and nuclei raw row, raw row converted, both in samples.csv") {
+
+        options "-stub"
+        config "./raw_stub.config"
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/nuclei_mixed.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def index = path("$outputDir/samples.csv").readLines()
+            def header = fields(index[0])
+            def rows = index.drop(1).collect(fields).collectEntries { r -> [ r[0], [ header, r ].transpose().collectEntries() ] }
+            assertAll(
+                { assert workflow.success },
+                // the raw row (a local TIFF, used in place) is converted; each row runs its own analysis
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
+                { assert tasks.count { t -> t.contains('DETECT_SPOTS:') && t.contains('OMEZARR_READPLANE') } == 1 },
+                { assert tasks.count { t -> t.contains('SEGMENT_NUCLEI:') && t.contains('OMEZARR_READPLANE') } == 1 },
+                { assert tasks.count { t -> t.contains('GALAXY_FEATUREEXTRACTION') } == 1 },
+                { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') } == 1 },
+                { assert file("$outputDir/zarr/image85.ome.zarr").exists() },
+                { assert rows.keySet() == [ 'fixture_4496763', 'image85' ] as Set },
+                { assert rows.fixture_4496763.plane == 'TMR_z10_t0' && rows.image85.plane == 'Channel_0_z0_t0' },
+                { assert rows.fixture_4496763.analysis == 'spots' && rows.fixture_4496763.spots && !rows.fixture_4496763.features },
+                { assert rows.image85.analysis == 'nuclei' && rows.image85.features && !rows.image85.spots && !rows.image85.overlay },
+                { assert rows.image85.zarr == "${outputDir}/zarr/image85.ome.zarr/0".toString() },
+                { assert file("$outputDir/summary/spot_summary.tsv").exists() && file("$outputDir/summary/nuclei_summary.tsv").exists() },
+                { assert path("$outputDir/samplesheet_zarr.csv").readLines().drop(1).collect { l -> l.split(',', -1)[5] }.sort() == [ 'nuclei', 'spots' ] },
+                // The stub runs without containers, so BIOFORMATS2RAW evaluates its version command on the host:
+                // it is left out of the snapshot
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                        .findAll { k, v -> k != 'BIOFORMATS2RAW' }
+                ).match() }
+            )
+        }
+    }
+}

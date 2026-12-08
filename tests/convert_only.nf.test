@@ -1,0 +1,68 @@
+nextflow_pipeline {
+
+    name "Test pipeline: --convert_only stops after the conversion and the samplesheet"
+    script "../main.nf"
+    tag "pipeline"
+    tag "convert_only"
+
+    test("mixed rows --convert_only: raw row converted, no analysis, samplesheet written") {
+
+        when {
+            params {
+                input        = "${projectDir}/tests/data/samplesheet_rows/mixed.csv"
+                convert_only = true
+                outdir       = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
+            def log = path("${outputDir}/../meta/nextflow.log").text
+            assertAll(
+                { assert workflow.success },
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
+                { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 0 },
+                { assert tasks.count { t -> t.contains('MULTIQC') } == 0 },
+                { assert !file("${outputDir}/9000001/TMR_z10_t0/9000001_TMR_z10_t0.spots.tsv").exists() },
+                { assert file("${outputDir}/zarr/9000001.ome.zarr").exists() },
+                // no analysis, so no samples.csv index (samplesheet_zarr.csv lists the converted Zarr)
+                { assert !file("${outputDir}/samples.csv").exists() },
+                { assert sheet == [
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots,TMR,10,0,none,,".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots,TMR,10,0,none,,".toString()
+                ] },
+                { assert log.contains("--input ${outputDir}/samplesheet_zarr.csv --outdir <results>".toString()) },
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+
+    test("zarr-only samplesheet --convert_only: nothing to convert, warning, samplesheet written") {
+
+        when {
+            params {
+                input        = "${projectDir}/tests/data/samplesheet_rows/zarr_only.csv"
+                convert_only = true
+                outdir       = "$outputDir"
+            }
+        }
+
+        then {
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("the samplesheet has no raw rows, so there is nothing to convert") },
+                { assert path("${outputDir}/samplesheet_zarr.csv").readLines() == [
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots,TMR,10,0,none,,".toString()
+                ] }
+            )
+        }
+    }
+}

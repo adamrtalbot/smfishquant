@@ -1,0 +1,12 @@
+# Galaxy tool binary2labelimage (ip_binary_to_labelimage) 0.5+galaxy0, mode cca
+# (BMCV/galaxy-image-analysis f2f372c6865096092d729c9ed9b8ac6af23e68f7, tools/binary2labelimage/binary2label.xml)
+# Package pins copied from the tool XML <requirements>; python is not pinned by the XML.
+name: galaxy_binary2label
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.7
+  - scikit-image=0.14.2
+  - tifffile=0.15.1
+  - numpy=1.15.4
+  - pillow=5.3.0
+  - scipy=1.2.1

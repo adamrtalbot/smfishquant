@@ -1,0 +1,93 @@
+nextflow_process {
+
+    name "Test Process NUCLEISUMMARY"
+    script "../main.nf"
+    process "NUCLEISUMMARY"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "nucleisummary"
+
+    // One image with nuclei (Galaxy expected feature table) and one with none (header only).
+    // Reference values are computed here from the file with awk, independently of the module's Python.
+    test("Galaxy expected feature table and header-only table - count and statistics") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [
+                        [ id:'image85_DAPI_z0_t0', image_id:'image85', plane:'DAPI_z0_t0', channel:'DAPI', z:0, t:0, projection:'none', dataset:'BBBC014', timepoint:0, replicate:'1' ],
+                        [ id:'empty_DAPI_z0_t0', image_id:'empty', plane:'DAPI_z0_t0', channel:'DAPI', z:0, t:0, projection:'none', dataset:'BBBC014', timepoint:'t1', replicate:'2' ],
+                    ],
+                    [
+                        file("${projectDir}/tests/data/expected_nuclei/image85_features.tsv", checkIfExists: true),
+                        file("${moduleDir}/tests/data/empty_features.tsv", checkIfExists: true),
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out.findAll { key, val -> key.startsWith('versions') }).match()
+            def lines = path(process.out.tsv[0]).readLines()
+            assert lines[0].split('\t').toList() == ['image_id', 'plane', 'channel', 'z', 't', 'projection', 'dataset', 'timepoint', 'replicate',
+                'n_objects', 'area_mean', 'area_median', 'mean_intensity_mean']
+            assert lines.size() == 3
+            def rows = lines.tail().collectEntries { [it.split('\t', -1)[0], it.split('\t', -1).toList()] }
+
+            // independent reference: awk over area (column 3) and mean_intensity (column 2)
+            def src = "${projectDir}/tests/data/expected_nuclei/image85_features.tsv"
+            def awk = ['bash', '-c', """tail -n +2 '${src}' | awk '{ print \$3, \$2 }' | sort -g | awk '
+                { v[NR] = \$1 + 0; s += \$1; t += \$2 }
+                END {
+                    n = NR
+                    med = (n % 2) ? v[(n + 1) / 2] : (v[n / 2] + v[n / 2 + 1]) / 2
+                    printf "%d %.10g %.10g %.10g", n, s / n, med, t / n
+                }'"""].execute().text.trim().split(' ')
+            def row = rows['image85']
+            assert row[0..8] == ['image85', 'DAPI_z0_t0', 'DAPI', '0', '0', 'none', 'BBBC014', '0', '1']
+            assert row[9].toInteger() == awk[0].toInteger()
+            // n_objects equals the row count of the file, not just a snapshot value
+            assert row[9].toInteger() == new File(src).readLines().size() - 1
+            (1..3).each { i ->
+                def got = new BigDecimal(row[9 + i])
+                def want = new BigDecimal(awk[i])
+                assert Math.abs(got - want) <= want.abs() * 5e-7 : "column ${9 + i}: ${got} vs ${want}"
+            }
+            // header only: count 0, empty statistics
+            def empty = rows['empty']
+            assert empty[9] == '0'
+            assert empty[10..12].every { it == '' }
+            // MultiQC custom content: comment header, then the same rows
+            def mqc = path(process.out.mqc[0]).readLines()
+            assert mqc[0] == "# id: 'nuclei_summary'"
+            assert mqc.findAll { !it.startsWith('#') }.size() == 3
+            assert mqc.find { !it.startsWith('#') }.startsWith('Sample\t')
+        }
+    }
+
+    test("Stub run - empty tables with the summary header") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ [ id:'image85_DAPI_z0_t0', image_id:'image85', plane:'DAPI_z0_t0', channel:'DAPI', z:0, t:0, projection:'none', dataset:'BBBC014', timepoint:0, replicate:'1' ] ],
+                    [ file("${projectDir}/tests/data/expected_nuclei/image85_features.tsv", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}

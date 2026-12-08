@@ -1,0 +1,116 @@
+import javax.imageio.ImageIO
+
+nextflow_workflow {
+
+    name "Test Subworkflow DETECT_SPOTS"
+    script "../main.nf"
+    workflow "DETECT_SPOTS"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "detect_spots"
+
+    // Expected files were made by the Galaxy tools' own scripts (tests/data/make_expected.sh) on the same
+    // fixture plane, so they are an independent check of plane reading, containers and wiring.
+    // All of them are byte-reproducible, so files are compared by md5.
+
+    test("fixture - TMR z=10 - tutorial values") {
+
+        when {
+            params {
+                spot_filter        = 'LoG'
+                spot_scale_min     = 1
+                spot_scale_max     = 2
+                spot_abs_threshold = 0.25
+                spot_rel_threshold = 0
+                spot_boundary      = 10
+            }
+            workflow {
+                """
+                def zarr = "${projectDir}/tests/data/fixture.ome.zarr"
+                input[0] = channel.of([
+                    [ id:'fixture_TMR_z10', image_id:'fixture_TMR_z10', channel:'TMR', z:10, t:0, source_url:zarr ],
+                    zarr, 'TMR', 10, 0, 'none'
+                ])
+                """
+            }
+        }
+
+        then {
+            def expected = "${projectDir}/tests/data/expected"
+            def zarr = workflow.out.labels_zarr[0][1] as String
+            def zattrs = new groovy.json.JsonSlurper().parse(new File("${zarr}/.zattrs"))
+            def io = new groovy.json.JsonSlurper().parse(new File(workflow.out.io[0][1] as String))
+            def labels = ImageIO.read(new File("${expected}/fixture_TMR_z10_labels_tutorial.tif"))
+            def n = labels.width * labels.height
+            def label_pixels = labels.raster.getSamples(0, 0, labels.width, labels.height, 0, new int[n])
+            def pixels = { f ->
+                def img = ImageIO.read(new File(f.toString()))
+                [img.width, img.height, img.raster.getSamples(0, 0, img.width, img.height, 0, new int[img.width * img.height])]
+            }
+            def chunk = java.nio.ByteBuffer.wrap(new File("${zarr}/0/0.0").bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            assertAll(
+                { assert workflow.success },
+                // raw plane and CLAHE plane equal Galaxy's inputs and CLAHE output
+                // (raw plane: decoded pixels, because the reader writes its own TIFF tags)
+                { assert pixels(workflow.out.plane[0][1]) == pixels("${expected}/fixture_TMR_z10_raw.tif") },
+                { assert path(workflow.out.clahe[0][1]).md5 == path("${expected}/fixture_TMR_z10_clahe.tif").md5 },
+                // spot table, label TIFF and overlay PNG equal the Galaxy tools' outputs byte for byte
+                { assert path(workflow.out.spots[0][1]).md5 == path("${expected}/fixture_TMR_z10_spots_tutorial.tsv").md5 },
+                { assert path(workflow.out.labels_tif[0][1]).md5 == path("${expected}/fixture_TMR_z10_labels_tutorial.tif").md5 },
+                { assert path(workflow.out.overlay[0][1]).md5 == path("${expected}/fixture_TMR_z10_overlay_tutorial.png").md5 },
+                // label OME-Zarr level 0 holds the Galaxy label pixels and links back to its source
+                { assert chunk.remaining() == 2 * n && (0..<n).every { (chunk.getShort(2 * it) & 0xffff) == label_pixels[it] } },
+                { assert zattrs['smfishquant:source'] == [
+                    url: "${projectDir}/tests/data/fixture.ome.zarr".toString(), image_id: 'fixture_TMR_z10', channel: 'TMR', z: '10', t: '0'
+                ] },
+                // the reader fetched only the metadata keys and the single TMR z=10 chunk
+                { assert io.chunk_keys == ['0/1/10/0/0'] && io.channel_label == '5-TMR' },
+                { assert snapshot(
+                    workflow.out.spots.collect { _meta, f -> path(f).md5 },
+                    workflow.out.labels_tif.collect { _meta, f -> path(f).md5 },
+                    workflow.out.overlay.collect { _meta, f -> path(f).md5 }
+                ).match() }
+            )
+        }
+    }
+
+    test("fixture - TMR max projection - tutorial values") {
+
+        when {
+            params {
+                spot_filter        = 'LoG'
+                spot_scale_min     = 1
+                spot_scale_max     = 2
+                spot_abs_threshold = 0.25
+                spot_rel_threshold = 0
+                spot_boundary      = 10
+            }
+            workflow {
+                """
+                def zarr = "${projectDir}/tests/data/fixture.ome.zarr"
+                input[0] = channel.of([
+                    [ id:'fixture_TMR_max', image_id:'fixture_TMR_max', channel:'TMR', z:'max', t:0, source_url:zarr ],
+                    zarr, 'TMR', null, 0, 'max'
+                ])
+                """
+            }
+        }
+
+        then {
+            def expected = "${projectDir}/tests/data/expected"
+            def io = new groovy.json.JsonSlurper().parse(new File(workflow.out.io[0][1] as String))
+            assertAll(
+                { assert workflow.success },
+                { assert io.projection == 'max' && io.chunk_keys.size() == 25 },
+                { assert path(workflow.out.clahe[0][1]).md5 == path("${expected}/fixture_TMR_max_clahe.tif").md5 },
+                // Galaxy finds no spots here with the tutorial values: the expected TSV is empty (no header)
+                { assert path(workflow.out.spots[0][1]).md5 == path("${expected}/fixture_TMR_max_spots_tutorial.tsv").md5 },
+                // Galaxy points2labelimage rejects an empty table, so there is no label image or overlay
+                { assert workflow.out.labels_tif.size() == 0 && workflow.out.labels_zarr.size() == 0 && workflow.out.overlay.size() == 0 },
+                { assert snapshot(workflow.out.spots.collect { _meta, f -> path(f).md5 }).match() }
+            )
+        }
+    }
+}

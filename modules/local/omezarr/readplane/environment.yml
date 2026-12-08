@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::aiohttp=3.14.5
+  - conda-forge::fsspec=2026.6.0
+  - conda-forge::gcsfs=2026.6.0
+  - conda-forge::numcodecs=0.17.1
+  - conda-forge::numpy=2.5.5
+  - conda-forge::python=3.12.16
+  - conda-forge::requests=2.34.2
+  - conda-forge::s3fs=2026.6.0
+  - conda-forge::tifffile=2026.11.26
+  - conda-forge::zarr=3.4.2

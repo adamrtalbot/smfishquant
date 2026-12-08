@@ -1,0 +1,2 @@
+image_id,zarr,dataset,timepoint,replicate
+gs_example,gs://jax-public-ngff/public/42.zarr/0,jax-ngff-challenge-2024,0min,1

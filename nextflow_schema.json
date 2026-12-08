@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/nf-core/smfishquant/master/nextflow_schema.json",
-    "title": "nf-core/smfishquant pipeline parameters",
+    "$id": "https://raw.githubusercontent.com/adamrtalbot/smfishquant/master/nextflow_schema.json",
+    "title": "adamrtalbot/smfishquant pipeline parameters",
     "description": "2D smFISH spot detection on OME-Zarr images, a Nextflow port of the GTN 2D spot detection workflow",
     "type": "object",
     "$defs": {
@@ -19,9 +19,34 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated samplesheet with one row per image (columns image_id, zarr, dataset, timepoint, replicate).",
-                    "help_text": "Required columns: `image_id` (unique) and `zarr` (an `s3://` or `https://` URL or an absolute local path to an OME-Zarr image). Optional columns: `dataset`, `timepoint`, `replicate`. Unknown columns are rejected. See [usage docs](https://nf-co.re/smfishquant/usage#samplesheet-input).",
+                    "description": "Path to comma-separated samplesheet with one row per image: an OME-Zarr to analyse (`zarr`) or a raw image to convert to OME-Zarr and then analyse (`raw`).",
+                    "help_text": "Columns: `image_id` (required, unique), `zarr`, `raw`, `dataset`, `timepoint`, `replicate`, `analysis` (`spots`, the default, or `nuclei`). Each row has exactly one of `zarr` and `raw`, and one samplesheet may mix both kinds. `zarr`: an `s3://`, `gs://` or `https://` URL or a local path (absolute, or relative to the samplesheet) of an OME-Zarr image (Zarr v2 or v3, NGFF 0.4 or 0.5), read in place. `raw`: an `http(s)://`, `ftp://` or `s3://` URL (already URL-encoded, e.g. `%23` for `#`) or a local path of a raw image that bioformats2raw opens; `http(s)://` and `ftp://` files are copied and published under `<outdir>/raw/<dataset>/`, a `.companion.ome` brings the files it references from the same folder. Converted images are published to `<outdir>/zarr/<image_id>.ome.zarr` and analysed in the same run. Every run writes `<outdir>/samplesheet_zarr.csv` with the OME-Zarr location of each image, valid as `--input` for a later run. Unknown columns are rejected. See [usage docs](https://github.com/adamrtalbot/smfishquant/blob/dev/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
+                },
+                "zarr_anon": {
+                    "type": "boolean",
+                    "description": "Read `s3://` and `gs://` OME-Zarr URLs anonymously (no credentials), for public buckets.",
+                    "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` and `gs://` URLs; `https://` URLs and local paths ignore it. Without it, private buckets use the standard credential chains (AWS for `s3://`; `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server for `gs://`). The pipeline passes no credentials itself.",
+                    "fa_icon": "fas fa-user-secret"
+                },
+                "convert_only": {
+                    "type": "boolean",
+                    "description": "Stop after converting the raw rows and writing the samplesheet; no analysis runs.",
+                    "help_text": "Only stops the pipeline early: raw rows are converted and published, `<outdir>/samplesheet_zarr.csv` is written (zarr rows included, at their resolved location) and no analysis or MultiQC runs. It does not change which rows are read. Run again with `--input <outdir>/samplesheet_zarr.csv` to analyse every image. For a full-size conversion test, use `-profile test_full --convert_only`.",
+                    "fa_icon": "fas fa-hand-paper"
+                },
+                "skip_zarr_check": {
+                    "type": "boolean",
+                    "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs` or `zarr.json`.",
+                    "help_text": "By default the head node makes one request per samplesheet row (337 for idr0047) to check that `<zarr>/.zattrs` (Zarr v2) or `<zarr>/zarr.json` (Zarr v3) exists; `gs://` locations are checked with an anonymous HTTPS request. Set this on offline head nodes or for large samplesheets.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "zarr_mount": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Bind-mount local OME-Zarr paths read-only into the plane reader's container.",
+                    "help_text": "The `zarr` column is a value that Nextflow never stages, so an absolute local path is mounted with `--volume` (Docker, Podman) or `--bind` (Singularity, Apptainer). Set `--zarr_mount false` where the path is already visible in the container or where the site forbids user bind paths. The mount is always skipped on the Kubernetes (`k8s`) executor: put the OME-Zarr on a PVC under `k8s.storageMountPath` instead.",
+                    "fa_icon": "fas fa-hdd"
                 },
                 "outdir": {
                     "type": "string",
@@ -52,21 +77,37 @@
                 "channel": {
                     "type": "string",
                     "default": "TMR",
-                    "description": "Name of the channel to analyse.",
+                    "pattern": "^\\s*[^,;\\s][^,;]*(,\\s*[^,;\\s][^,;]*)*$",
+                    "errorMessage": "--channel must be one or more channel labels separated by commas, e.g. 'TMR' or 'TMR,CY5'",
+                    "description": "Channels to analyse in spot rows, as a comma-separated list (e.g. `TMR,CY5`): each an exact OME-Zarr channel label, or the label without its leading number and dash (`TMR` selects `5-TMR`).",
+                    "help_text": "Every requested channel is analysed at every requested z-plane, time point and projection; each combination is one plane with its own results under `<outdir>/<image_id>/<plane>/`. Duplicate labels count once. A samplesheet `channel` cell (items separated by `;`) replaces this list for its row. A label that matches no channel of an image fails that plane's task with an error naming the image and plane.",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "z": {
-                    "type": "integer",
-                    "default": 10,
-                    "minimum": 0,
-                    "description": "Z-plane to analyse. Ignored when `projection` is `max`.",
+                    "type": ["string", "integer"],
+                    "default": "10",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--z must be 0-based z indices separated by commas, with optional ranges, e.g. '10', '10,11' or '0-4,10'",
+                    "description": "Z-planes to analyse in spot rows, counted from 0: a comma-separated list with optional ranges (e.g. `10`, `10,11`, `0-4,10`). Not used by the `max` projection.",
+                    "help_text": "Duplicates count once. A samplesheet `z` cell (items separated by `;`, e.g. `10;12` or `0-4`) replaces this list for its row. A z index past the last plane fails that plane's task with the valid range.",
                     "fa_icon": "fas fa-arrows-alt-v"
+                },
+                "t": {
+                    "type": ["string", "integer"],
+                    "default": "0",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--t must be 0-based time points separated by commas, with optional ranges, e.g. '0' or '0-2,5'",
+                    "description": "Time points to analyse in spot rows, counted from 0: a comma-separated list with optional ranges (e.g. `0`, `0-2,5`).",
+                    "help_text": "Applies to the single z-planes and to the maximum projection (which is over z at each time point). An image without a t axis accepts only 0; any other value fails that plane's task with 'image has no t axis; --t must be 0'. A value past the last time point fails with the valid range. A samplesheet `t` cell (items separated by `;`) replaces this list for its row.",
+                    "fa_icon": "fas fa-clock"
                 },
                 "projection": {
                     "type": "string",
                     "default": "none",
-                    "enum": ["none", "max"],
-                    "description": "Projection over z: `none` analyses the plane given by `z`; `max` takes the maximum projection over all z-planes and ignores `z`.",
+                    "pattern": "^\\s*(none|max)(\\s*,\\s*(none|max))*\\s*$",
+                    "errorMessage": "--projection must be 'none', 'max' or 'none,max'",
+                    "description": "Projections over z for spot rows, as a comma-separated list: `none` analyses each plane given by `z`; `max` takes the maximum projection over all z-planes (one plane per channel and time point, `z` is not used); `none,max` does both.",
+                    "help_text": "A samplesheet `projection` cell (items separated by `;`) replaces this list for its row.",
                     "fa_icon": "fas fa-compress-arrows-alt"
                 }
             }
@@ -116,8 +157,70 @@
                     "type": "string",
                     "default": "LoG",
                     "enum": ["LoG"],
-                    "description": "Spot filter.",
+                    "description": "Spot filter: `LoG` (Laplacian of Gaussian), the only filter offered.",
                     "fa_icon": "fas fa-filter"
+                }
+            }
+        },
+        "nuclei_segmentation_options": {
+            "title": "Nuclei segmentation options",
+            "type": "object",
+            "fa_icon": "fas fa-circle-notch",
+            "description": "Parameters of the nuclei segmentation, used only for samplesheet rows whose 'analysis' column is 'nuclei'. Defaults are the values of WorkflowHub workflow 1259 (Nuclei counting with OMERO upload).",
+            "properties": {
+                "nuclei_channel": {
+                    "type": "string",
+                    "default": "Channel 0",
+                    "pattern": "^\\s*[^,;\\s][^,;]*(,\\s*[^,;\\s][^,;]*)*$",
+                    "errorMessage": "--nuclei_channel must be one or more channel labels separated by commas, e.g. 'Channel 0' or 'Channel 0,Channel 1'",
+                    "description": "Channels of the nuclei stain to segment in nuclei rows, as a comma-separated list.",
+                    "help_text": "Matched against the channel labels in the OME-Zarr metadata (omero.channels). bioformats2raw names the channel of a single-channel image 'Channel 0'. Each channel and z-plane is one plane with its own results under `<outdir>/<image_id>/<plane>/`. Duplicates count once. A samplesheet `nuclei_channel` cell (items separated by `;`) replaces this list for its row. `--channel` applies only to spot rows.",
+                    "fa_icon": "fas fa-palette"
+                },
+                "nuclei_z": {
+                    "type": ["string", "integer"],
+                    "default": "0",
+                    "pattern": "^\\s*\\d+(\\s*-\\s*\\d+)?(\\s*,\\s*\\d+(\\s*-\\s*\\d+)?)*\\s*$",
+                    "errorMessage": "--nuclei_z must be 0-based z indices separated by commas, with optional ranges, e.g. '0' or '0-2'",
+                    "description": "Z-planes to segment in nuclei rows, counted from 0: a comma-separated list with optional ranges (e.g. `0`, `0-2`).",
+                    "help_text": "Nuclei rows always read single planes at time point 0; `--z`, `--t` and `--projection` apply only to spot rows. A samplesheet `nuclei_z` cell (items separated by `;`) replaces this list for its row.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "nuclei_gaussian_sigma": {
+                    "type": "number",
+                    "default": 3.0,
+                    "exclusiveMinimum": 0,
+                    "description": "Width (sigma, in pixels) of the Gaussian smoothing applied before thresholding.",
+                    "fa_icon": "fas fa-water"
+                },
+                "nuclei_threshold_offset": {
+                    "type": "number",
+                    "default": 0,
+                    "description": "Number added to the Otsu threshold before the mask is made.",
+                    "help_text": "A positive value keeps only brighter pixels as nuclei; a negative value keeps more.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "nuclei_otsu_nbins": {
+                    "type": "integer",
+                    "default": 256,
+                    "minimum": 2,
+                    "description": "Number of histogram bins used to find the Otsu threshold.",
+                    "help_text": "Has an effect only on floating-point planes: for integer planes (such as the uint16 smoothed plane) scikit-image uses one bin per value.",
+                    "fa_icon": "fas fa-chart-bar"
+                },
+                "nuclei_connectivity": {
+                    "type": "integer",
+                    "default": 2,
+                    "enum": [1, 2],
+                    "description": "Which neighbouring pixels join one object: `1` only side neighbours, `2` side and corner neighbours.",
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "nuclei_min_size": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Objects smaller than this many pixels are removed; `0` keeps every object.",
+                    "fa_icon": "fas fa-compress"
                 }
             }
         },
@@ -125,13 +228,13 @@
             "title": "Reference genome options",
             "type": "object",
             "fa_icon": "fas fa-dna",
-            "description": "Reference genome related files and options required for the workflow.",
+            "description": "Not used by this pipeline; template leftover.",
             "properties": {
                 "genome": {
                     "type": "string",
-                    "description": "Name of iGenomes reference.",
+                    "description": "Not used by this pipeline; template leftover with no effect.",
                     "fa_icon": "fas fa-book",
-                    "help_text": "If using a reference genome configured in the pipeline using iGenomes, use this parameter to give the ID for the reference. This is then used to build the full paths for all required reference genome files e.g. `--genome GRCh38`. \n\nSee the [nf-core website docs](https://nf-co.re/usage/reference_genomes) for more details."
+                    "hidden": true
                 },
                 "fasta": {
                     "type": "string",
@@ -139,20 +242,20 @@
                     "exists": true,
                     "mimetype": "text/plain",
                     "pattern": "^\\S+\\.fn?a(sta)?(\\.gz)?$",
-                    "description": "Path to FASTA genome file.",
-                    "help_text": "This parameter is *mandatory* if `--genome` is not specified. If you don't have a BWA index available this will be generated for you automatically. Combine with `--save_reference` to save BWA index for future runs.",
-                    "fa_icon": "far fa-file-code"
+                    "description": "Not used by this pipeline; template leftover with no effect.",
+                    "fa_icon": "far fa-file-code",
+                    "hidden": true
                 },
                 "igenomes_ignore": {
                     "type": "boolean",
-                    "description": "Do not load the iGenomes reference config.",
+                    "description": "Not used by this pipeline; skips loading the unused iGenomes config.",
                     "fa_icon": "fas fa-ban",
                     "hidden": true,
                     "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`."
                 },
                 "igenomes_base": {
                     "type": "string",
-                    "description": "The base path to the igenomes reference files",
+                    "description": "Not used by this pipeline; base path of the unused iGenomes files.",
                     "fa_icon": "fas fa-ban",
                     "hidden": true,
                     "default": "s3://ngi-igenomes/igenomes/"
@@ -319,6 +422,9 @@
         },
         {
             "$ref": "#/$defs/spot_detection_options"
+        },
+        {
+            "$ref": "#/$defs/nuclei_segmentation_options"
         },
         {
             "$ref": "#/$defs/reference_genome_options"

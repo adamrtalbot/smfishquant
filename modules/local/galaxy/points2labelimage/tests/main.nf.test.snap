@@ -1,0 +1,55 @@
+{
+    "fixture TMR z10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,8a561612d9103d39657f8ca8de1dbf8e"
+                ],
+                "tif": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        "fixture_TMR_z10.labels.tif:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,8a561612d9103d39657f8ca8de1dbf8e"
+                ],
+                "zarr": [
+                    [
+                        {
+                            "id": "fixture_TMR_z10"
+                        },
+                        [
+                            ".zgroup:md5,f4fb82a0cd013b6fc098d426d09aa67b"
+                        ]
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T18:26:14.729813372",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

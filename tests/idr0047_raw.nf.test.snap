@@ -1,0 +1,28 @@
+{
+    "idr0047 raw samplesheet -stub: 337 images, copied from EBI and converted": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-04T18:33:53.75028468",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

@@ -1,7 +1,11 @@
 file	spots
 4496770_spots_tutorial.tsv	3
 4496770_spots_workflow.tsv	1076
+fixture_CY5_max_spots_tutorial.tsv	1
+fixture_CY5_z10_spots_tutorial.tsv	0
+fixture_CY5_z11_spots_tutorial.tsv	0
 fixture_TMR_max_spots_tutorial.tsv	0
 fixture_TMR_max_spots_workflow.tsv	3558
 fixture_TMR_z10_spots_tutorial.tsv	19
 fixture_TMR_z10_spots_workflow.tsv	3975
+fixture_TMR_z11_spots_tutorial.tsv	61

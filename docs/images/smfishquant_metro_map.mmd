@@ -1,0 +1,80 @@
+%% Metro map of smfishquant, drawn from main.nf, workflows/ and subworkflows/local/.
+%% Regenerate the SVG from the repository root with nf-metro 3.3.0 (pip install nf-metro==3.3.0):
+%%   nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant_metro_map.svg
+%%metro title: smfishquant
+%%metro style: default
+%%metro line: zarr | OME-Zarr row | #24B064
+%%metro line: raw | Raw row | #0570b0
+%%metro file: raw_in | CSV | samplesheet
+%%metro file: zarr_out | CSV | samplesheet_zarr.csv
+%%metro file: spots_out | TSV | spots
+%%metro file: overlay_out | PNG | overlay
+%%metro file: labels_out | TIFF, OME-Zarr | labels
+%%metro file: nuclei_labels_out | TIFF, OME-Zarr | labels
+%%metro file: features_out | TSV | features
+%%metro file: index_out | CSV | samples.csv
+%%metro file: report_out | HTML | report
+%%metro grid: convert | 0,0
+%%metro grid: analyse | 0,1
+%%metro grid: report | 0,2
+
+graph LR
+    subgraph convert [Convert]
+        raw_in[ ]
+        wget[Copy URLs]
+        bioformats2raw[To OME-Zarr]
+        samplesheet[Samplesheet]
+        zarr_out[ ]
+    end
+
+    subgraph analyse [Analyse]
+        readplane[Read]
+        clahe[CLAHE]
+        spotdetect[Find spots]
+        points2label[Label spots]
+        overlay[Overlay]
+        spots_out[ ]
+        labels_out[ ]
+        overlay_out[ ]
+        gaussian[Smooth]
+        otsu[Threshold]
+        label_n[Label nuclei]
+        features[Measure]
+        nuclei_labels_out[ ]
+        features_out[ ]
+    end
+
+    subgraph report [Report]
+        spotsummary[Spot table]
+        nucleisummary[Nuclei table]
+        multiqc[MultiQC]
+        report_out[ ]
+        index_out[ ]
+    end
+
+    raw_in -->|raw| wget
+    wget -->|raw| bioformats2raw
+    raw_in -->|raw| bioformats2raw
+    raw_in -->|zarr| samplesheet
+    bioformats2raw -->|raw| samplesheet
+    samplesheet -->|raw,zarr| zarr_out
+    samplesheet -->|raw,zarr| readplane
+    readplane -->|raw,zarr| clahe
+    clahe -->|raw,zarr| spotdetect
+    spotdetect -->|raw,zarr| points2label
+    points2label -->|raw,zarr| overlay
+    points2label -->|raw,zarr| labels_out
+    overlay -->|raw,zarr| overlay_out
+    spotdetect -->|raw,zarr| spots_out
+    clahe -->|raw,zarr| gaussian
+    gaussian -->|raw,zarr| otsu
+    otsu -->|raw,zarr| label_n
+    label_n -->|raw,zarr| features
+    label_n -->|raw,zarr| nuclei_labels_out
+    features -->|raw,zarr| features_out
+    overlay -->|raw,zarr| spotsummary
+    features -->|raw,zarr| nucleisummary
+    spotsummary -->|raw,zarr| multiqc
+    nucleisummary -->|raw,zarr| multiqc
+    multiqc -->|raw,zarr| report_out
+    multiqc -->|raw,zarr| index_out

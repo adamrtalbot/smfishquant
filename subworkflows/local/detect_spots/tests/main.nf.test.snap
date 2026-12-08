@@ -1,0 +1,32 @@
+{
+    "fixture - TMR max projection - tutorial values": {
+        "content": [
+            [
+                "68b329da9893e34099c7d8ad5cb9c940"
+            ]
+        ],
+        "timestamp": "2026-12-03T18:38:52.004942714",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "fixture - TMR z=10 - tutorial values": {
+        "content": [
+            [
+                "9f505cd8a54c22096b946ea2c98759c6"
+            ],
+            [
+                "e77dfef86fa628a8f958b74288c595f9"
+            ],
+            [
+                "7f25e87e1331cbd48b8ba070060a124f"
+            ]
+        ],
+        "timestamp": "2026-12-03T18:38:27.472161408",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

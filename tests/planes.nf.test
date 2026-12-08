@@ -1,0 +1,214 @@
+nextflow_pipeline {
+
+    name "Test pipeline: plane lists (--channel, --z, --t, --projection), per-row plane columns and per-plane outputs"
+    script "../main.nf"
+    tag "pipeline"
+    tag "planes"
+
+    // Expected spot tables come from the Galaxy tools' own scripts on the same fixture planes (tests/data/make_expected.sh).
+    // samples.csv rows are in emission order, so they are sorted. CSV fields: Nextflow 26.04 quotes every value of an index,
+    // 26.10 only values that need it.
+
+    test("--channel TMR,CY5 --z 10,11: four planes, each with its own id, folder and Galaxy spot table") {
+
+        when {
+            params {
+                input   = "${projectDir}/tests/data/samplesheet_rows/zarr_only.csv"
+                channel = 'TMR,CY5'
+                z       = '10,11'
+                outdir  = "$outputDir"
+            }
+        }
+
+        then {
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def index = path("$outputDir/samples.csv").readLines()
+            def header = fields(index[0])
+            def rows = index.drop(1).collect(fields).sort { r -> r[1] }
+            def expected = "${projectDir}/tests/data/expected"
+            def planes = [ 'CY5_z10_t0', 'CY5_z11_t0', 'TMR_z10_t0', 'TMR_z11_t0' ]
+            def spots = { String plane -> path("$outputDir/fixture_4496763/${plane}/fixture_4496763_${plane}.spots.tsv") }
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks()*.name.count { t -> t.contains('OMEZARR_READPLANE') } == 4 },
+                { assert header == [ 'image_id', 'plane', 'channel', 'z', 't', 'projection', 'analysis', 'dataset', 'timepoint', 'replicate',
+                                     'zarr', 'io', 'spots', 'labels_tif', 'labels_zarr', 'overlay', 'features' ] },
+                { assert rows.collect { r -> r[0..9] } == [
+                    [ 'fixture_4496763', 'CY5_z10_t0', 'CY5', '10', '0', 'none', 'spots', 'idr0047', '0min', '1' ],
+                    [ 'fixture_4496763', 'CY5_z11_t0', 'CY5', '11', '0', 'none', 'spots', 'idr0047', '0min', '1' ],
+                    [ 'fixture_4496763', 'TMR_z10_t0', 'TMR', '10', '0', 'none', 'spots', 'idr0047', '0min', '1' ],
+                    [ 'fixture_4496763', 'TMR_z11_t0', 'TMR', '11', '0', 'none', 'spots', 'idr0047', '0min', '1' ],
+                ] },
+                // every file of a plane is published under <image_id>/<plane>/ and named after the plane's id
+                { assert rows.every { r -> r[12] == "${outputDir}/fixture_4496763/${r[1]}/fixture_4496763_${r[1]}.spots.tsv".toString() } },
+                { assert rows.every { r -> r[11] == "${outputDir}/fixture_4496763/${r[1]}/fixture_4496763_${r[1]}.io.json".toString() } },
+                // the spot tables equal the Galaxy tools' output byte for byte; TMR z10 is the plane of the default run
+                { assert planes.every { plane -> spots(plane).md5 == path("${expected}/fixture_${plane.replace('_t0', '')}_spots_tutorial.tsv").md5 } },
+                // the spot summary has one data row per plane
+                { assert path("$outputDir/summary/spot_summary.tsv").readLines().size() == 5 },
+                // ... with image_id and plane columns, in image, channel, z order
+                { assert path("$outputDir/summary/spot_summary.tsv").readLines().collect { l -> l.split('\t')[0..5].toList() } == [
+                    [ 'image_id', 'plane', 'channel', 'z', 't', 'projection' ],
+                    [ 'fixture_4496763', 'CY5_z10_t0', 'CY5', '10', '0', 'none' ],
+                    [ 'fixture_4496763', 'CY5_z11_t0', 'CY5', '11', '0', 'none' ],
+                    [ 'fixture_4496763', 'TMR_z10_t0', 'TMR', '10', '0', 'none' ],
+                    [ 'fixture_4496763', 'TMR_z11_t0', 'TMR', '11', '0', 'none' ],
+                ] },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    planes.collect { plane -> spots(plane) }
+                ).match() }
+            )
+        }
+    }
+
+    test("--projection none,max --z 10: z10 planes plus one max plane per channel") {
+
+        when {
+            params {
+                input      = "${projectDir}/tests/data/samplesheet_rows/zarr_only.csv"
+                channel    = 'TMR,CY5'
+                z          = '10'
+                projection = 'none,max'
+                outdir     = "$outputDir"
+            }
+        }
+
+        then {
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def rows = path("$outputDir/samples.csv").readLines().drop(1).collect(fields).sort { r -> r[1] }
+            def expected = "${projectDir}/tests/data/expected"
+            def spots = { String plane -> path("$outputDir/fixture_4496763/${plane}/fixture_4496763_${plane}.spots.tsv") }
+            assertAll(
+                { assert workflow.success },
+                // a max projection reads every z of its channel once: one plane per channel, not one per z
+                { assert rows.collect { r -> r[1..5] } == [
+                    [ 'CY5_max_t0', 'CY5', '', '0', 'max' ],
+                    [ 'CY5_z10_t0', 'CY5', '10', '0', 'none' ],
+                    [ 'TMR_max_t0', 'TMR', '', '0', 'max' ],
+                    [ 'TMR_z10_t0', 'TMR', '10', '0', 'none' ],
+                ] },
+                { assert spots('TMR_max_t0').md5 == path("${expected}/fixture_TMR_max_spots_tutorial.tsv").md5 },
+                { assert spots('CY5_max_t0').md5 == path("${expected}/fixture_CY5_max_spots_tutorial.tsv").md5 },
+                { assert spots('TMR_z10_t0').md5 == path("${expected}/fixture_TMR_z10_spots_tutorial.tsv").md5 },
+                { assert spots('CY5_z10_t0').md5 == path("${expected}/fixture_CY5_z10_spots_tutorial.tsv").md5 },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
+                    [ 'CY5_max_t0', 'TMR_max_t0' ].collect { plane -> spots(plane) }
+                ).match() }
+            )
+        }
+    }
+
+    test("-stub: a row's z cell replaces --z, a row without plane cells uses the parameters, samplesheet_zarr.csv keeps the lists") {
+
+        options "-stub"
+        config "./raw_stub.config"
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/planes.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def rows = path("$outputDir/samples.csv").readLines().drop(1).collect(fields).sort { r -> r[0] + r[1] }
+            def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
+            assertAll(
+                { assert workflow.success },
+                { assert rows.collect { r -> r[0..5] } == [
+                    [ 'fixture_defaults', 'TMR_z10_t0', 'TMR', '10', '0', 'none' ],
+                    [ 'fixture_z_cells', 'TMR_z10_t0', 'TMR', '10', '0', 'none' ],
+                    [ 'fixture_z_cells', 'TMR_z12_t0', 'TMR', '12', '0', 'none' ],
+                ] },
+                { assert rows.every { r -> file("${outputDir}/${r[0]}/${r[1]}/${r[0]}_${r[1]}.spots.tsv").exists() } },
+                // the effective plane lists of every row, so a later run with no plane parameters reads the same planes
+                { assert path("$outputDir/samplesheet_zarr.csv").readLines() == [
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "fixture_defaults,${fixture},idr0047,0min,1,spots,TMR,10,0,none,,".toString(),
+                    "fixture_z_cells,${fixture},idr0047,0min,1,spots,TMR,10;12,0,none,,".toString()
+                ] },
+                // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 2 images, valid against assets/schema_input.json") },
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+
+    test("--z 30: the reader fails and names the image and the plane") {
+
+        when {
+            params {
+                input  = "${projectDir}/tests/data/samplesheet_rows/zarr_only.csv"
+                z      = '30'
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def out = (workflow.stdout + workflow.stderr).join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert out.contains("image 'fixture_4496763', plane channel=TMR z=30 t=0 projection=none: z=30 out of range; valid z (0-based): 0-24") },
+                { assert out.contains('fixture_4496763_TMR_z30_t0') }
+            )
+        }
+    }
+
+    test("--channel GFP: the reader fails and names the image and the plane") {
+
+        when {
+            params {
+                input   = "${projectDir}/tests/data/samplesheet_rows/zarr_only.csv"
+                channel = 'GFP'
+                outdir  = "$outputDir"
+            }
+        }
+
+        then {
+            def out = (workflow.stdout + workflow.stderr).join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert out.contains("image 'fixture_4496763', plane channel=GFP z=10 t=0 projection=none: channel 'GFP' not found in omero.channels") },
+                { assert out.contains('fixture_4496763_GFP_z10_t0') }
+            )
+        }
+    }
+
+    test("-stub: --nuclei_channel 'Channel 0,Channel 1' --nuclei_z 0 gives two nuclei planes with their own ids and folders") {
+
+        options "-stub"
+        config "./raw_stub.config"
+
+        when {
+            params {
+                input          = "${projectDir}/tests/data/samplesheet_rows/nuclei.csv"
+                nuclei_channel = 'Channel 0,Channel 1'
+                nuclei_z       = '0'
+                outdir         = "$outputDir"
+            }
+        }
+
+        then {
+            def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
+            def rows = path("$outputDir/samples.csv").readLines().drop(1).collect(fields).sort { r -> r[1] }
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks()*.name.count { t -> t.contains('SEGMENT_NUCLEI:') && t.contains('OMEZARR_READPLANE') } == 2 },
+                { assert rows.collect { r -> r[0..6] } == [
+                    [ 'image85', 'Channel_0_z0_t0', 'Channel 0', '0', '0', 'none', 'nuclei' ],
+                    [ 'image85', 'Channel_1_z0_t0', 'Channel 1', '0', '0', 'none', 'nuclei' ],
+                ] },
+                { assert rows.every { r -> r[16] == "${outputDir}/image85/${r[1]}/image85_${r[1]}.features.tsv".toString() && file(r[16]).exists() } },
+                { assert path("$outputDir/samplesheet_zarr.csv").readLines()[1].endsWith(',nuclei,,,,,Channel 0;Channel 1,0') },
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+}

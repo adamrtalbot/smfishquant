@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "nucleisummary"
+description: One row per image with the object count, the mean and median of the object area and the mean of the object mean intensity, read from the Galaxy 2d_feature_extraction tables. Writes a plain TSV and the same table as MultiQC custom content.
+keywords:
+  - nuclei segmentation
+  - summary
+  - multiqc
+  - table
+tools:
+  - "python":
+      description: "Python standard library (csv, statistics)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/library/statistics.html"
+      licence: ["PSF-2.0"]
+      identifier: ""
+
+input:
+  - - metas:
+        type: list
+        description: |
+          List of Groovy Maps, one per feature table and in the same order, with keys id and
+          image_id, plane, channel, z, t, projection and optionally dataset, timepoint, replicate
+    - tsvs:
+        type: file
+        description: Feature tables (columns include label, mean_intensity and area; a header without rows means no objects)
+        pattern: "*.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+
+output:
+  tsv:
+    - nuclei_summary.tsv:
+        type: file
+        description: "Table with columns image_id, plane, channel, z, t, projection, dataset, timepoint, replicate, n_objects, area_mean, area_median, mean_intensity_mean"
+        pattern: "*.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+  mqc:
+    - nuclei_summary_mqc.tsv:
+        type: file
+        description: The same table as MultiQC custom content (table with a comment header)
+        pattern: "*_mqc.tsv"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: "http://edamontology.org/format_3750" # YAML
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"

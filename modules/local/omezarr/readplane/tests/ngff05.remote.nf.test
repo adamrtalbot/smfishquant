@@ -1,0 +1,47 @@
+// Remote test, not run by CI or a plain `nf-test test`: nf-test.config ignores '**/*.remote.nf.test'.
+// Run it with: nf-test test modules/local/omezarr/readplane/tests/ngff05.remote.nf.test --tag remote --config <config>
+// where <config> is a copy of nf-test.config without the '**/*.remote.nf.test' ignore line (an ignored
+// file is not selected even if named): see the knowledge base entry 'Public gs:// and OME-Zarr 0.5 test images'.
+// Image: EBI ngff-challenge 4ffaeed2 (HeLa cells, S-BIAD144), OME-Zarr 0.5 / Zarr v3, sharded, 431 KB,
+// read anonymously over https from livingobjects.ebi.ac.uk.
+import groovy.json.JsonSlurper
+
+nextflow_process {
+
+    name "Test Process OMEZARR_READPLANE (public OME-Zarr 0.5 image)"
+    script "../main.nf"
+    process "OMEZARR_READPLANE"
+    config "./nextflow.config"
+
+    tag "remote"
+    tag "modules"
+    tag "modules_local"
+    tag "omezarr"
+    tag "omezarr/readplane"
+
+    test("https OME-Zarr 0.5 (sharded) - AF488-T2 - z0 t0") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'ebi_4ffaeed2_c1' ], 'https://livingobjects.ebi.ac.uk/bioimaging-01-pub/ebi-ngff-challenge-2024/4ffaeed2-fa70-4907-820f-8a96ef683095.zarr', 'AF488-T2', 0, 0, 'none' ]
+                """
+            }
+        }
+
+        then {
+            def io = new JsonSlurper().parse(file(process.out.io[0][1]))
+            assertAll(
+                { assert process.success },
+                { assert io.zarr_format == 3 && io.ngff_version == '0.5' },
+                { assert io.channel_label == 'AF488-T2' && io.channel_index == 1 && io.t == 0 && io.z == 0 },
+                { assert io.source_shards != null },
+                { assert io.source_shape == [t: 1, c: 2, z: 1, y: 512, x: 512] },
+                { assert io.chunk_keys.size() >= 1 && io.chunk_keys.every { it.startsWith('0/c/0/') } },
+                { assert io.keys_missing == [] },
+                { assert io.bytes_read > 0 },
+                { assert snapshot(process.out.findAll { key, val -> key == 'versions' }).match() }
+            )
+        }
+    }
+}

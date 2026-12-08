@@ -1,0 +1,107 @@
+name: "galaxy_points2labelimage"
+description: Rasterise a spot table into a label image, as Galaxy points2labelimage 0.4+galaxy0 does, and write it as a TIFF and as a standalone OME-Zarr that records its source image
+keywords:
+  - label image
+  - spots
+  - ome-zarr
+  - imaging
+tools:
+  - "points2labelimage":
+      description: "Galaxy image analysis tool that converts a point table into a label image (BMCV/galaxy-image-analysis, commit f2f372c, vendored)"
+      homepage: "https://github.com/BMCV/galaxy-image-analysis"
+      documentation: "https://github.com/BMCV/galaxy-image-analysis/tree/f2f372c6865096092d729c9ed9b8ac6af23e68f7/tools/points2labelimage"
+      tool_dev_url: "https://github.com/BMCV/galaxy-image-analysis"
+      licence: ["MIT"]
+      identifier: ""
+  - "zarr":
+      description: "Chunked, compressed N-dimensional array storage (zarr v2), used to write the NGFF 0.4 metadata"
+      homepage: "https://github.com/zarr-developers/zarr-python"
+      documentation: "https://zarr.readthedocs.io"
+      licence: ["BSD-2-Clause"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with the sample information, e.g. `[ id:'sample1' ]`. Optional keys, recorded
+          in the OME-Zarr `.zattrs` under `smfishquant:source`: `source_url` (source OME-Zarr URL),
+          `image_id`, `channel` (channel label), `z` (z index or `max`), `t` (time point), and `pixel_size`
+          (`"y,x"` physical pixel size of the source, if it has one).
+    - spots:
+        type: file
+        description: Spot table (TSV with header row; columns `pos_x`, `pos_y`, `radius`)
+        pattern: "*.{tsv,txt}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3475" # TSV
+    - plane:
+        type: file
+        description: 2D image plane; only its shape is used for the label image
+        pattern: "*.{tif,tiff}"
+        ontologies:
+          - edam: "http://edamontology.org/format_3591" # TIFF
+
+output:
+  tif:
+    - - meta:
+          type: map
+          description: Groovy Map with the sample information
+      - "*.labels.tif":
+          type: file
+          description: uint16 label image, spot i (1-based row order) has label i
+          pattern: "*.labels.tif"
+          ontologies:
+            - edam: "http://edamontology.org/format_3591" # TIFF
+  zarr:
+    - - meta:
+          type: map
+          description: Groovy Map with the sample information
+      - "*.labels.ome.zarr":
+          type: directory
+          description: Standalone NGFF 0.4 label image (axes yx) with an `image-label` block and a `smfishquant:source` block
+          pattern: "*.labels.ome.zarr"
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file with the versions of the Galaxy tool script, zarr and ome-zarr, written at runtime from the container
+        pattern: "versions.yml"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - tool:
+          type: string
+          description: The name of the tool
+      - version:
+          type: string
+          description: The version of the tool
+authors:
+  - "@pipeline-factory"
+maintainers:
+  - "@pipeline-factory"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:c099563b1e858899
+      build_id: bd-c099563b1e858899_1
+      scan_id: sc-a1ce3742b29542c0_1
+    linux/arm64:
+      name: community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:af357ada0a9273a7
+      build_id: bd-af357ada0a9273a7_1
+      scan_id: sc-c27cff295f6e8682_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:375b7e8d33745a95
+      build_id: bd-375b7e8d33745a95_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/f9/f9ed7924373b50458b32df30de799a77952667ad5ea1c2dc62b63e8cf5b5f066/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/python_scikit-image_numpy_pandas_pruned:7a350e2c1449dfb9
+      build_id: bd-7a350e2c1449dfb9_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/43/430ef03c403d29ec93c2ef1e59027c3c58e81020aad7b59d3abb772140dcc841/data
+  conda:
+    linux/amd64:
+      lock_file: modules/local/galaxy/points2labelimage/.conda-lock/linux_amd64-bd-c099563b1e858899_1.txt
+    linux/arm64:
+      lock_file: modules/local/galaxy/points2labelimage/.conda-lock/linux_arm64-bd-af357ada0a9273a7_1.txt

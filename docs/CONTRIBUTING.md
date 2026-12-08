@@ -3,18 +3,18 @@ title: Contributing
 markdownPlugin: checklist
 ---
 
-# `nf-core/smfishquant`: Contributing guidelines
+# `adamrtalbot/smfishquant`: Contributing guidelines
 
 Hi there!
-Thanks for taking an interest in improving nf-core/smfishquant.
+Thanks for taking an interest in improving adamrtalbot/smfishquant.
 
-This page describes the recommended nf-core way to contribute to both nf-core/smfishquant and nf-core pipelines in general, including:
+This page describes the recommended nf-core way to contribute to both adamrtalbot/smfishquant and nf-core pipelines in general, including:
 
 - [General contribution guidelines](#general-contribution-guidelines): common procedures or guides across all nf-core pipelines.
-- [Pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines): procedures or guides specific to the development conventions of nf-core/smfishquant.
+- [Pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines): procedures or guides specific to the development conventions of adamrtalbot/smfishquant.
 
 > [!NOTE]
-> If you need help using or modifying nf-core/smfishquant, ask on the nf-core Slack [#smfishquant](https://nfcore.slack.com/channels/smfishquant) channel ([join our Slack here](https://nf-co.re/join/slack)).
+> If you need help using or modifying adamrtalbot/smfishquant, open an issue on [GitHub](https://github.com/adamrtalbot/smfishquant/issues).
 
 ## General contribution guidelines
 
@@ -23,8 +23,8 @@ This page describes the recommended nf-core way to contribute to both nf-core/sm
 To contribute code to any nf-core pipeline:
 
 - [ ] Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions.
-- [ ] Check whether a GitHub [issue](https://github.com/nf-core/smfishquant/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
-- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [nf-core/smfishquant repository](https://github.com/nf-core/smfishquant) to your GitHub account.
+- [ ] Check whether a GitHub [issue](https://github.com/adamrtalbot/smfishquant/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
+- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [adamrtalbot/smfishquant repository](https://github.com/adamrtalbot/smfishquant) to your GitHub account.
 - [ ] Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable).
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] Update relevant documentation within the `docs/` folder, use nf-core/tools to update `nextflow_schema.json`, and update `CITATIONS.md`.
@@ -42,24 +42,20 @@ If you’re using AI tools, try to stick by these guidelines:
 
 - Keep PRs as small and focused as possible
 - Avoid any unnecessary changes, such as moving or refactoring code (unless that is the explicit intention of the PR)
-- Review all generated code yourself before opening a PR, and ensure that you understand it
+- Review all generated code yourself before opening a PR, and understand it
 - Engage with the community review process and expect to make revisions
 
 For more detail, see the [blog post](https://nf-co.re/blog/2026/statement-on-ai) for a statement from the nf-core/core team.
 
 ### Getting help
 
-For further information and help, see the [nf-core/smfishquant documentation](https://nf-co.re/smfishquant/usage) or ask on the nf-core [#smfishquant](https://nfcore.slack.com/channels/smfishquant) Slack channel ([join our Slack here](https://nf-co.re/join/slack)).
+For further information and help, see the [adamrtalbot/smfishquant documentation](usage.md) or open an issue on [GitHub](https://github.com/adamrtalbot/smfishquant/issues).
 
 ### GitHub Codespaces
 
-You can contribute to nf-core/smfishquant without installing a local development environment on your machine by using [GitHub Codespaces](https://github.com/codespaces).
+You can contribute to adamrtalbot/smfishquant without installing a local development environment on your machine by using [GitHub Codespaces](https://github.com/codespaces).
 
-[GitHub Codespaces](https://github.com/codespaces) is an online developer environment that runs in your browser, complete with VS Code and a terminal.
-Most nf-core repositories include a devcontainer configuration, which creates a GitHub Codespaces environment specifically for Nextflow development.
-The environment includes pre-installed nf-core tools, Nextflow, and a few other helpful utilities via a Docker container.
-
-To get started, open the repository in [Codespaces](https://github.com/nf-core/smfishquant/codespaces).
+To get started, open the repository in [Codespaces](https://github.com/adamrtalbot/smfishquant/codespaces).
 
 ### Testing
 
@@ -67,14 +63,14 @@ Once you have made your changes, run the pipeline with nf-test to test them loca
 For additional information, use the `--verbose` flag to view the Nextflow console log output.
 
 ```bash
-nf-test test --tag test --profile +docker --verbose
+nf-test test --tag pipeline --profile +docker --verbose
 ```
 
 If you have added new functionality, ensure you update the test assertions in the `.nf.test` files in the `tests/` directory.
 Update the snapshots with the following command:
 
 ```bash
-nf-test test --tag test --profile +docker --verbose --update-snapshots
+nf-test test --tag pipeline --profile +docker --verbose --update-snapshots
 ```
 
 When you create a pull request with changes, GitHub Actions will run automatic tests.
@@ -106,13 +102,13 @@ These tests are run with the latest available version of Nextflow and the minimu
 > [!WARNING]
 > Only in the unlikely event of a release that contains a critical bug.
 
-- [ ] Create a new branch `patch` on your fork based on `upstream/main` or `upstream/master`.
+- [ ] Create a new branch `patch` on your fork based on `upstream/main`.
 - [ ] Fix the bug and use nf-core/tools to bump the version to the next semantic version, for example, `1.2.3` → `1.2.4`.
-- [ ] Open a Pull Request from `patch` directly to `main`/`master` with the changes.
+- [ ] Open a Pull Request from `patch` directly to `main` with the changes.
 
 ### Pipeline contribution conventions
 
-nf-core semi-standardises how you write code and other contributions to make the nf-core/smfishquant code and processing logic more understandable for new contributors and to ensure quality.
+nf-core semi-standardises how you write code and other contributions to make the adamrtalbot/smfishquant code and processing logic more understandable for new contributors and to ensure quality.
 
 #### Add a new pipeline step
 
@@ -124,10 +120,10 @@ Please also refer to the [pipeline-specific contribution guidelines](#pipeline-s
 - [ ] Define the output channel if needed. Mix the version output channel into `ch_versions` and relevant files into `ch_multiqc`.
 - [ ] Add new or updated parameters to `nextflow.config` with a [default value](#default-parameter-values).
 - [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` with [nf-core/tools](#default-parameter-values).
-- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_\_pipeline/main.nf` subworkflow.
+- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_smfishquant_pipeline/main.nf` subworkflow.
 - [ ] Perform local tests to validate that the new code works as expected.
   - [ ] If applicable, add a new test in the `tests` directory.
-- [ ] Update `usage.md`, `output.md`, and `citation.md` as appropriate.
+- [ ] Update `usage.md`, `output.md`, and `CITATIONS.md` as appropriate.
 - [ ] [Lint](#lint-tests) the code with nf-core/tools.
 - [ ] Update any diagrams or pipeline images as necessary.
 - [ ] Update MultiQC config `assets/multiqc_config.yml` so relevant suffixes, file name cleanup, and module plots are in the appropriate order.
@@ -182,4 +178,7 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+- Put Python code in the module's `templates/` directory and run it with the `template` directive, not in `bin/`: `bin/` is not on the `PATH` of a pipeline that includes this one.
+- Record changes to an installed nf-core module with `nf-core modules patch`.
+- Every module test snapshots `versions.yml` and runs without network access.
+- After a workflow change, edit `docs/images/smfishquant_metro_map.mmd` and render it again with the `nf-metro render` command in the [README](../README.md).

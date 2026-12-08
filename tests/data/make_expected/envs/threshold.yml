@@ -1,0 +1,10 @@
+# Galaxy tool 2d_auto_threshold (ip_threshold) 0.18.1+galaxy3
+# (BMCV/galaxy-image-analysis f2f372c6865096092d729c9ed9b8ac6af23e68f7, tools/2d_auto_threshold/auto_threshold.xml)
+# Package pins copied from the tool XML <requirements>; python and numpy are not pinned by the XML.
+name: galaxy_threshold
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.9
+  - scikit-image=0.18.1
+  - tifffile=2020.10.1
+  - giatools=0.1

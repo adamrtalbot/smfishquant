@@ -1,0 +1,48 @@
+nextflow_pipeline {
+
+    name "Test pipeline: the 337 raw rows of assets/samplesheet_idr0047_raw.csv"
+    script "../main.nf"
+    tag "pipeline"
+    tag "idr0047_raw"
+
+    test("idr0047 raw samplesheet -stub: 337 images, copied from EBI and converted") {
+
+        // Stubs only touch files, so they run on the host without container starts.
+        options "-stub"
+        config "./raw_stub.config"
+
+        when {
+            params {
+                input  = "${projectDir}/assets/samplesheet_idr0047_raw.csv"
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def tasks = workflow.trace.tasks()*.name
+            def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
+            def rows = sheet.drop(1)*.tokenize(',')
+            def by_id = rows.collectEntries { r -> [ (r[0]): r ] }
+            assertAll(
+                { assert workflow.success },
+                { assert sheet[0] == 'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z' },
+                { assert rows.size() == 337 },
+                { assert rows*.getAt(2).unique().sort() == [ 'Exp1_rep1', 'Exp1_rep2', 'Exp2_rep1', 'Exp2_rep2', 'Exp2_rep3' ] },
+                // Exp1_rep1_0min_im1 = 4496763 (the public OME-Zarr), 4496770 = Exp1_rep1_10min_im1 (the tutorial image)
+                { assert by_id['4496763'] == [ '4496763', "${outputDir}/zarr/4496763.ome.zarr/0".toString(), 'Exp1_rep1', '0min', '1', 'spots', 'TMR', '10', '0', 'none' ] },
+                { assert by_id['4496770'] == [ '4496770', "${outputDir}/zarr/4496770.ome.zarr/0".toString(), 'Exp1_rep1', '10min', '1', 'spots', 'TMR', '10', '0', 'none' ] },
+                // one copy task and one conversion per raw file
+                { assert tasks.count { t -> t.contains('WGET') } == 337 },
+                { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 337 },
+                { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 337 images, valid against assets/schema_input.json") },
+                // The stub runs without containers, so WGET and BIOFORMATS2RAW evaluate their version commands on the
+                // host, where the result depends on what the host has installed. Both are left out of the snapshot; the
+                // rest of the versions file does not depend on the host.
+                { assert snapshot(
+                    removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
+                        .findAll { k, v -> !(k in ['WGET', 'BIOFORMATS2RAW']) }
+                ).match() }
+            )
+        }
+    }
+}

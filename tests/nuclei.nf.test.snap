@@ -1,0 +1,90 @@
+{
+    "mixed rows -stub: spot zarr row and nuclei raw row, raw row converted, both in samples.csv": {
+        "content": [
+            {
+                "GALAXY_AUTOTHRESHOLD": {
+                    
+                },
+                "GALAXY_BINARY2LABELIMAGE": {
+                    
+                },
+                "GALAXY_FEATUREEXTRACTION": {
+                    
+                },
+                "GALAXY_FILTERIMAGE": {
+                    
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "NUCLEISUMMARY": {
+                    "python": "stub"
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-07T20:36:05.930949625",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "nuclei zarr row: BBBC014 image85 labels and features equal the Galaxy tools' output": {
+        "content": [
+            {
+                "GALAXY_AUTOTHRESHOLD": {
+                    "galaxy 2d_auto_threshold": "0.18.1+galaxy3",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_BINARY2LABELIMAGE": {
+                    "galaxy-binary2labelimage": "0.5+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_FEATUREEXTRACTION": {
+                    "galaxy 2d_feature_extraction": "0.18.1+galaxy0",
+                    "pandas": "2.2.2",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_FILTERIMAGE": {
+                    "galaxy 2d_simple_filter": "1.12.0+galaxy1",
+                    "scipy": "1.12.0"
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "NUCLEISUMMARY": {
+                    "python": "3.9.23"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            "nuclei_summary.tsv:md5,a2dc29b4ee2dfd21bcf4bcd191962213"
+        ],
+        "timestamp": "2026-12-08T16:24:43.315925482",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

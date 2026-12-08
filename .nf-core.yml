@@ -4,14 +4,18 @@ nf_core_version: 4.2.2
 
 lint:
   files_unchanged:
+    - .gitignore # anchors data/ to the repo root (/data/) so tests/data/** fixtures are committable
     - .github/workflows/linting.yml # adds a nextflow lint job and pins Nextflow 26.04
     - assets/nf-core-smfishquant_logo_light.png # logo is fetched from nf-co.re at lint time and differs byte-wise from the committed copy
     - docs/images/nf-core-smfishquant_logo_light.png # same
 
+  multiqc_config:
+    - report_comment # the expected comment links to the nf-co.re page of the pipeline, which does not exist for a non-nf-core pipeline
+
   included_configs: false # no pipeline/smfishquant.config exists in nf-core/configs; including it makes every run fail on a 404
 
 template:
-  org: nf-core
+  org: adamrtalbot
   name: smfishquant
   description: 2D smFISH spot detection on OME-Zarr images, a Nextflow port of the
     GTN 2D spot detection workflow
@@ -19,4 +23,4 @@ template:
   version: 1.0.0
   force: true
   outdir: /tmp/factory-pipeline-heAnBN
-  is_nfcore: true
+  is_nfcore: false
