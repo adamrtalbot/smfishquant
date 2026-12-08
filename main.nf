@@ -3,6 +3,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     adamrtalbot/smfishquant
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    smFISH spot detection and nuclei segmentation on OME-Zarr images (a Nextflow port of the Galaxy
+    Training Network '2D spot detection' workflow). Each samplesheet row is an OME-Zarr or a raw image,
+    which is converted to OME-Zarr first.
     Github : https://github.com/adamrtalbot/smfishquant
 ----------------------------------------------------------------------------------------
 */
@@ -26,9 +29,7 @@ include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfi
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-// TODO nf-core: Remove this line if you don't need a FASTA file
-//   This is an example of how to use getGenomeAttribute() to fetch parameters
-//   from igenomes.config using `--genome`
+// Unused template leftover: this pipeline needs no FASTA file, and `--genome` has no effect on a run
 params.fasta = getGenomeAttribute('fasta')
 
 /*

@@ -9,7 +9,7 @@
             "title": "Input/output options",
             "type": "object",
             "fa_icon": "fas fa-terminal",
-            "description": "Define where the pipeline should find input data and save output data.",
+            "description": "Where the samplesheet is read from, where results are written, and how OME-Zarr images are accessed.",
             "required": ["input", "outdir"],
             "properties": {
                 "input": {
@@ -19,51 +19,54 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated samplesheet with one row per image: an OME-Zarr to analyse (`zarr`) or a raw image to convert to OME-Zarr and then analyse (`raw`).",
+                    "description": "Path to a CSV samplesheet with one row per image: an OME-Zarr to analyse (`zarr`) or a raw image to convert to OME-Zarr first (`raw`).",
                     "help_text": "Columns: `image_id` (required, unique), `zarr`, `raw`, `dataset`, `timepoint`, `replicate`. Each row has exactly one of `zarr` and `raw`, and one samplesheet may mix both kinds. `zarr`: an `s3://`, `gs://` or `https://` URL or a local path (absolute, or relative to the samplesheet) of an OME-Zarr image (Zarr v2 or v3, NGFF 0.4 or 0.5), read in place. `raw`: an `http(s)://`, `ftp://` or `s3://` URL (already URL-encoded, e.g. `%23` for `#`) or a local path of a raw image that bioformats2raw opens; `http(s)://` and `ftp://` files are copied and published under `<outdir>/raw/<dataset>/`, a `.companion.ome` brings the files it references from the same folder. Converted images are published to `<outdir>/zarr/<image_id>.ome.zarr` and analysed in the same run. Every run writes `<outdir>/samplesheet_zarr.csv` with the OME-Zarr location of each image, valid as `--input` for a later run. Unknown columns are rejected. See [usage docs](https://github.com/adamrtalbot/smfishquant/blob/dev/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "zarr_anon": {
                     "type": "boolean",
-                    "description": "Read `s3://` and `gs://` OME-Zarr URLs anonymously (no credentials), for public buckets.",
+                    "description": "Read `s3://` and `gs://` OME-Zarr images without credentials; turn this on for public buckets.",
                     "help_text": "Passes `--anon` to the plane reader (`OMEZARR_READPLANE` `ext.args`). It applies to `s3://` and `gs://` URLs; `https://` URLs and local paths ignore it. Without it, private buckets use the standard credential chains (AWS for `s3://`; `GOOGLE_APPLICATION_CREDENTIALS` or the metadata server for `gs://`). The pipeline passes no credentials itself.",
-                    "fa_icon": "fas fa-user-secret"
+                    "fa_icon": "fas fa-user-secret",
+                    "default": false
                 },
                 "convert_only": {
                     "type": "boolean",
-                    "description": "Stop after converting the raw rows and writing the samplesheet; no analysis runs.",
+                    "description": "Convert the raw rows to OME-Zarr, write the new samplesheet and stop, without detecting spots.",
                     "help_text": "Only stops the pipeline early: raw rows are converted and published, `<outdir>/samplesheet_zarr.csv` is written (zarr rows included, at their resolved location) and no spot detection or MultiQC runs. It does not change which rows are read. Run again with `--input <outdir>/samplesheet_zarr.csv` to analyse every image. This replaces the removed `test_full_ingest` profile: use `-profile test_full --convert_only`.",
-                    "fa_icon": "fas fa-hand-paper"
+                    "fa_icon": "fas fa-hand-paper",
+                    "default": false
                 },
                 "skip_zarr_check": {
                     "type": "boolean",
-                    "description": "Skip the head-node check that each samplesheet OME-Zarr has a `.zattrs` or `zarr.json`.",
+                    "description": "Skip the up-front check that each OME-Zarr in the samplesheet exists; use it for offline head nodes or very large samplesheets.",
                     "help_text": "By default the head node makes one request per samplesheet row (337 for idr0047) to check that `<zarr>/.zattrs` (Zarr v2) or `<zarr>/zarr.json` (Zarr v3) exists; `gs://` locations are checked with an anonymous HTTPS request. Set this on offline head nodes or for large samplesheets.",
-                    "fa_icon": "fas fa-forward"
+                    "fa_icon": "fas fa-forward",
+                    "default": false
                 },
                 "zarr_mount": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Bind-mount local OME-Zarr paths read-only into the plane reader's container.",
+                    "description": "Make local OME-Zarr folders visible (read-only) inside the container; turn it off if the path is already visible there or your site forbids bind mounts.",
                     "help_text": "The `zarr` column is a value that Nextflow never stages, so an absolute local path is mounted with `--volume` (Docker, Podman) or `--bind` (Singularity, Apptainer). Set `--zarr_mount false` where the path is already visible in the container or where the site forbids user bind paths. The mount is always skipped on the Kubernetes (`k8s`) executor: put the OME-Zarr on a PVC under `k8s.storageMountPath` instead.",
                     "fa_icon": "fas fa-hdd"
                 },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",
-                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+                    "description": "Directory where results are written; use an absolute path or an `s3://` or `gs://` URL on cloud infrastructure.",
                     "fa_icon": "fas fa-folder-open"
                 },
                 "email": {
                     "type": "string",
-                    "description": "Email address for completion summary.",
+                    "description": "Email address for a summary when the run finishes.",
                     "fa_icon": "fas fa-envelope",
                     "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
                     "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
                 },
                 "multiqc_title": {
                     "type": "string",
-                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
+                    "description": "Title of the MultiQC report; also used for its file name.",
                     "fa_icon": "fas fa-file-signature"
                 }
             }
@@ -72,26 +75,26 @@
             "title": "Image options",
             "type": "object",
             "fa_icon": "fas fa-image",
-            "description": "Which plane of each image to analyse.",
+            "description": "Which plane of each image the spot detection looks at (spot rows only; nuclei rows use the `nuclei_*` options).",
             "properties": {
                 "channel": {
                     "type": "string",
                     "default": "TMR",
-                    "description": "Channel to analyse: an exact OME-Zarr channel label, or the label without its leading number and dash (`TMR` selects `5-TMR`).",
+                    "description": "Channel to analyse, as an exact OME-Zarr channel label or the label without its leading number and dash (`TMR` selects `5-TMR` in idr0047).",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "z": {
                     "type": "integer",
                     "default": 10,
                     "minimum": 0,
-                    "description": "Z-plane to analyse. Ignored when `projection` is `max`.",
+                    "description": "Z-plane to analyse, counted from 0; ignored when `projection` is `max`.",
                     "fa_icon": "fas fa-arrows-alt-v"
                 },
                 "t": {
                     "type": "integer",
                     "default": 0,
                     "minimum": 0,
-                    "description": "Time point to analyse, counted from 0, for images with a t axis.",
+                    "description": "Time point to analyse, counted from 0; leave at 0 for images without a time axis.",
                     "help_text": "Applies to the single z-plane and to the maximum projection (which is over z at this time point). An image without a t axis accepts only 0; any other value fails the task with 'image has no t axis; --t must be 0'. A value past the last time point fails with the valid range.",
                     "fa_icon": "fas fa-clock"
                 },
@@ -99,7 +102,7 @@
                     "type": "string",
                     "default": "none",
                     "enum": ["none", "max"],
-                    "description": "Projection over z: `none` analyses the plane given by `z`; `max` takes the maximum projection over all z-planes and ignores `z`.",
+                    "description": "`none` analyses the single plane given by `z`; `max` analyses the maximum projection over all z-planes and ignores `z`.",
                     "fa_icon": "fas fa-compress-arrows-alt"
                 }
             }
@@ -108,48 +111,48 @@
             "title": "Spot detection options",
             "type": "object",
             "fa_icon": "fas fa-braille",
-            "description": "Parameters of the 2D spot detection. Defaults are the GTN tutorial values (absolute threshold 0.25, boundary 10); the GTN workflow file uses 0.05 and 5. See docs/usage.md.",
+            "description": "Settings of the 2D spot detector. The defaults are the Galaxy tutorial's values (absolute threshold 0.25, boundary 10); the Galaxy workflow file uses 0.05 and 5.",
             "properties": {
                 "spot_scale_min": {
                     "type": "number",
                     "default": 1,
                     "minimum": 0,
-                    "description": "Smallest scale of the spot filter.",
+                    "description": "Smallest spot size the filter looks for, as a Gaussian scale in pixels.",
                     "fa_icon": "fas fa-ruler"
                 },
                 "spot_scale_max": {
                     "type": "number",
                     "default": 2,
                     "minimum": 0,
-                    "description": "Largest scale of the spot filter.",
+                    "description": "Largest spot size the filter looks for, as a Gaussian scale in pixels.",
                     "fa_icon": "fas fa-ruler"
                 },
                 "spot_abs_threshold": {
                     "type": "number",
                     "default": 0.25,
                     "minimum": 0,
-                    "description": "Absolute intensity threshold for spot peaks.",
+                    "description": "Minimum filtered intensity for a peak to count as a spot; raise it to detect fewer, brighter spots.",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "spot_rel_threshold": {
                     "type": "number",
                     "default": 0,
                     "minimum": 0,
-                    "description": "Relative intensity threshold for spot peaks.",
+                    "description": "Minimum peak height as a fraction of the brightest peak; 0 switches it off.",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "spot_boundary": {
                     "type": "integer",
                     "default": 10,
                     "minimum": 0,
-                    "description": "Width in pixels of the image border in which spots are excluded.",
+                    "description": "Width in pixels of the image border in which spots are ignored.",
                     "fa_icon": "fas fa-border-style"
                 },
                 "spot_filter": {
                     "type": "string",
                     "default": "LoG",
                     "enum": ["LoG"],
-                    "description": "Spot filter: `LoG` (Laplacian of Gaussian), the only filter offered.",
+                    "description": "Spot filter; only `LoG` (Laplacian of Gaussian) is available.",
                     "fa_icon": "fas fa-filter"
                 }
             }
@@ -158,12 +161,12 @@
             "title": "Nuclei segmentation options",
             "type": "object",
             "fa_icon": "fas fa-circle-notch",
-            "description": "Parameters of the nuclei segmentation, used only for samplesheet rows whose 'analysis' column is 'nuclei'. Defaults are the values of WorkflowHub workflow 1259 (Nuclei counting with OMERO upload).",
+            "description": "Settings of the nuclei segmentation, used only for samplesheet rows whose `analysis` column is `nuclei`. The defaults are those of WorkflowHub workflow 1259 (nuclei counting).",
             "properties": {
                 "nuclei_channel": {
                     "type": "string",
                     "default": "Channel 0",
-                    "description": "Channel of the nuclei stain to segment in nuclei rows.",
+                    "description": "Channel label of the nuclei stain to segment.",
                     "help_text": "Matched against the channel labels in the OME-Zarr metadata (omero.channels). bioformats2raw names the channel of a single-channel image 'Channel 0'. `--channel` applies only to spot rows.",
                     "fa_icon": "fas fa-palette"
                 },
@@ -171,7 +174,7 @@
                     "type": "integer",
                     "default": 0,
                     "minimum": 0,
-                    "description": "Z-plane to segment in nuclei rows, counted from 0.",
+                    "description": "Z-plane to segment, counted from 0.",
                     "help_text": "Nuclei rows always read a single plane at time point 0; `--z`, `--t` and `--projection` apply only to spot rows.",
                     "fa_icon": "fas fa-layer-group"
                 },
@@ -179,13 +182,13 @@
                     "type": "number",
                     "default": 3.0,
                     "exclusiveMinimum": 0,
-                    "description": "Width (sigma, in pixels) of the Gaussian smoothing applied before thresholding.",
+                    "description": "Width in pixels of the Gaussian smoothing applied before thresholding.",
                     "fa_icon": "fas fa-water"
                 },
                 "nuclei_threshold_offset": {
                     "type": "number",
                     "default": 0,
-                    "description": "Number added to the Otsu threshold before the mask is made.",
+                    "description": "Number added to the automatic (Otsu) threshold; positive keeps only brighter pixels as nuclei.",
                     "help_text": "A positive value keeps only brighter pixels as nuclei; a negative value keeps more.",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -193,7 +196,7 @@
                     "type": "integer",
                     "default": 256,
                     "minimum": 2,
-                    "description": "Number of histogram bins used to find the Otsu threshold.",
+                    "description": "Number of histogram bins used to find the automatic (Otsu) threshold.",
                     "help_text": "Has an effect only on floating-point planes: for integer planes (such as the uint16 smoothed plane) scikit-image uses one bin per value.",
                     "fa_icon": "fas fa-chart-bar"
                 },
@@ -201,14 +204,14 @@
                     "type": "integer",
                     "default": 2,
                     "enum": [1, 2],
-                    "description": "Which neighbouring pixels join one object: `1` only side neighbours, `2` side and corner neighbours.",
+                    "description": "Which neighbouring pixels join one nucleus: `1` side neighbours only, `2` side and corner neighbours.",
                     "fa_icon": "fas fa-project-diagram"
                 },
                 "nuclei_min_size": {
                     "type": "integer",
                     "default": 0,
                     "minimum": 0,
-                    "description": "Objects smaller than this many pixels are removed; `0` keeps every object.",
+                    "description": "Remove objects smaller than this many pixels; 0 keeps all objects.",
                     "fa_icon": "fas fa-compress"
                 }
             }
@@ -217,13 +220,14 @@
             "title": "Reference genome options",
             "type": "object",
             "fa_icon": "fas fa-dna",
-            "description": "Reference genome related files and options required for the workflow.",
+            "description": "Not used by this pipeline: a leftover of the nf-core template that has no effect on a run.",
             "properties": {
                 "genome": {
                     "type": "string",
-                    "description": "Name of iGenomes reference.",
+                    "description": "Not used by this pipeline (template leftover); setting it has no effect on the analysis.",
                     "fa_icon": "fas fa-book",
-                    "help_text": "If using a reference genome configured in the pipeline using iGenomes, use this parameter to give the ID for the reference. This is then used to build the full paths for all required reference genome files e.g. `--genome GRCh38`. \n\nSee the [nf-core website docs](https://nf-co.re/usage/reference_genomes) for more details."
+                    "help_text": "This pipeline needs no reference genome. The option is only kept because the template's iGenomes code is still in the repository.",
+                    "hidden": true
                 },
                 "fasta": {
                     "type": "string",
@@ -231,20 +235,22 @@
                     "exists": true,
                     "mimetype": "text/plain",
                     "pattern": "^\\S+\\.fn?a(sta)?(\\.gz)?$",
-                    "description": "Path to FASTA genome file.",
-                    "help_text": "This parameter is *mandatory* if `--genome` is not specified. If you don't have a BWA index available this will be generated for you automatically. Combine with `--save_reference` to save BWA index for future runs.",
-                    "fa_icon": "far fa-file-code"
+                    "description": "Not used by this pipeline (template leftover); setting it has no effect on the analysis.",
+                    "help_text": "This pipeline needs no FASTA file. The option is only kept because the template's iGenomes code is still in the repository.",
+                    "fa_icon": "far fa-file-code",
+                    "hidden": true
                 },
                 "igenomes_ignore": {
                     "type": "boolean",
-                    "description": "Do not load the iGenomes reference config.",
+                    "description": "Not used by this pipeline (template leftover); skips loading the unused iGenomes config.",
                     "fa_icon": "fas fa-ban",
                     "hidden": true,
-                    "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`."
+                    "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`.",
+                    "default": false
                 },
                 "igenomes_base": {
                     "type": "string",
-                    "description": "The base path to the igenomes reference files",
+                    "description": "Not used by this pipeline (template leftover): base path of the unused iGenomes files.",
                     "fa_icon": "fas fa-ban",
                     "hidden": true,
                     "default": "s3://ngi-igenomes/igenomes/"
@@ -255,8 +261,8 @@
             "title": "Institutional config options",
             "type": "object",
             "fa_icon": "fas fa-university",
-            "description": "Parameters used to describe centralised config profiles. These should not be edited.",
-            "help_text": "The centralised nf-core configuration profiles use a handful of pipeline parameters to describe themselves. This information is then printed to the Nextflow log when you run a pipeline. You should not need to change these values when you run a pipeline.",
+            "description": "Parameters that institutional config profiles use to describe themselves; you should not need to set them.",
+            "help_text": "Centralised configuration profiles (see nf-core/configs) set a few parameters that describe themselves; they are printed to the Nextflow log. You should not need to change them.",
             "properties": {
                 "custom_config_version": {
                     "type": "string",
@@ -304,7 +310,7 @@
             "type": "object",
             "fa_icon": "fas fa-file-import",
             "description": "Less common options for the pipeline, typically set in a config file.",
-            "help_text": "These options are common to all nf-core pipelines and allow you to customise some of the core preferences for how the pipeline runs.\n\nTypically these options would be set in a Nextflow config file loaded for all pipeline runs, such as `~/.nextflow/config`.",
+            "help_text": "These options customise how the pipeline runs rather than what it analyses. Set them in a Nextflow config file loaded for every run, such as `~/.nextflow/config`.",
             "properties": {
                 "version": {
                     "type": "boolean",
@@ -365,7 +371,8 @@
                 "multiqc_methods_description": {
                     "type": "string",
                     "description": "Custom MultiQC yaml file containing HTML including a methods description.",
-                    "fa_icon": "fas fa-cog"
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
                 },
                 "validate_params": {
                     "type": "boolean",
