@@ -23,14 +23,17 @@ workflow DETECT_SPOTS {
     //
     // Record where each plane comes from in its meta; the label OME-Zarr stores these keys as its link to the source
     //
-    def ch_sources = ch_images.map { meta, zarr ->
-        [ meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: projection == 'max' ? 'max' : z_index, t: t_index], zarr ]
+    def ch_planes = ch_images.map { meta, zarr ->
+        [
+            meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: projection == 'max' ? 'max' : z_index, t: t_index],
+            zarr, channel_label, projection == 'max' ? null : z_index, t_index, projection
+        ]
     }
 
     //
     // Read the selected plane: only the metadata keys and the plane's chunks are fetched
     //
-    READ_OMEZARR_PLANE(ch_sources, channel_label, z_index, t_index, projection)
+    READ_OMEZARR_PLANE(ch_planes)
 
     //
     // Contrast-limited adaptive histogram equalisation (Galaxy 2d_histogram_equalization)

@@ -8,14 +8,13 @@ include { OMEZARR_READPLANE } from '../../../modules/local/omezarr/readplane/mai
 workflow READ_OMEZARR_PLANE {
 
     take:
-    ch_images     // channel: [ val(meta), val(zarr) ], zarr is a URL or absolute path string, never staged
-    channel_label // string: channel label, e.g. 'TMR' (matches '5-TMR')
-    z_index       // integer: 0-based z index, used when projection is 'none'
-    t_index       // integer: 0-based time point; images without a t axis accept only 0
-    projection    // string: 'none' or 'max'
+    ch_planes // channel: [ val(meta), val(zarr), val(channel), val(z), val(t), val(projection) ], one plane per item;
+              // zarr is a URL or absolute path string, never staged; channel a label, e.g. 'TMR' (matches '5-TMR');
+              // z the 0-based z index (null for projection 'max'); t the 0-based time point (images without a
+              // t axis accept only 0); projection 'none' or 'max'
 
     main:
-    OMEZARR_READPLANE(ch_images, channel_label, z_index, t_index, projection)
+    OMEZARR_READPLANE(ch_planes)
 
     emit:
     plane = OMEZARR_READPLANE.out.tif // channel: [ val(meta), path(tif) ]: uint16 plane

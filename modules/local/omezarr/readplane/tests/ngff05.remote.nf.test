@@ -24,11 +24,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'ebi_4ffaeed2_c1' ], 'https://livingobjects.ebi.ac.uk/bioimaging-01-pub/ebi-ngff-challenge-2024/4ffaeed2-fa70-4907-820f-8a96ef683095.zarr' ]
-                input[1] = 'AF488-T2'
-                input[2] = 0
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'ebi_4ffaeed2_c1' ], 'https://livingobjects.ebi.ac.uk/bioimaging-01-pub/ebi-ngff-challenge-2024/4ffaeed2-fa70-4907-820f-8a96ef683095.zarr', 'AF488-T2', 0, 0, 'none' ]
                 """
             }
         }

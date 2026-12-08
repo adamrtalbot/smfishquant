@@ -59,11 +59,7 @@ process REMOTE_COMPARE {
 
 workflow {
     OMEZARR_READPLANE(
-        channel.of([[id: 'remote_4496763_TMR_z10'], params.zarr_url]),
-        params.channel,
-        params.z,
-        0,
-        'none',
+        channel.of([[id: 'remote_4496763_TMR_z10'], params.zarr_url, params.channel, params.z, 0, 'none'])
     )
     REMOTE_COMPARE(
         OMEZARR_READPLANE.out.tif.join(OMEZARR_READPLANE.out.io),

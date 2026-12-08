@@ -9,6 +9,7 @@ lists and records each key, the byte range asked for and the number of bytes ret
 i.e. compressed, size). Values below are filled in by Nextflow's template engine.
 """
 
+import base64
 import json
 import os
 import re
@@ -24,10 +25,14 @@ from zarr.core.sync import sync
 from zarr.storage import FsspecStore, LocalStore, WrapperStore
 
 ZARR_URL = "${zarr_url}".rstrip("/")
-CHANNEL = "${channel}"
-Z_RAW = "${z}"
-T_RAW = "${t}"
-PROJECTION = "${projection}"
+# The requested image and plane, as passed in the input tuple. Base64 JSON so that any label survives quoting
+# and z, t keep their types (z is null for a max projection).
+REQUEST = json.loads(base64.b64decode("${groovy.json.JsonOutput.toJson([image_id: (meta.image_id ?: meta.id)?.toString(), channel: channel?.toString(), z: z, t: t, projection: projection?.toString()]).bytes.encodeBase64().toString()}").decode("utf-8"))
+IMAGE_ID = REQUEST["image_id"]
+CHANNEL = REQUEST["channel"]
+Z_RAW = REQUEST["z"]
+T_RAW = REQUEST["t"]
+PROJECTION = REQUEST["projection"]
 PREFIX = "${prefix}"
 TASK_PROCESS = "${task.process}"
 ARGS = "${task.ext.args ?: ''}".split()  # e.g. --anon for anonymous s3:// or gs:// (ignored for other protocols)
@@ -36,8 +41,15 @@ SUPPORTED_NGFF = {"0.4": 2, "0.5": 3}  # NGFF version -> Zarr format
 SUPPORTED_SCHEMES = "local path, file://, http://, https://, s3://, s3a://, gs://"
 
 
+def plane_text(value):
+    return "null" if value is None else str(value)
+
+
 def fail(msg):
-    sys.stderr.write(f"ERROR: {msg}\\n")
+    # every error names the image and the requested plane, so a failed task in a many-plane run is identifiable
+    where = (f"image '{IMAGE_ID}', plane channel={plane_text(CHANNEL)} z={plane_text(Z_RAW)} "
+             f"t={plane_text(T_RAW)} projection={plane_text(PROJECTION)}")
+    sys.stderr.write(f"ERROR: {where}: {msg}\\n")
     sys.exit(1)
 
 
@@ -231,14 +243,14 @@ def main():
     if "t" in axes:
         try:
             t = int(T_RAW)
-        except ValueError:
+        except (TypeError, ValueError):
             fail(f"t must be an integer, got '{T_RAW}'")
         nt = shape["t"]
         if not 0 <= t < nt:
             fail(f"t={t} out of range; valid t (0-based): 0-{nt - 1}")
     else:
         t = None
-        if T_RAW != "0":
+        if plane_text(T_RAW) != "0":
             fail("image has no t axis; --t must be 0")
     # c and t select the channel and time point; any other leading axis stays at index 0
     lead = tuple(c if ax == "c" else t if ax == "t" else 0 for ax in axes[:-3])
@@ -246,7 +258,7 @@ def main():
     if PROJECTION == "none":
         try:
             z = int(Z_RAW)
-        except ValueError:
+        except (TypeError, ValueError):
             fail(f"z must be an integer, got '{Z_RAW}'")
         if not 0 <= z < nz:
             fail(f"z={z} out of range; valid z (0-based): 0-{nz - 1}")
@@ -276,6 +288,10 @@ def main():
         "zarr_format": zarr_format,
         "ngff_version": ngff_version,
         "level_path": level0["path"],
+        # requested image and plane, as passed in the input tuple (z is null for a max projection)
+        "image_id": IMAGE_ID,
+        "plane_requested": {"channel": CHANNEL, "z": Z_RAW, "t": T_RAW, "projection": PROJECTION},
+        # resolved plane
         "channel_requested": CHANNEL,
         "channel_label": labels[c],
         "channel_index": c,
