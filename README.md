@@ -22,7 +22,13 @@ You give it a samplesheet. Each row is one image: an OME-Zarr location (a local 
 
 You get back, for each spot image, a spot table, a label image (TIFF and OME-Zarr) and an overlay PNG with the spots outlined. For each nuclei image you get a label image of the nuclei and a table of per-nucleus features. The run also writes one summary table per analysis with a row per image, a MultiQC report, and `samplesheet_zarr.csv`, which a later run can use as `--input`.
 
-![smfishquant metro map](docs/images/smfishquant_metro_map.svg)
+<img src="docs/images/smfishquant_metro_map.svg" alt="Metro map of smfishquant: convert raw images (copy URLs, convert to OME-Zarr, write samplesheet_zarr.csv), then read a plane and run CLAHE, then spot detection (find, label, overlay) and nuclei segmentation (smooth, threshold, label, measure), then spot and nuclei tables and a MultiQC report with samples.csv." width="100%">
+
+The map is drawn from docs/images/smfishquant_metro_map.mmd (nf-metro 3.3.0). Regenerate it with `pip install nf-metro==3.3.0` and then:
+
+```bash
+nf-metro render docs/images/smfishquant_metro_map.mmd -o docs/images/smfishquant_metro_map.svg
+```
 
 1. Convert raw images (rows with a `raw` column):
    1. Copy files at `http(s)://` or `ftp://` URLs ([`wget`](https://www.gnu.org/software/wget/)). Files at `s3://` URLs or local paths are read in place.
