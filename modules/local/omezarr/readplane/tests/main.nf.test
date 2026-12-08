@@ -18,11 +18,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr", 'TMR', 10, 0, 'none' ]
                 """
             }
         }
@@ -52,6 +48,9 @@ nextflow_process {
                 { assert io.bytes_read <= chunk_bytes + meta_bytes },
                 { assert io.bytes_read_chunks == chunk_bytes },
                 { assert io.channel_label == '5-TMR' && io.channel_index == 1 && io.z == 10 && io.projection == 'none' },
+                // the requested image and plane, as passed in the input tuple
+                { assert io.image_id == 'fixture_TMR_z10' },
+                { assert io.plane_requested == [channel: 'TMR', z: 10, t: 0, projection: 'none'] },
                 { assert io.dtype == 'uint16' && io.pixel_sizes.z.size == 0.20000000000000018 },
                 { assert io.zarr_format == 2 && io.ngff_version == '0.4' && io.source_shards == null },
                 { assert snapshot(
@@ -70,11 +69,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'synthetic_TMR_z1' ], "${projectDir}/tests/data/synthetic_ingested.ome.zarr/0" ]
-                input[1] = 'TMR'
-                input[2] = 1
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'synthetic_TMR_z1' ], "${projectDir}/tests/data/synthetic_ingested.ome.zarr/0", 'TMR', 1, 0, 'none' ]
                 """
             }
         }
@@ -108,11 +103,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'max'
+                input[0] = [ [ id:'fixture_TMR_max' ], "${projectDir}/tests/data/fixture.ome.zarr", 'TMR', null, 0, 'max' ]
                 """
             }
         }
@@ -139,6 +130,7 @@ nextflow_process {
                 { assert io.keys_fetched*.key == ['.zattrs', '0/.zarray'] + tmr_chunks },
                 { assert io.bytes_read_chunks == tmr_chunks.sum { new File(zarr, it).length() } },
                 { assert io.z == null && io.projection == 'max' },
+                { assert io.plane_requested == [channel: 'TMR', z: null, t: 0, projection: 'max'] },
                 { assert snapshot(process.out.tif).match() }
             )
         }
@@ -151,11 +143,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_t_TMR_t2_z1' ], "${projectDir}/tests/data/fixture_t.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 1
-                input[3] = 2
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_t_TMR_t2_z1' ], "${projectDir}/tests/data/fixture_t.ome.zarr", 'TMR', 1, 2, 'none' ]
                 """
             }
         }
@@ -188,11 +176,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_t_t3' ], "${projectDir}/tests/data/fixture_t.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 1
-                input[3] = 3
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_t_t3' ], "${projectDir}/tests/data/fixture_t.ome.zarr", 'TMR', 1, 3, 'none' ]
                 """
             }
         }
@@ -200,8 +184,8 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.failed },
-                { assert process.stdout.any { it.contains('t=3 out of range; valid t (0-based): 0-2') } ||
-                         process.errorReport.contains('t=3 out of range; valid t (0-based): 0-2') }
+                { assert process.stdout.any { it.contains("image 'fixture_t_t3', plane channel=TMR z=1 t=3 projection=none: t=3 out of range; valid t (0-based): 0-2") } ||
+                         process.errorReport.contains("image 'fixture_t_t3', plane channel=TMR z=1 t=3 projection=none: t=3 out of range; valid t (0-based): 0-2") }
             )
         }
     }
@@ -211,11 +195,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_FOO' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
-                input[1] = 'FOO'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_FOO' ], "${projectDir}/tests/data/fixture.ome.zarr", 'FOO', 10, 0, 'none' ]
                 """
             }
         }
@@ -223,8 +203,28 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.failed },
-                { assert process.stdout.any { it.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") } ||
-                         process.errorReport.contains("channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") }
+                { assert process.stdout.any { it.contains("image 'fixture_FOO', plane channel=FOO z=10 t=0 projection=none: channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") } ||
+                         process.errorReport.contains("image 'fixture_FOO', plane channel=FOO z=10 t=0 projection=none: channel 'FOO' not found in omero.channels; valid labels: 3-CY5, 5-TMR") }
+            )
+        }
+    }
+
+    test("fixture - z out of range fails naming the image_id and the plane") {
+
+        // meta.image_id names the image (meta.id is per task); the error must carry both the image and the plane
+        when {
+            process {
+                """
+                input[0] = [ [ id:'fixture_4496763_TMR_z30', image_id:'fixture_4496763' ], "${projectDir}/tests/data/fixture.ome.zarr", 'TMR', 30, 0, 'none' ]
+                """
+            }
+        }
+
+        then {
+            def msg = "ERROR: image 'fixture_4496763', plane channel=TMR z=30 t=0 projection=none: z=30 out of range; valid z (0-based): 0-24"
+            assertAll(
+                { assert process.failed },
+                { assert process.stdout.any { it.contains(msg) } || process.errorReport.contains(msg) }
             )
         }
     }
@@ -236,11 +236,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_v3_TMR_z10' ], "${projectDir}/tests/data/fixture_v3.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_v3_TMR_z10' ], "${projectDir}/tests/data/fixture_v3.ome.zarr", 'TMR', 10, 0, 'none' ]
                 """
             }
         }
@@ -286,11 +282,7 @@ nextflow_process {
                 def group = file("${launchDir}/ngff_0.3.ome.zarr")
                 group.mkdirs()
                 group.resolve('.zattrs').text = '{"multiscales": [{"version": "0.3", "axes": ["c", "z", "y", "x"], "datasets": [{"path": "0"}]}]}'
-                input[0] = [ [ id:'ngff_0.3' ], group.toString() ]
-                input[1] = 'TMR'
-                input[2] = 0
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'ngff_0.3' ], group.toString(), 'TMR', 0, 0, 'none' ]
                 """
             }
         }
@@ -311,11 +303,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'missing' ], "does_not_exist.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'missing' ], "does_not_exist.ome.zarr", 'TMR', 10, 0, 'none' ]
                 """
             }
         }
@@ -337,11 +325,7 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr" ]
-                input[1] = 'TMR'
-                input[2] = 10
-                input[3] = 0
-                input[4] = 'none'
+                input[0] = [ [ id:'fixture_TMR_z10' ], "${projectDir}/tests/data/fixture.ome.zarr", 'TMR', 10, 0, 'none' ]
                 """
             }
         }

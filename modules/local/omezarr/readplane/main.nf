@@ -6,17 +6,14 @@ process OMEZARR_READPLANE {
     container 'community.wave.seqera.io/library/aiohttp_fsspec_gcsfs_numcodecs_pruned:ede543503deca061'
 
     input:
-    // zarr_url is a string (local path, https://, s3:// or gs://) of an OME-Zarr 0.4 (Zarr v2) or 0.5 (Zarr v3)
-    // image group: Nextflow never stages it, the script fetches only the metadata keys and the chunks
-    // (or shard byte ranges) of the selected plane(s)
-    tuple val(meta), val(zarr_url)
-    val channel
-    // omero.channels[].label, e.g. '5-TMR'; 'TMR' matches '5-TMR' (leading '<digits>-' ignored)
-    val z
-    // 0-based z index; ignored when projection is 'max'
-    val t
-    // 0-based time point; images without a t axis accept only 0
-    val projection
+    // One plane of one image. zarr_url is a string (local path, https://, s3:// or gs://) of an OME-Zarr 0.4
+    // (Zarr v2) or 0.5 (Zarr v3) image group: Nextflow never stages it, the script fetches only the metadata keys
+    // and the chunks (or shard byte ranges) of the selected plane(s).
+    // channel: omero.channels[].label, e.g. '5-TMR'; 'TMR' matches '5-TMR' (leading '<digits>-' ignored)
+    // z: 0-based z index; null (ignored) for projection 'max'
+    // t: 0-based time point; images without a t axis accept only 0
+    // projection: 'none' or 'max'
+    tuple val(meta), val(zarr_url), val(channel), val(z), val(t), val(projection)
 
     output:
     tuple val(meta), path("${prefix}.tif"), emit: tif

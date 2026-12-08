@@ -36,7 +36,8 @@ input:
         type: map
         description: |
           Groovy Map containing sample information
-          e.g. `[ id:'4496763' ]`
+          e.g. `[ id:'4496763' ]`. Errors and the sidecar name the image by `meta.image_id`,
+          else `meta.id`.
     - zarr_url:
         type: string
         description: |
@@ -47,28 +48,29 @@ input:
           anonymous S3 or GCS access (ignored for local paths and https; the pipeline sets it from
           `--zarr_anon`). Other schemes fail with the list of supported ones. A local path must be visible inside the container (bind-mount it,
           see tests/nextflow.config); a missing local path fails before any read, with hints.
-  - channel:
-      type: string
-      description: |
-        Channel to read, matched against `omero.channels[].label`. An exact match wins; otherwise
-        a label whose leading `<digits>-` filter-block prefix is removed must match exactly and
-        uniquely (so `TMR` selects `5-TMR` in idr0047). An unknown channel fails with the list of
-        valid labels.
-  - z:
-      type: integer
-      description: |
-        0-based z index (the OME-Zarr z index). Ignored when
-        `projection` is `max`. Out of range fails with the valid range.
-  - t:
-      type: integer
-      description: |
-        0-based time point, read from images with a `t` axis (also for `projection` `max`, which
-        projects over z at this time point). Out of range fails with the valid range. An image
-        without a `t` axis accepts only 0 and fails with a message otherwise.
-  - projection:
-      type: string
-      description: "`none` (read plane `z`) or `max` (maximum projection over all z)"
-      enum: ["none", "max"]
+    - channel:
+        type: string
+        description: |
+          Channel to read, matched against `omero.channels[].label`. An exact match wins; otherwise
+          a label whose leading `<digits>-` filter-block prefix is removed must match exactly and
+          uniquely (so `TMR` selects `5-TMR` in idr0047). An unknown channel fails with the list of
+          valid labels.
+    - z:
+        type: integer
+        description: |
+          0-based z index (the OME-Zarr z index). Out of range fails with the valid range. For
+          `projection` `max` the value is not used: pass `null` (the pipeline does), since the
+          projection covers every z; the sidecar records it as given.
+    - t:
+        type: integer
+        description: |
+          0-based time point, read from images with a `t` axis (also for `projection` `max`, which
+          projects over z at this time point). Out of range fails with the valid range. An image
+          without a `t` axis accepts only 0 and fails with a message otherwise.
+    - projection:
+        type: string
+        description: "`none` (read plane `z`) or `max` (maximum projection over all z)"
+        enum: ["none", "max"]
 
 output:
   tif:
@@ -92,7 +94,9 @@ output:
       - "${prefix}.io.json":
           type: file
           description: |
-            Sidecar with the source URL, Zarr format (2 or 3), NGFF version, level path, channel (requested, label, index), t (the time point; null for
+            Sidecar with the source URL, Zarr format (2 or 3), NGFF version, level path, the requested
+            image (`image_id`: `meta.image_id`, else `meta.id`) and plane as passed (`plane_requested`:
+            channel, z, t, projection; z is null for a max projection), the resolved channel (requested, label, index), t (the time point; null for
             images without a t axis), z or projection, source shape and chunks, dtype, pixel sizes (scale and unit per z/y/x
             from the level-0 coordinateTransformations), every key fetched with its byte count
             (and byte range for partial reads of shards), the chunk (or shard) keys, the shard
