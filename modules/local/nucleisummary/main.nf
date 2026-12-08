@@ -22,8 +22,8 @@ process NUCLEISUMMARY {
     stub:
     prefix = task.ext.prefix ?: 'nuclei_summary'
     """
-    printf 'image_id\\tdataset\\ttimepoint\\treplicate\\tn_objects\\tarea_mean\\tarea_median\\tmean_intensity_mean\\n' > ${prefix}.tsv
-    cp ${prefix}.tsv ${prefix}_mqc.tsv
+    printf 'image_id\\tplane\\tchannel\\tz\\tt\\tprojection\\tdataset\\ttimepoint\\treplicate\\tn_objects\\tarea_mean\\tarea_median\\tmean_intensity_mean\\n' > ${prefix}.tsv
+    (printf 'Sample\\t'; cat ${prefix}.tsv) > ${prefix}_mqc.tsv
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: stub

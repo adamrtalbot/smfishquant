@@ -19,7 +19,7 @@ input:
         type: list
         description: |
           List of Groovy Maps, one per feature table and in the same order, with keys id and
-          optionally dataset, timepoint and replicate
+          image_id, plane, channel, z, t, projection and optionally dataset, timepoint, replicate
     - tsvs:
         type: file
         description: Feature tables (columns include label, mean_intensity and area; a header without rows means no objects)
@@ -31,7 +31,7 @@ output:
   tsv:
     - nuclei_summary.tsv:
         type: file
-        description: "Table with columns image_id, dataset, timepoint, replicate, n_objects, area_mean, area_median, mean_intensity_mean"
+        description: "Table with columns image_id, plane, channel, z, t, projection, dataset, timepoint, replicate, n_objects, area_mean, area_median, mean_intensity_mean"
         pattern: "*.tsv"
         ontologies:
           - edam: "http://edamontology.org/format_3475" # TSV

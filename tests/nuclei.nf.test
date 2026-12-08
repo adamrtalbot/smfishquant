@@ -46,8 +46,8 @@ nextflow_pipeline {
                 } },
                 { assert features.size() - 1 == 233 },
                 // nuclei_summary.tsv: one row, n_objects = rows of the features TSV
-                { assert summary[0][0..4] == [ 'image_id', 'dataset', 'timepoint', 'replicate', 'n_objects' ] },
-                { assert summary.size() == 2 && summary[1][0] == 'image85_Channel_0_z0_t0' && summary[1][4] == "${features.size() - 1}".toString() },
+                { assert summary[0][0..9] == [ 'image_id', 'plane', 'channel', 'z', 't', 'projection', 'dataset', 'timepoint', 'replicate', 'n_objects' ] },
+                { assert summary.size() == 2 && summary[1][1] == 'Channel_0_z0_t0' && summary[1][9] == "${features.size() - 1}".toString() },
                 // the nuclei summary reaches MultiQC
                 { assert path("$outputDir/multiqc/multiqc_report.html").text.contains('Nuclei summary') },
                 // samples.csv: analysis 'nuclei', no spots and no overlay, every other file cell an existing published path
