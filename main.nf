@@ -107,15 +107,26 @@ workflow {
             .subscribe { _n -> log.warn "--convert_only: the samplesheet has no raw rows, so there is nothing to convert. Only the samplesheet is written." }
     }
 
+    // The converted raw rows get their plane lists back after conversion (joined by meta.id), so the plane
+    // parameters stay out of the conversion tasks' hash: [ meta + [ planes ], zarr ]
+    def ch_converted_locations = CONVERT_RAW.out.locations
+        .map { meta, zarr -> [ meta.id, meta, zarr ] }
+        .join(PIPELINE_INITIALISATION.out.raw_planes, by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .map { _id, meta, zarr, planes -> [ meta + [ planes: planes ], zarr ] }
+    def ch_converted_published = CONVERT_RAW.out.published
+        .map { meta, zarr -> [ meta.id, meta, zarr ] }
+        .join(PIPELINE_INITIALISATION.out.raw_planes, by: 0, failOnDuplicate: true, failOnMismatch: true)
+        .map { _id, meta, zarr, planes -> [ meta + [ planes: planes ], zarr ] }
+
     //
     // WORKFLOW: Analyse the zarr rows and the converted raw rows (read from the conversion task's output)
     //
     ADAMRTALBOT_SMFISHQUANT (
-        PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.locations)
+        PIPELINE_INITIALISATION.out.zarr.mix(ch_converted_locations)
     )
 
     // [ meta, zarr ]: zarr rows as resolved, converted raw rows at their published location (<outdir>/zarr/<id>.ome.zarr/0)
-    def ch_zarr_written = PIPELINE_INITIALISATION.out.zarr.mix(CONVERT_RAW.out.published)
+    def ch_zarr_written = PIPELINE_INITIALISATION.out.zarr.mix(ch_converted_published)
 
     //
     // SUBWORKFLOW: Write the samplesheet of the OME-Zarr this run used (converted rows at their published location)

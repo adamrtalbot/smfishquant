@@ -136,13 +136,18 @@ workflow PIPELINE_INITIALISATION {
             [ meta, preflightZarr(meta.id, location, params.skip_zarr_check, params.zarr_anon, { String url -> file(url).exists() }) ]
         }
 
-    // raw rows: [ meta, raw ], converted to OME-Zarr, then analysed
+    // raw rows: [ meta, raw ], converted to OME-Zarr, then analysed. meta holds only samplesheet data here: the plane
+    // lists come from the plane parameters, and as part of the conversion tasks' hash a new --z (for example) would
+    // copy and convert every raw image again on -resume. raw_planes carries them to the converted rows by meta.id.
     def ch_raw = ch_rows.raw
-        .map { meta, _zarr, raw -> [ meta, resolveLocation(raw, file(input).parent) ] }
+        .map { meta, _zarr, raw -> [ meta.findAll { k, _v -> k != 'planes' }, resolveLocation(raw, file(input).parent) ] }
+    def ch_raw_planes = ch_rows.raw
+        .map { meta, _zarr, _raw -> [ meta.id, meta.planes ] }
 
     emit:
-    zarr     = ch_zarr     // channel: [ val(meta), val(zarr) ]
-    raw      = ch_raw      // channel: [ val(meta), val(raw) ]
+    zarr       = ch_zarr       // channel: [ val(meta), val(zarr) ], meta.planes the row's effective plane lists
+    raw        = ch_raw        // channel: [ val(meta), val(raw) ], meta without planes
+    raw_planes = ch_raw_planes // channel: [ val(id), val(planes) ], effective plane lists of the raw rows
     versions = ch_versions
 }
 
