@@ -69,7 +69,7 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('WGET') } == 0 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 1 },
-                { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
+                { assert file("${outputDir}/9000001/TMR_z1_t0/9000001_TMR_z1_t0.spots.tsv").exists() },
                 // channel labels in order, and pixel ranges that match the generator (1000*c + 100*z + (x + 2*y) % 97)
                 { assert image.omero.channels*.label == [ 'TMR', 'DAPI' ] },
                 { assert image.omero.channels*.window*.min == [ 0.0, 1000.0 ] },
@@ -81,13 +81,13 @@ nextflow_pipeline {
                 { assert multiscale.name == 'Synth_rep1_10min_im1' },
                 // written samplesheet: the published Zarr, no raw column, so it is valid --input
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate,analysis',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots,TMR,1,0,none,,".toString()
                 ] },
                 // samples.csv lists the published Zarr (as samplesheet_zarr.csv does), not the work-directory copy the analysis read
                 // (Nextflow 26.04 quotes every value of an index, 26.10 only values that need it)
-                { assert path("${outputDir}/samples.csv").readLines()[1].split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') }[0..5] == [
-                    '9000001', 'Synth_rep1', '10min', '1', 'spots', "${outputDir}/zarr/9000001.ome.zarr/0".toString()
+                { assert path("${outputDir}/samples.csv").readLines()[1].split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') }[0..10] == [
+                    '9000001', 'TMR_z1_t0', 'TMR', '1', '0', 'none', 'spots', 'Synth_rep1', '10min', '1', "${outputDir}/zarr/9000001.ome.zarr/0".toString()
                 ] },
                 // the pipeline's own samplesheetToList check of the written samplesheet (a failure stops the run)
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 1 images, valid against assets/schema_input.json") },
@@ -127,9 +127,9 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
                 // Exp1_rep1_0min_im1 = 4496763, Exp1_rep1_10min_im1 = 4496770 (the tutorial image)
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate,analysis',
-                    "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1,spots".toString(),
-                    "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1,spots".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "4496763,${outputDir}/zarr/4496763.ome.zarr/0,Exp1_rep1,0min,1,spots,TMR,10,0,none,,".toString(),
+                    "4496770,${outputDir}/zarr/4496770.ome.zarr/0,Exp1_rep1,10min,1,spots,TMR,10,0,none,,".toString()
                 ] },
                 { assert path("${outputDir}/../meta/nextflow.log").text.contains("samplesheet_zarr.csv: 2 images, valid against assets/schema_input.json") }
             )
@@ -149,7 +149,7 @@ nextflow_pipeline {
 
         then {
             def tasks = workflow.trace.tasks()*.name
-            def io = new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/9000001.io.json")).toString()
+            def io = new groovy.json.JsonSlurper().parse(file("${outputDir}/9000001/TMR_z1_t0/9000001_TMR_z1_t0.io.json")).toString()
             def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
             def sheet = path("${outputDir}/samplesheet_zarr.csv").readLines()
             assertAll(
@@ -159,8 +159,8 @@ nextflow_pipeline {
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 1 },
                 { assert tasks.count { t -> t.contains('OMEZARR_READPLANE') } == 2 },
                 { assert tasks.count { t -> t.contains('GALAXY_SPOTDETECTION2D') } == 2 },
-                { assert file("${outputDir}/fixture_4496763/fixture_4496763.spots.tsv").exists() },
-                { assert file("${outputDir}/9000001/9000001.spots.tsv").exists() },
+                { assert file("${outputDir}/fixture_4496763/TMR_z1_t0/fixture_4496763_TMR_z1_t0.spots.tsv").exists() },
+                { assert file("${outputDir}/9000001/TMR_z1_t0/9000001_TMR_z1_t0.spots.tsv").exists() },
                 { assert path("${outputDir}/summary/spot_summary.tsv").readLines().size() == 3 },
                 // ordering: the analysis read the conversion task's own output (work directory), which exists once
                 // the task is done, and not <outdir>/zarr, whose published copy is not ordered before downstream tasks
@@ -168,14 +168,14 @@ nextflow_pipeline {
                 { assert !io.contains("${outputDir}/zarr") },
                 // written samplesheet: zarr row at its resolved (absolute) location, raw row at its published Zarr
                 { assert sheet == [
-                    'image_id,zarr,dataset,timepoint,replicate,analysis',
-                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots".toString(),
-                    "fixture_4496763,${fixture},idr0047,0min,1,spots".toString()
+                    'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z',
+                    "9000001,${outputDir}/zarr/9000001.ome.zarr/0,Synth_rep1,10min,1,spots,TMR,1,0,none,,".toString(),
+                    "fixture_4496763,${fixture},idr0047,0min,1,spots,TMR,1,0,none,,".toString()
                 ] },
                 // spot tables of both kinds of row (Galaxy output is byte-reproducible) and the conversion and analysis versions
                 { assert snapshot(
-                    path("${outputDir}/fixture_4496763/fixture_4496763.spots.tsv"),
-                    path("${outputDir}/9000001/9000001.spots.tsv"),
+                    path("${outputDir}/fixture_4496763/TMR_z1_t0/fixture_4496763_TMR_z1_t0.spots.tsv"),
+                    path("${outputDir}/9000001/TMR_z1_t0/9000001_TMR_z1_t0.spots.tsv"),
                     removeNextflowVersion("${outputDir}/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml")
                 ).match() }
             )

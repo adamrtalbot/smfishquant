@@ -1,5 +1,5 @@
 //
-// Per-image nuclei segmentation, as the steps before the OMERO upload in WorkflowHub 1259
+// Per-plane nuclei segmentation, as the steps before the OMERO upload in WorkflowHub 1259
 // ('Nuclei counting w/ OMERO upload'): read one plane from the OME-Zarr -> CLAHE -> Gaussian
 // -> Otsu threshold -> connected-component labels -> per-object features on the raw plane
 //
@@ -14,19 +14,13 @@ include { MEASURE_OBJECTS          } from '../measure_objects'
 workflow SEGMENT_NUCLEI {
 
     take:
-    ch_images     // channel: [ val(meta), val(zarr) ], zarr is a URL or absolute path string, never staged
-    channel_label // string: channel label of the nuclei stain, e.g. 'Channel 0' (bioformats2raw's name for a single-channel image)
-    z_index       // integer: 0-based z index of the plane to segment
-    t_index       // integer: 0-based time point; images without a t axis accept only 0
+    ch_planes // channel: [ val(meta), val(zarr), val(channel), val(z), val(t), val(projection) ], one plane per item;
+              // zarr is a URL or absolute path string, never staged; channel the nuclei stain's label, e.g. 'Channel 0'
+              // (bioformats2raw's name for a single-channel image); z the 0-based z index; t 0; projection 'none'.
+              // meta.id is unique per plane; meta.source_url, image_id, channel, z and t are the label OME-Zarr's
+              // link to the source
 
     main:
-
-    //
-    // Record where each plane comes from in its meta; the label OME-Zarr stores these keys as its link to the source
-    //
-    def ch_planes = ch_images.map { meta, zarr ->
-        [ meta + [source_url: zarr, image_id: meta.id, channel: channel_label, z: z_index, t: t_index], zarr, channel_label, z_index, t_index, 'none' ]
-    }
 
     //
     // Read the selected plane (a single z-plane, no projection): only the metadata keys and the plane's chunks are fetched

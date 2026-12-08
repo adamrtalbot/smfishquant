@@ -25,12 +25,12 @@ nextflow_pipeline {
             def by_id = rows.collectEntries { r -> [ (r[0]): r ] }
             assertAll(
                 { assert workflow.success },
-                { assert sheet[0] == 'image_id,zarr,dataset,timepoint,replicate,analysis' },
+                { assert sheet[0] == 'image_id,zarr,dataset,timepoint,replicate,analysis,channel,z,t,projection,nuclei_channel,nuclei_z' },
                 { assert rows.size() == 337 },
                 { assert rows*.getAt(2).unique().sort() == [ 'Exp1_rep1', 'Exp1_rep2', 'Exp2_rep1', 'Exp2_rep2', 'Exp2_rep3' ] },
                 // Exp1_rep1_0min_im1 = 4496763 (the public OME-Zarr), 4496770 = Exp1_rep1_10min_im1 (the tutorial image)
-                { assert by_id['4496763'] == [ '4496763', "${outputDir}/zarr/4496763.ome.zarr/0".toString(), 'Exp1_rep1', '0min', '1', 'spots' ] },
-                { assert by_id['4496770'] == [ '4496770', "${outputDir}/zarr/4496770.ome.zarr/0".toString(), 'Exp1_rep1', '10min', '1', 'spots' ] },
+                { assert by_id['4496763'] == [ '4496763', "${outputDir}/zarr/4496763.ome.zarr/0".toString(), 'Exp1_rep1', '0min', '1', 'spots', 'TMR', '10', '0', 'none' ] },
+                { assert by_id['4496770'] == [ '4496770', "${outputDir}/zarr/4496770.ome.zarr/0".toString(), 'Exp1_rep1', '10min', '1', 'spots', 'TMR', '10', '0', 'none' ] },
                 // one copy task and one conversion per raw file
                 { assert tasks.count { t -> t.contains('WGET') } == 337 },
                 { assert tasks.count { t -> t.contains('BIOFORMATS2RAW') } == 337 },

@@ -20,7 +20,7 @@ nextflow_pipeline {
                 'ro-crate-metadata.json', 'README.md', 'main.nf', 'nextflow.config', 'nextflow_schema.json', 'samplesheet_test.csv'
             ])
             // stable_path: per-image files whose content is stable (the Galaxy tools' outputs are byte-reproducible)
-            def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*.spots.tsv', '*/*.labels.tif', '*/*.overlay.png', 'summary/spot_summary.tsv'])
+            def stable_path = getAllFilesFromDir(params.outdir, include: ['*/*/*.spots.tsv', '*/*/*.labels.tif', '*/*/*.overlay.png', 'summary/spot_summary.tsv'])
             assert workflow.success
             // the MultiQC report exists and holds the spot summary table section and the software versions
             def report = file("$outputDir/multiqc/multiqc_report.html")
@@ -28,18 +28,18 @@ nextflow_pipeline {
             assert report.text.contains('spot_summary')
             assert report.text.contains('Spot summary')
             assert path("$outputDir/summary/spot_summary.tsv").readLines().size() == file("${projectDir}/assets/samplesheet_test.csv").readLines().size()
-            // samples.csv: one row per input image (rows sorted: the index is written in emission order), the documented header,
-            // every file cell an existing absolute path under <image_id>/
+            // samples.csv: one row per plane of each input image, here one plane (TMR_z10_t0) per image (rows sorted: the index
+            // is written in emission order), the documented header, every file cell an existing absolute path under <image_id>/<plane>/
             // CSV fields: Nextflow 26.04 quotes every value of an index, 26.10 only values that need it
             def fields = { String line -> line.split(',', -1).collect { v -> v.replaceAll(/^"|"$/, '') } }
             def index = path("$outputDir/samples.csv").readLines()
             def rows = index.drop(1).collect(fields).sort { r -> r[0] }
             def fixture = new File("${projectDir}/tests/data/fixture.ome.zarr").toPath().normalize().toString()
             assertAll(
-                { assert fields(index[0]).join(',') == 'image_id,dataset,timepoint,replicate,analysis,zarr,io,spots,labels_tif,labels_zarr,overlay,features' },
+                { assert fields(index[0]).join(',') == 'image_id,plane,channel,z,t,projection,analysis,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay,features' },
                 { assert rows*.getAt(0) == file("${projectDir}/assets/samplesheet_test.csv").readLines().drop(1)*.tokenize(',')*.getAt(0).sort() },
-                { assert rows.every { r -> r.size() == 12 && r[1..4] == [ 'idr0047', '0min', '1', 'spots' ] && r[5] == fixture } },
-                { assert rows.every { r -> r[6..10].every { cell -> cell.startsWith("${outputDir}/${r[0]}/") && file(cell).exists() } && r[11] == '' } }
+                { assert rows.every { r -> r.size() == 17 && r[1..9] == [ 'TMR_z10_t0', 'TMR', '10', '0', 'none', 'spots', 'idr0047', '0min', '1' ] && r[10] == fixture } },
+                { assert rows.every { r -> r[11..15].every { cell -> cell.startsWith("${outputDir}/${r[0]}/TMR_z10_t0/") && file(cell).exists() } && r[16] == '' } }
             )
             assertAll(
                 // Workflow Run RO-Crate (nf-prov) with the samplesheet, the input parameter and the per-image outputs
@@ -51,8 +51,8 @@ nextflow_pipeline {
                     assert ids.any { it.endsWith('/input/value') }
                     // every image in the test samplesheet
                     ['fixture_4496763', 'fixture_4496763_copy'].each { id ->
-                        assert "${id}/${id}.io.json".toString() in ids
-                        assert "${id}/${id}.spots.tsv".toString() in ids
+                        assert "${id}/TMR_z10_t0/${id}_TMR_z10_t0.io.json".toString() in ids
+                        assert "${id}/TMR_z10_t0/${id}_TMR_z10_t0.spots.tsv".toString() in ids
                     }
                     // relative to the crate root, so the crate validates as workflow-run-crate-0.5
                     assert 'pipeline_info/nf_core_smfishquant_software_mqc_versions.yml' in ids
@@ -86,14 +86,14 @@ nextflow_pipeline {
             def rows = index.drop(1).collect(fields).sort { r -> r[0] }
             assertAll(
                 { assert workflow.success },
-                { assert fields(index[0]).join(',') == 'image_id,dataset,timepoint,replicate,analysis,zarr,io,spots,labels_tif,labels_zarr,overlay,features' },
+                { assert fields(index[0]).join(',') == 'image_id,plane,channel,z,t,projection,analysis,dataset,timepoint,replicate,zarr,io,spots,labels_tif,labels_zarr,overlay,features' },
                 { assert rows*.getAt(0) == [ 'fixture_4496763', 'fixture_4496763_copy' ] },
-                { assert rows.every { r -> r.size() == 12 && r[8..11] == [ '', '', '', '' ] } },
-                { assert rows.every { r -> r[6..7].every { cell -> file(cell).exists() } } },
-                { assert !file("$outputDir/fixture_4496763/fixture_4496763.labels.tif").exists() },
+                { assert rows.every { r -> r.size() == 17 && r[1..5] == [ 'TMR_max_t0', 'TMR', '', '0', 'max' ] && r[13..16] == [ '', '', '', '' ] } },
+                { assert rows.every { r -> r[11..12].every { cell -> file(cell).exists() } } },
+                { assert !file("$outputDir/fixture_4496763/TMR_max_t0/fixture_4496763_TMR_max_t0.labels.tif").exists() },
                 { assert snapshot(
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_smfishquant_software_mqc_versions.yml"),
-                    path("$outputDir/fixture_4496763/fixture_4496763.spots.tsv")
+                    path("$outputDir/fixture_4496763/TMR_max_t0/fixture_4496763_TMR_max_t0.spots.tsv")
                 ).match() }
             )
         }

@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/adamrtalbot/smfishquant/master/assets/schema_input.json",
     "title": "adamrtalbot/smfishquant pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input: one row per image, with either an OME-Zarr ('zarr') or a raw image ('raw'), and the analysis to run on it ('analysis': 'spots', the default, or 'nuclei')",
+    "description": "Schema for the file provided with params.input: one row per image, with either an OME-Zarr ('zarr') or a raw image ('raw'), and the analysis to run on it ('analysis': 'spots', the default, or 'nuclei'). Optional plane columns override the plane parameters for their row: 'channel', 'z', 't' and 'projection' for spot rows, 'nuclei_channel' and 'nuclei_z' for nuclei rows; list items are separated by ';'",
     "type": "array",
     "items": {
         "type": "object",
@@ -46,6 +46,39 @@
                 "default": "spots",
                 "errorMessage": "Column 'analysis' must be 'spots' (smFISH spot detection, the default when the column is absent or empty) or 'nuclei' (nuclei segmentation)",
                 "meta": ["analysis"]
+            },
+            "channel": {
+                "type": "string",
+                "pattern": "^[^,;\\s][^,;]*(;[^,;\\s][^,;]*)*$",
+                "errorMessage": "Column 'channel' (spot rows) must be one or more channel labels separated by ';', e.g. 'TMR' or 'TMR;CY5'; it replaces --channel for the row"
+            },
+            "z": {
+                "type": ["string", "integer"],
+                "pattern": "^\\d+(-\\d+)?(;\\d+(-\\d+)?)*$",
+                "minimum": 0,
+                "errorMessage": "Column 'z' (spot rows) must be 0-based z indices separated by ';', with optional ranges, e.g. '10', '10;12' or '0-4;10'; it replaces --z for the row"
+            },
+            "t": {
+                "type": ["string", "integer"],
+                "pattern": "^\\d+(-\\d+)?(;\\d+(-\\d+)?)*$",
+                "minimum": 0,
+                "errorMessage": "Column 't' (spot rows) must be 0-based time points separated by ';', with optional ranges, e.g. '0' or '0-2'; it replaces --t for the row"
+            },
+            "projection": {
+                "type": "string",
+                "pattern": "^(none|max)(;(none|max))*$",
+                "errorMessage": "Column 'projection' (spot rows) must be 'none', 'max' or 'none;max'; it replaces --projection for the row"
+            },
+            "nuclei_channel": {
+                "type": "string",
+                "pattern": "^[^,;\\s][^,;]*(;[^,;\\s][^,;]*)*$",
+                "errorMessage": "Column 'nuclei_channel' (nuclei rows) must be one or more channel labels separated by ';', e.g. 'Channel 0'; it replaces --nuclei_channel for the row"
+            },
+            "nuclei_z": {
+                "type": ["string", "integer"],
+                "pattern": "^\\d+(-\\d+)?(;\\d+(-\\d+)?)*$",
+                "minimum": 0,
+                "errorMessage": "Column 'nuclei_z' (nuclei rows) must be 0-based z indices separated by ';', with optional ranges, e.g. '0' or '0-2'; it replaces --nuclei_z for the row"
             }
         },
         "required": ["image_id"],

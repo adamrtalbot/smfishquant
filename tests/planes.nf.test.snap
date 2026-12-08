@@ -1,0 +1,155 @@
+{
+    "--projection none,max --z 10: z10 planes plus one max plane per channel": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            [
+                "fixture_4496763_CY5_max_t0.spots.tsv:md5,5ef5b5d3141b30c5f03f6d140cdc5fd3",
+                "fixture_4496763_TMR_max_t0.spots.tsv:md5,68b329da9893e34099c7d8ad5cb9c940"
+            ]
+        ],
+        "timestamp": "2026-12-08T15:04:30.165202999",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "-stub: --nuclei_channel 'Channel 0,Channel 1' --nuclei_z 0 gives two nuclei planes with their own ids and folders": {
+        "content": [
+            {
+                "GALAXY_AUTOTHRESHOLD": {
+                    
+                },
+                "GALAXY_BINARY2LABELIMAGE": {
+                    
+                },
+                "GALAXY_FEATUREEXTRACTION": {
+                    
+                },
+                "GALAXY_FILTERIMAGE": {
+                    
+                },
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "NUCLEISUMMARY": {
+                    "python": "stub"
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-08T15:05:14.074896306",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "--channel TMR,CY5 --z 10,11: four planes, each with its own id, folder and Galaxy spot table": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    "galaxy 2d_histogram_equalization": "0.18.1+galaxy0",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_OVERLAYIMAGES": {
+                    "galaxy overlay_images": "0.0.4+galaxy4",
+                    "scikit-image": "0.18.1"
+                },
+                "GALAXY_POINTS2LABELIMAGE": {
+                    "galaxy-points2labelimage": "0.4+galaxy0",
+                    "ome-zarr": "0.9.0",
+                    "zarr": "2.18.2"
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    "galaxy spot_detection_2d": "0.1+galaxy0",
+                    "scikit-image": "0.21.0"
+                },
+                "OMEZARR_READPLANE": {
+                    "fsspec": "2026.6.0",
+                    "numpy": "2.5.5",
+                    "python": "3.12.16",
+                    "tifffile": "2026.11.26",
+                    "zarr": "3.4.2"
+                },
+                "SPOTSUMMARY": {
+                    "python": "3.9.23"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            },
+            [
+                "fixture_4496763_CY5_z10_t0.spots.tsv:md5,68b329da9893e34099c7d8ad5cb9c940",
+                "fixture_4496763_CY5_z11_t0.spots.tsv:md5,68b329da9893e34099c7d8ad5cb9c940",
+                "fixture_4496763_TMR_z10_t0.spots.tsv:md5,9f505cd8a54c22096b946ea2c98759c6",
+                "fixture_4496763_TMR_z11_t0.spots.tsv:md5,fee8b970ee77ea6e4119c785be55d0ac"
+            ]
+        ],
+        "timestamp": "2026-12-08T15:03:51.194994648",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "-stub: a row's z cell replaces --z, a row without plane cells uses the parameters, samplesheet_zarr.csv keeps the lists": {
+        "content": [
+            {
+                "GALAXY_HISTOGRAMEQUALIZATION": {
+                    
+                },
+                "GALAXY_SPOTDETECTION2D": {
+                    
+                },
+                "OMEZARR_READPLANE": {
+                    "zarr": "stub"
+                },
+                "SPOTSUMMARY": {
+                    "python": "stub"
+                },
+                "Workflow": {
+                    "adamrtalbot/smfishquant": "v1.0.0"
+                }
+            }
+        ],
+        "timestamp": "2026-12-08T15:04:41.079204992",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

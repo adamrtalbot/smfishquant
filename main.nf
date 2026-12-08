@@ -19,6 +19,7 @@ include { WRITE_SAMPLESHEET       } from './subworkflows/local/write_samplesheet
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
+include { planeTuples             } from './subworkflows/local/utils_nfcore_smfishquant_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -36,12 +37,12 @@ params.fasta = getGenomeAttribute('fasta')
 */
 
 //
-// WORKFLOW: Detect spots or segment nuclei in each image of the samplesheet, as its 'analysis' column says
+// WORKFLOW: Detect spots or segment nuclei in each requested plane of each image of the samplesheet, as its 'analysis' column says
 //
 workflow ADAMRTALBOT_SMFISHQUANT {
 
     take:
-    samplesheet // channel: [ val(meta), val(zarr) ], one row per image to analyse
+    samplesheet // channel: [ val(meta), val(zarr) ], one row per image to analyse, meta.planes its effective plane lists
 
     main:
 
@@ -50,12 +51,6 @@ workflow ADAMRTALBOT_SMFISHQUANT {
     //
     SMFISHQUANT (
         samplesheet,
-        params.channel,
-        params.z,
-        params.t,
-        params.projection,
-        params.nuclei_channel,
-        params.nuclei_z,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -131,9 +126,11 @@ workflow {
     )
 
     //
-    // One record per analysed image: samplesheet metadata, the zarr location (a String, so it is not published)
-    // and its result files. Spot rows have no features; nuclei rows have no spots and no overlay; spot images
-    // without spots have no label image or overlay. Those values are null (an empty cell in samples.csv).
+    // One record per analysed plane of each image: samplesheet metadata, the plane, the zarr location (a String,
+    // so it is not published) and its result files. Spot planes have no features; nuclei planes have no spots and
+    // no overlay; spot planes without spots have no label image or overlay. Those values are null (an empty cell
+    // in samples.csv). The image rows are expanded to their planes as the analysis does, so the joins pair each
+    // plane id ('<image_id>_<plane>') with its own files.
     //
     def by_id = { meta, file -> [ meta.id, file ] }
     // io and label images come from both analyses
@@ -153,12 +150,13 @@ workflow {
             nuclei: meta.analysis == 'nuclei'
         }
     def ch_rows = ch_zarr_written
-        .map { meta, zarr -> [ meta.id, meta, zarr ] }
+        .flatMap { meta, zarr -> planeTuples(meta, zarr) }
+        .map { meta, zarr, _channel, _z, _t, _projection -> [ meta.id, meta, zarr ] }
         .branch { _id, meta, _zarr ->
             spots: meta.analysis == 'spots'
             nuclei: meta.analysis == 'nuclei'
         }
-    // every analysed image has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
+    // every analysed plane has io and spots: a missing id fails the run (no analysis, so no io, under --convert_only)
     def ch_spot_samples = ch_rows.spots
         .join(ch_io.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
         .join(ADAMRTALBOT_SMFISHQUANT.out.spots.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
@@ -168,7 +166,7 @@ workflow {
         .map { _id, meta, zarr, io, spots, labels_tif, labels_zarr, overlay ->
             [ meta, zarr, [ io: io, spots: spots, labels_tif: labels_tif, labels_zarr: labels_zarr, overlay: overlay, features: null ] ]
         }
-    // every segmented image has io, a label image and a feature table (possibly without objects)
+    // every segmented plane has io, a label image and a feature table (possibly without objects)
     def ch_nuclei_samples = ch_rows.nuclei
         .join(ch_io.nuclei.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: !params.convert_only)
         .join(ch_labels_tif.nuclei.map(by_id), by: 0, failOnDuplicate: true, failOnMismatch: true)
@@ -181,11 +179,16 @@ workflow {
         .mix(ch_nuclei_samples)
         .map { meta, zarr, files ->
             [
-                image_id   : meta.id,
+                image_id   : meta.image_id,
+                plane      : meta.plane,
+                channel    : meta.channel,
+                z          : meta.projection == 'max' ? null : meta.z,
+                t          : meta.t,
+                projection : meta.projection,
+                analysis   : meta.analysis,
                 dataset    : meta.dataset,
                 timepoint  : meta.timepoint,
                 replicate  : meta.replicate,
-                analysis   : meta.analysis,
                 zarr       : zarr.toString(),
                 io         : files.io,
                 spots      : files.spots,
@@ -219,7 +222,7 @@ workflow {
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    WORKFLOW OUTPUTS: per-image results under <outdir>/<image_id>/ indexed by <outdir>/samples.csv, samplesheet_zarr.csv in <outdir>,
+    WORKFLOW OUTPUTS: per-plane results under <outdir>/<image_id>/<plane>/ indexed by <outdir>/samples.csv, samplesheet_zarr.csv in <outdir>,
     copied raw images under <outdir>/raw/<dataset>/, converted OME-Zarr under <outdir>/zarr/
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
@@ -228,16 +231,16 @@ output {
     samples {
         // no analysis under --convert_only: no samples.csv (an empty target would still write a 0-byte index)
         enabled !params.convert_only
-        // every result file of an image under <image_id>/, with its own name; the zarr String is not published
+        // every result file of a plane under <image_id>/<plane>/, with its own name; the zarr String is not published
         path { s ->
-            s.io >> "${s.image_id}/"
-            s.spots >> "${s.image_id}/"
-            s.labels_tif >> "${s.image_id}/"
-            s.labels_zarr >> "${s.image_id}/"
-            s.overlay >> "${s.image_id}/"
-            s.features >> "${s.image_id}/"
+            s.io >> "${s.image_id}/${s.plane}/"
+            s.spots >> "${s.image_id}/${s.plane}/"
+            s.labels_tif >> "${s.image_id}/${s.plane}/"
+            s.labels_zarr >> "${s.image_id}/${s.plane}/"
+            s.overlay >> "${s.image_id}/${s.plane}/"
+            s.features >> "${s.image_id}/${s.plane}/"
         }
-        // <outdir>/samples.csv: one row per analysed image, file values as absolute published paths, null as an empty cell
+        // <outdir>/samples.csv: one row per analysed plane of each image, file values as absolute published paths, null as an empty cell
         index {
             path 'samples.csv'
             header true

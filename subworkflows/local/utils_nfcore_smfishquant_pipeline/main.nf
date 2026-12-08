@@ -113,10 +113,17 @@ workflow PIPELINE_INITIALISATION {
     // and gives an empty optional column as [], which is made null (an empty cell in samples.csv, not '[]').
     // Locations are strings and are never staged here: URLs and absolute paths are kept as given, a relative path
     // is resolved against the samplesheet's directory.
-    def ch_rows = channel.fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, zarr, raw ->
-            [ meta.collectEntries { k, v -> [ k, v == [] ? null : v ] } + [ id: meta.id.toString() ], zarr, raw ]
+    // meta.planes holds the row's effective plane lists (its own plane cells, else the plane parameters). They are
+    // resolved here, before any task runs, so a row with a column of the other analysis or with clashing channel
+    // names fails at once with an error that names the row.
+    def ch_rows = channel.fromList(
+        samplesheetToList(input, "${projectDir}/assets/schema_input.json").collect { row ->
+            def cells = row.collect { v -> v == [] ? null : v }
+            def meta = cells[0].collectEntries { k, v -> [ k, v == [] ? null : v ] } + [ id: cells[0].id.toString() ]
+            def plane_cells = [ channel: cells[3], z: cells[4], t: cells[5], projection: cells[6], nuclei_channel: cells[7], nuclei_z: cells[8] ]
+            [ meta + [ planes: resolvePlaneLists(meta.id, meta.analysis, plane_cells, params) ], cells[1], cells[2] ]
         }
+    )
         .branch { _meta, zarr_value, _raw_value ->
             zarr: zarr_value
             raw: true
@@ -278,6 +285,112 @@ def preflightZarr(image_id, zarr, skip, anon, Closure exists, Closure head = { S
         }
     }
     return zarr
+}
+
+//
+// One list of plane values from a parameter (items separated by ',') or a samplesheet cell (items separated by ';').
+// kind 'index': 0-based integers and 'a-b' ranges, e.g. '0-4,10' -> [0, 1, 2, 3, 4, 10]; 'label': channel labels;
+// 'projection': 'none' or 'max'. Duplicates collapse to one, in first-seen order. where names the source in errors.
+//
+def parsePlaneList(value, String kind, String sep, String where) {
+    def items = value instanceof Number ? [ value.toString() ] : value.toString().tokenize(sep)*.trim().findAll { item -> item }
+    def values = items.collectMany { item ->
+        if (kind == 'label') {
+            return [ item ]
+        }
+        if (kind == 'projection') {
+            if (!(item in [ 'none', 'max' ])) {
+                error("${where}: projection '${item}' is not 'none' or 'max'")
+            }
+            return [ item ]
+        }
+        def range = item =~ /^(\d+)\s*-\s*(\d+)$/
+        if (range.matches()) {
+            def (first, last) = [ range.group(1).toInteger(), range.group(2).toInteger() ]
+            if (first > last) {
+                error("${where}: range '${item}' goes down; write it as '${last}-${first}'")
+            }
+            return (first..last).toList()
+        }
+        if (!(item ==~ /^\d+$/)) {
+            error("${where}: '${item}' is not a 0-based index or an 'a-b' range")
+        }
+        return [ item.toInteger() ]
+    }.unique()
+    if (!values) {
+        error("${where}: no values in '${value}'")
+    }
+    return values
+}
+
+//
+// Channel label as used in plane names and file names: characters other than [A-Za-z0-9.-] become '_'
+//
+def planeLabel(String channel) {
+    return channel.replaceAll(/[^A-Za-z0-9.-]/, '_')
+}
+
+//
+// One effective plane list of a row: its cell (items separated by ';') if set, else the parameter (items separated by ',')
+//
+def rowPlaneList(String image_id, Map cells, String column, Map plane_params, String param, String kind) {
+    return cells[column] != null
+        ? parsePlaneList(cells[column], kind, ';', "Samplesheet row '${image_id}', column '${column}'")
+        : parsePlaneList(plane_params[param], kind, ',', "--${param}")
+}
+
+//
+// Effective plane lists of one samplesheet row: [ channel: [...], z: [...], t: [...], projection: [...] ].
+// Spot rows take the cells channel, z, t and projection, else --channel, --z, --t and --projection.
+// Nuclei rows take nuclei_channel and nuclei_z, else --nuclei_channel and --nuclei_z, and read t 0 without projection.
+// A row that sets a cell of the other analysis, or whose channel labels clash once made file-name safe, is an error.
+//
+def resolvePlaneLists(String image_id, String analysis, Map cells, Map plane_params) {
+    def own = analysis == 'nuclei' ? [ 'nuclei_channel', 'nuclei_z' ] : [ 'channel', 'z', 't', 'projection' ]
+    def foreign = cells.findAll { k, v -> v != null && !(k in own) }.keySet()
+    if (foreign) {
+        def allowed = own.collect { k -> "'${k}'" }.join(', ')
+        error("Samplesheet row '${image_id}' (analysis '${analysis}') sets ${foreign.collect { k -> "'${k}'" }.join(', ')}, which ${foreign.size() == 1 ? 'applies' : 'apply'} only to ${analysis == 'nuclei' ? 'spot' : 'nuclei'} rows. A ${analysis} row takes the plane columns ${allowed}.")
+    }
+    def planes = analysis == 'nuclei'
+        ? [
+            channel   : rowPlaneList(image_id, cells, 'nuclei_channel', plane_params, 'nuclei_channel', 'label'),
+            z         : rowPlaneList(image_id, cells, 'nuclei_z', plane_params, 'nuclei_z', 'index'),
+            t         : [ 0 ],
+            projection: [ 'none' ],
+        ]
+        : [
+            channel   : rowPlaneList(image_id, cells, 'channel', plane_params, 'channel', 'label'),
+            z         : rowPlaneList(image_id, cells, 'z', plane_params, 'z', 'index'),
+            t         : rowPlaneList(image_id, cells, 't', plane_params, 't', 'index'),
+            projection: rowPlaneList(image_id, cells, 'projection', plane_params, 'projection', 'projection'),
+        ]
+    def clashes = planes.channel.groupBy { c -> planeLabel(c) }.findAll { _name, labels -> labels.size() > 1 }
+    if (clashes) {
+        error("Samplesheet row '${image_id}': channel labels ${clashes.values().collect { labels -> labels.collect { l -> "'${l}'" }.join(' and ') }.join('; ')} give the same plane name '${clashes.keySet().join("', '")}' (characters other than A-Z, a-z, 0-9, '.' and '-' become '_'). Request one of them.")
+    }
+    return planes
+}
+
+//
+// One wide plane tuple per requested plane of an image row: [ meta, zarr, channel, z, t, projection ], from the
+// effective plane lists in meta.planes. A 'none' projection pairs with each z, a 'max' projection with no z, so a
+// max projection is one plane per channel and time point. The plane meta drops meta.planes and adds the plane name
+// (e.g. 'TMR_z10_t0', 'TMR_max_t0'), a unique id '<image_id>_<plane>', image_id, and the channel, z ('max' for a
+// projection) and t the label OME-Zarr records with source_url as its link to the source.
+//
+def planeTuples(Map meta, zarr) {
+    def planes = meta.planes
+    def image = meta.findAll { k, _v -> k != 'planes' }
+    def depths = planes.projection.collectMany { projection -> projection == 'max' ? [ [ projection, null ] ] : planes.z.collect { z -> [ projection, z ] } }
+    return [ planes.channel, depths, planes.t ].combinations().collect { channel, depth, t ->
+        def (projection, z) = depth
+        def plane = "${planeLabel(channel)}_${projection == 'max' ? 'max' : "z${z}"}_t${t}".toString()
+        [
+            image + [ id: "${meta.id}_${plane}".toString(), image_id: meta.id, plane: plane, channel: channel, z: projection == 'max' ? 'max' : z, t: t, projection: projection, source_url: zarr ],
+            zarr, channel, z, t, projection
+        ]
+    }
 }
 
 //

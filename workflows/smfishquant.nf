@@ -12,6 +12,7 @@ include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_smfishquant_pipeline'
+include { planeTuples             } from '../subworkflows/local/utils_nfcore_smfishquant_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -22,13 +23,8 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_smfi
 workflow SMFISHQUANT {
 
     take:
-    ch_samplesheet // channel: [ val(meta), val(zarr) ], zarr is a URL or path string, never staged; meta.analysis is 'spots' or 'nuclei'
-    channel_label  // string: channel to analyse in spot rows, e.g. 'TMR'
-    z_index        // integer: 0-based z-plane of spot rows, used when projection is 'none'
-    t_index        // integer: 0-based time point of spot rows
-    projection     // string: 'none' or 'max', for spot rows
-    nuclei_channel // string: channel to segment in nuclei rows, e.g. 'Channel 0'
-    nuclei_z       // integer: 0-based z-plane of nuclei rows
+    ch_samplesheet // channel: [ val(meta), val(zarr) ], one per image; zarr is a URL or path string, never staged;
+                   // meta.analysis is 'spots' or 'nuclei', meta.planes the row's effective plane lists
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -50,23 +46,26 @@ workflow SMFISHQUANT {
     def ch_analysis_mqc = channel.empty()
 
     if (!convert_only) {
-        // Each samplesheet row names its analysis (assets/schema_input.json fills 'spots' when the column is absent or empty)
+        // One wide tuple per requested plane of each image: [ meta, zarr, channel, z, t, projection ], meta.id
+        // '<image_id>_<plane>'. Each samplesheet row names its analysis (assets/schema_input.json fills 'spots'
+        // when the column is absent or empty).
         def ch_by_analysis = ch_samplesheet
-            .branch { meta, _zarr ->
+            .flatMap { meta, zarr -> planeTuples(meta, zarr) }
+            .branch { meta, _zarr, _channel, _z, _t, _projection ->
                 spots: meta.analysis == 'spots'
                 nuclei: meta.analysis == 'nuclei'
             }
 
         //
-        // SUBWORKFLOW: Per-image plane reading, CLAHE, spot detection, label image and overlay
+        // SUBWORKFLOW: Per-plane reading, CLAHE, spot detection, label image and overlay
         //
-        DETECT_SPOTS(ch_by_analysis.spots, channel_label, z_index, t_index, projection)
+        DETECT_SPOTS(ch_by_analysis.spots)
 
         //
-        // SUBWORKFLOW: Per-image plane reading, CLAHE, Gaussian, Otsu, connected components and object features
-        // (WorkflowHub 1259); nuclei rows read time point 0
+        // SUBWORKFLOW: Per-plane reading, CLAHE, Gaussian, Otsu, connected components and object features
+        // (WorkflowHub 1259); nuclei planes are at time point 0, without projection
         //
-        SEGMENT_NUCLEI(ch_by_analysis.nuclei, nuclei_channel, nuclei_z, 0)
+        SEGMENT_NUCLEI(ch_by_analysis.nuclei)
 
         ch_io = DETECT_SPOTS.out.io.mix(SEGMENT_NUCLEI.out.io)
         ch_spots = DETECT_SPOTS.out.spots
