@@ -4,7 +4,7 @@
 
 ## Introduction
 
-smfishquant finds and counts single-molecule RNA FISH (smFISH) spots, or segments and counts nuclei, in one 2D plane of each image in a samplesheet. The `analysis` column of each row chooses which. It reads the plane from OME-Zarr and fetches only the chunks it needs. Rows with a raw microscope image are converted to OME-Zarr first.
+smfishquant finds and counts single-molecule RNA FISH (smFISH) spots, or segments and counts nuclei, in the requested 2D planes of each image in a samplesheet. The `analysis` column of each row chooses which. It reads the plane from OME-Zarr and fetches only the chunks it needs. Rows with a raw microscope image are converted to OME-Zarr first.
 
 It is for imaging scientists and core facilities who count spots across many images. For each image you get a spot table, a label image and an overlay. Each run also writes a summary table, a MultiQC report and `samplesheet_zarr.csv`. See [output.md](output.md) for the files.
 
@@ -20,8 +20,8 @@ Terms used on this page:
 
 - **OME-Zarr**: a folder (or object-store prefix) that holds a microscopy image as many small compressed files.
 - **NGFF**: the OME "next-generation file format" specification that defines the OME-Zarr layout. The pipeline reads NGFF 0.4 (Zarr v2) and 0.5 (Zarr v3).
-- **Plane**: one 2D image at a single channel and z position, for example channel TMR at z = 10.
-- **Chunk**: one stored piece of an OME-Zarr array. The pipeline fetches only the chunks of the plane it analyses.
+- **Plane**: one 2D image at a single channel, z position and time point, or the maximum projection over z, for example channel TMR at z = 10. Each plane is analysed and published on its own.
+- **Chunk**: one stored piece of an OME-Zarr array. The pipeline fetches only the chunks of the planes it analyses.
 
 ## Samplesheet input
 
@@ -36,17 +36,19 @@ Each row has exactly one of two location columns:
 - `zarr`: an OME-Zarr image. The pipeline analyses it in place.
 - `raw`: a raw image. The pipeline converts it to OME-Zarr in the work directory, then analyses it.
 
-| Column      | Description                                                                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `image_id`  | Required. A unique image name without spaces. Output folders are named after it.                                                                            |
-| `zarr`      | An OME-Zarr to analyse: an `s3://`, `gs://` or `https://` URL, or a local path. A relative path is resolved against the samplesheet's folder. Never copied. |
-| `raw`       | A raw image to convert: an `http(s)://`, `ftp://` or `s3://` URL, or a local path. URL-encode the URL (write `#` as `%23`).                                 |
-| `dataset`   | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                       |
-| `timepoint` | Optional. Time point, for example `0min`.                                                                                                                   |
-| `replicate` | Optional. Replicate number, a positive integer.                                                                                                             |
-| `analysis`  | Optional. `spots` (default, also when empty) for smFISH spot detection, or `nuclei` for nuclei segmentation. Any other value is rejected.                   |
+| Column                            | Description                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image_id`                        | Required. A unique image name without spaces. Output folders are named after it.                                                                            |
+| `zarr`                            | An OME-Zarr to analyse: an `s3://`, `gs://` or `https://` URL, or a local path. A relative path is resolved against the samplesheet's folder. Never copied. |
+| `raw`                             | A raw image to convert: an `http(s)://`, `ftp://` or `s3://` URL, or a local path. URL-encode the URL (write `#` as `%23`).                                 |
+| `dataset`                         | Optional. Dataset name. Also the folder of the copied raw file under `<outdir>/raw/`.                                                                       |
+| `timepoint`                       | Optional. Time point, for example `0min`.                                                                                                                   |
+| `replicate`                       | Optional. Replicate number, a positive integer.                                                                                                             |
+| `analysis`                        | Optional. `spots` (default, also when empty) for smFISH spot detection, or `nuclei` for nuclei segmentation. Any other value is rejected.                   |
+| `channel`, `z`, `t`, `projection` | Optional, spot rows only. Plane lists for the row, with items separated by `;`. See [Plane selection](#plane-selection).                                    |
+| `nuclei_channel`, `nuclei_z`      | Optional, nuclei rows only. Plane lists for the row, with items separated by `;`. See [Nuclei segmentation](#nuclei-segmentation).                          |
 
-The pipeline rejects unknown columns and rows with both or neither of `zarr` and `raw`.
+The pipeline rejects unknown columns and rows with both or neither of `zarr` and `raw`. A spot row with `nuclei_channel` or `nuclei_z`, or a nuclei row with `channel`, `z`, `t` or `projection`, stops the run before any task starts.
 
 A samplesheet of OME-Zarr images ([example](../assets/samplesheet.csv)):
 
@@ -147,10 +149,28 @@ The [parameter reference](../nextflow_schema.json) lists every parameter. These 
 
 ### Plane selection
 
-- `--channel` (default `TMR`): the channel to analyse. It matches the OME-Zarr channel label exactly, or the label without a leading number and dash, so `TMR` selects `5-TMR`.
-- `--z` (default `10`): the z-plane to analyse, counted from 0.
-- `--t` (default `0`): the time point to analyse, counted from 0, for images with a `t` axis. It applies to the single z-plane and to the maximum projection. An image without a `t` axis accepts only `0`.
-- `--projection max`: analyse the maximum projection over all z-planes instead. The pipeline then ignores `--z`.
+Each parameter takes a comma-separated list. The pipeline analyses every combination of the listed channels, z-planes, time points and projections: one plane each.
+
+- `--channel` (default `TMR`): the channels to analyse, for example `TMR,CY5`. A label matches the OME-Zarr channel label exactly, or the label without a leading number and dash, so `TMR` selects `5-TMR`.
+- `--z` (default `10`): the z-planes to analyse, counted from 0. Ranges are allowed: `0-4,10`.
+- `--t` (default `0`): the time points to analyse, counted from 0, for images with a `t` axis. Ranges are allowed: `0-2,5`. An image without a `t` axis accepts only `0`.
+- `--projection` (default `none`): `none` analyses each z-plane in `--z`. `max` analyses the maximum projection over all z-planes instead, one plane per channel and time point, and ignores `--z`. `none,max` does both.
+
+Each plane is named `<channel>_z<z>_t<t>` or `<channel>_max_t<t>`, for example `TMR_z10_t0` or `TMR_max_t3`. Characters in a channel label other than letters, digits, `.` and `-` become `_`. Duplicates count once.
+
+```bash
+nextflow run adamrtalbot/smfishquant -profile docker --input samplesheet.csv --channel TMR,CY5 --z 8-12 --projection none,max --outdir ./results
+```
+
+A samplesheet row can set its own plane lists in the `channel`, `z`, `t` and `projection` columns, with items separated by `;` (`TMR;CY5`, `8-12;20`). A cell replaces the matching parameter for that row. Empty cells use the parameter.
+
+```csv title="samplesheet_planes.csv"
+image_id,zarr,channel,z,t,projection
+im1,s3://bucket/im1.zarr,TMR;CY5,8-12,,
+im2,s3://bucket/im2.zarr,,,,max
+```
+
+The plane columns follow the analysis of the row. Spot rows use `channel`, `z`, `t` and `projection`; nuclei rows use `nuclei_channel` and `nuclei_z`. A column of the other analysis is an error.
 
 ### Spot detection
 
@@ -175,7 +195,7 @@ An image without spots gets an empty spot table and no label image or overlay.
 
 ## Nuclei segmentation
 
-Rows with `analysis` set to `nuclei` are segmented instead of searched for spots. The steps follow [WorkflowHub workflow 1259](https://doi.org/10.48546/workflowhub.workflow.1259.1) (MIT) and run the scripts of the BMCV Galaxy tools: read one plane, CLAHE, Gaussian filter, Otsu threshold, label connected objects, measure each object. One samplesheet can mix `spots` and `nuclei` rows. Nuclei rows always read time point 0.
+Rows with `analysis` set to `nuclei` are segmented instead of searched for spots. The steps follow [WorkflowHub workflow 1259](https://doi.org/10.48546/workflowhub.workflow.1259.1) (MIT) and run the scripts of the BMCV Galaxy tools: read one plane, CLAHE, Gaussian filter, Otsu threshold, label connected objects, measure each object. One samplesheet can mix `spots` and `nuclei` rows. Nuclei rows read time point 0.
 
 The example uses a public image of [BBBC014](https://bbbc.broadinstitute.org/BBBC014) (Ljosa et al. 2012, doi:10.1038/nmeth.2083, CC BY 3.0), copied to [Zenodo record 14205500](https://zenodo.org/records/14205500) (CC BY 4.0). Use the `/records/` URL form: the `/api/.../content` form has no file extension and the conversion rejects it.
 
@@ -192,21 +212,21 @@ The pipeline downloads the image, converts it to OME-Zarr, segments it and write
 
 | Parameter                   | Default     | Meaning                                                                     |
 | --------------------------- | ----------- | --------------------------------------------------------------------------- |
-| `--nuclei_channel`          | `Channel 0` | Channel to segment. It is matched like `--channel`.                         |
-| `--nuclei_z`                | 0           | Z-plane to segment, counted from 0.                                         |
+| `--nuclei_channel`          | `Channel 0` | Channels to segment, comma-separated. They are matched like `--channel`.    |
+| `--nuclei_z`                | 0           | Z-planes to segment, counted from 0, comma-separated, ranges allowed.       |
 | `--nuclei_gaussian_sigma`   | 3.0         | Width (sigma, in pixels) of the Gaussian smoothing before thresholding.     |
 | `--nuclei_threshold_offset` | 0           | Number added to the Otsu threshold.                                         |
 | `--nuclei_otsu_nbins`       | 256         | Histogram bins used to find the Otsu threshold.                             |
 | `--nuclei_connectivity`     | 2           | `1`: only side neighbours join one object; `2`: side and corner neighbours. |
 | `--nuclei_min_size`         | 0           | Objects smaller than this many pixels are removed; `0` keeps every object.  |
 
-The defaults are the values of the WorkflowHub workflow. The spot parameters (`--channel`, `--z`, `--spot_*`) do not affect nuclei rows.
+The defaults are the values of the WorkflowHub workflow. The spot parameters (`--channel`, `--z`, `--t`, `--projection`, `--spot_*`) do not affect nuclei rows. A row can set `nuclei_channel` and `nuclei_z` cells with `;` between items.
 
 Not reproduced from the WorkflowHub workflow: the OMERO upload and annotation steps, and ImageJ Analyze Particles. Objects are counted from the connected-component labels instead, so counts can differ from the ImageJ ones.
 
 ## Convert only
 
-`--convert_only` stops the pipeline after it converts the raw rows. It publishes the OME-Zarr conversions and writes `<outdir>/samplesheet_zarr.csv`, but runs no spot detection or MultiQC. The written samplesheet lists every image, with `zarr` rows at their resolved location and converted rows under `<outdir>/zarr/`.
+`--convert_only` stops the pipeline after it converts the raw rows. It publishes the OME-Zarr conversions and writes `<outdir>/samplesheet_zarr.csv`, but runs no spot detection or MultiQC. The written samplesheet lists every image, with `zarr` rows at their resolved location and converted rows under `<outdir>/zarr/`. Its plane columns hold the effective plane lists of each row: the row's own cells, else the plane parameters. A run with no plane flags on that file analyses the same planes.
 
 Use it to convert once and analyse many times:
 
@@ -240,6 +260,7 @@ To analyse all 337 images without access to the private bucket, convert them int
 
 These figures are indicative. They come from the maintainers' own runs on AWS Batch and on a workstation.
 
+- The task count is images × planes × steps. Each plane runs its own chain of tasks: 337 images × 4 channels is 1,348 spot chains. The pipeline does not throttle them, so set `process.maxForks`, `executor.queueSize` or an executor limit if your site needs one.
 - Reading one plane fetches about 1 % of an image. One TMR plane of the public 4496763 OME-Zarr is about 5.8 MB of the 740 MB stored. A maximum projection reads the whole channel, about 20 % of the image.
 - The public `test_full` profile takes about 3 minutes on a workstation with Docker and about 12 minutes on AWS Batch, including queueing.
 - The converted 337-image idr0047 study takes about 0.25 TB in about 561,000 objects, about 0.75 GB per image. Converting all 337 images took under 2 hours on AWS Batch.
